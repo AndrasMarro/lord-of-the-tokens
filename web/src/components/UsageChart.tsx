@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { numberLocale, translations, type Lang } from "../i18n";
 import type { SeriesPoint } from "../series";
 
 export const TOOL_LABELS: Record<string, string> = {
@@ -17,12 +18,19 @@ export function formatCompactTokens(value: number): string {
   return String(value);
 }
 
-export function formatExactTokens(value: number): string {
-  return value.toLocaleString("de-DE");
+export function formatExactTokens(value: number, lang: Lang = "de"): string {
+  return value.toLocaleString(numberLocale(lang));
 }
 
-export function UsageBarChart({ series }: { series: SeriesPoint[] }) {
+export function UsageBarChart({
+  series,
+  lang,
+}: {
+  series: SeriesPoint[];
+  lang: Lang;
+}) {
   const [hovered, setHovered] = useState<SeriesPoint | null>(null);
+  const t = translations[lang];
 
   const width = 800;
   const height = 250;
@@ -42,18 +50,18 @@ export function UsageBarChart({ series }: { series: SeriesPoint[] }) {
   return (
     <div className="chart-wrap">
       <div className="chart-header">
-        <span className="chart-title">Verlauf (30 UTC-Tage)</span>
+        <span className="chart-title">{t.chartTitle}</span>
         <span className="chart-hover">
           {hovered
-            ? `${hovered.date} · ${formatExactTokens(hovered.tokens)} Tokens`
-            : "Balken für Details berühren"}
+            ? t.chartPointLabel(hovered.date, formatExactTokens(hovered.tokens, lang))
+            : t.chartHoverHint}
         </span>
       </div>
       <svg
         className="chart-svg"
         viewBox={`0 0 ${width} ${height}`}
         role="img"
-        aria-label="Tägliche Token-Nutzung der letzten 30 Tage"
+        aria-label={t.chartAriaLabel}
       >
         <defs>
           <linearGradient id="lottBarGrad" x1="0" y1="0" x2="0" y2="1">
@@ -126,7 +134,9 @@ export function UsageBarChart({ series }: { series: SeriesPoint[] }) {
                       : "url(#lottBarGrad)"
                 }
               >
-                <title>{`${point.date}: ${formatExactTokens(point.tokens)} Tokens`}</title>
+                <title>
+                  {t.chartPointLabel(point.date, formatExactTokens(point.tokens, lang))}
+                </title>
               </rect>
             </g>
           );

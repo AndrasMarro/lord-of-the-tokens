@@ -8,6 +8,13 @@ import {
   supabaseUrl,
 } from "./supabase";
 import { parseFiles } from "./parseLogs";
+import {
+  detectInitialLang,
+  numberLocale,
+  persistLang,
+  translations,
+  type Lang,
+} from "./i18n";
 import { formatExactTokens, UsageBarChart } from "./components/UsageChart";
 import { SyncPanel } from "./components/SyncPanel";
 import {
@@ -32,6 +39,10 @@ function readHashRoute(): Route {
 }
 
 export default function App() {
+  const [lang, setLang] = useState<Lang>(() => detectInitialLang());
+  const langRef = useRef<Lang>(lang);
+  langRef.current = lang;
+
   const [route, setRoute] = useState<Route>(() => readHashRoute());
   const [session, setSession] = useState<Session | null>(null);
   const [authReady, setAuthReady] = useState(!isSupabaseConfigured);
@@ -52,6 +63,12 @@ export default function App() {
   const leaderboardDaysRef = useRef<TimeframeDays>(30);
   leaderboardDaysRef.current = leaderboardDays;
   const [savingVisibility, setSavingVisibility] = useState(false);
+
+  const t = translations[lang];
+
+  useEffect(() => {
+    persistLang(lang);
+  }, [lang]);
 
   useEffect(() => {
     function handleHashChange() {
@@ -234,35 +251,37 @@ export default function App() {
     const files = Array.from(e.target.files ?? []);
     e.target.value = "";
     if (!supabase || files.length === 0) return;
+    const msgs = translations[langRef.current];
     setError(null);
     setImporting(true);
     try {
       const logCount = files.filter((f) => f.name.endsWith(".jsonl")).length;
       if (logCount === 0) {
         setImportStatus(null);
-        setError(
-          "Keine .jsonl-Logs gefunden. Wähle .claude/projects, .gemini/antigravity/brain oder .codex/sessions."
-        );
+        setError(msgs.noJsonlFound);
         return;
       }
-      setImportStatus(`Lese ${logCount} Dateien…`);
+      setImportStatus(msgs.readingFilesCount(logCount));
       const usage = await parseFiles(files, (done, total) =>
-        setImportStatus(`Lese Datei ${done} von ${total}…`)
+        setImportStatus(translations[langRef.current].readingFileProgress(done, total))
       );
       if (usage.length === 0) {
-        setImportStatus("Keine Nutzungsdaten in den Logs gefunden.");
+        setImportStatus(translations[langRef.current].noUsageFoundInLogs);
         return;
       }
       for (let i = 0; i < usage.length; i += 1000) {
         setImportStatus(
-          `Lade hoch… ${Math.min(i + 1000, usage.length)} / ${usage.length}`
+          translations[langRef.current].uploadingProgress(
+            Math.min(i + 1000, usage.length),
+            usage.length
+          )
         );
         const { error: rpcErr } = await supabase.rpc("upload_my_usage", {
           p_rows: usage.slice(i, i + 1000),
         });
         if (rpcErr) throw new Error(rpcErr.message);
       }
-      setImportStatus(`${usage.length} Tageswerte synchronisiert.`);
+      setImportStatus(translations[langRef.current].uploadDone(usage.length));
       setReloadKey((k) => k + 1);
     } catch (err) {
       setImportStatus(null);
@@ -364,7 +383,7 @@ export default function App() {
         </a>
 
         {session && (
-          <nav className="topnav" aria-label="Seiten">
+          <nav className="topnav" aria-label={t.navAriaLabel}>
             <a
               href="#/"
               className={`nav-link ${route === "overview" ? "nav-link-active" : ""}`}
@@ -373,7 +392,7 @@ export default function App() {
                 navigate("overview");
               }}
             >
-              Übersicht
+              {t.navOverview}
             </a>
             <a
               href="#/leaderboard"
@@ -383,32 +402,51 @@ export default function App() {
                 navigate("leaderboard");
               }}
             >
-              Rangliste
+              {t.navLeaderboard}
             </a>
           </nav>
         )}
 
-        {session && (
-          <div className="user-pill">
-            {avatarUrl && (
-              <img className="avatar" src={avatarUrl} alt={displayName} />
-            )}
-            <span className="username">{displayName}</span>
-            <button className="btn-logout" onClick={handleLogout}>
-              Abmelden
+        <div className="topbar-right">
+          <div className="segmented lang-toggle" role="group" aria-label={t.langAriaLabel}>
+            <button
+              className={`seg-btn ${lang === "de" ? "seg-btn-active" : ""}`}
+              onClick={() => setLang("de")}
+              aria-pressed={lang === "de"}
+            >
+              DE
+            </button>
+            <button
+              className={`seg-btn ${lang === "en" ? "seg-btn-active" : ""}`}
+              onClick={() => setLang("en")}
+              aria-pressed={lang === "en"}
+            >
+              EN
             </button>
           </div>
-        )}
+
+          {session && (
+            <div className="user-pill">
+              {avatarUrl && (
+                <img className="avatar" src={avatarUrl} alt={displayName} />
+              )}
+              <span className="username">{displayName}</span>
+              <button className="btn-logout" onClick={handleLogout}>
+                {t.signOut}
+              </button>
+            </div>
+          )}
+        </div>
       </header>
 
       <main className="main">
         {!isSupabaseConfigured && (
           <section className="card">
-            <h2>Supabase-Konfiguration fehlt</h2>
+            <h2>{t.missingConfigTitle}</h2>
             <p className="muted">
-              Lege <code>web/.env.local</code> mit{" "}
-              <code>VITE_SUPABASE_URL</code> und{" "}
-              <code>VITE_SUPABASE_ANON_KEY</code> an.
+              {t.missingConfigPrefix} <code>web/.env.local</code>{" "}
+              {t.missingConfigAnd} <code>VITE_SUPABASE_URL</code> &amp;{" "}
+              <code>VITE_SUPABASE_ANON_KEY</code> {t.missingConfigSuffix}
             </p>
           </section>
         )}
@@ -421,7 +459,7 @@ export default function App() {
 
         {isSupabaseConfigured && !authReady && (
           <section className="card">
-            <p className="muted">Sitzung wird geladen…</p>
+            <p className="muted">{t.loadingSession}</p>
           </section>
         )}
 
@@ -432,13 +470,10 @@ export default function App() {
               <span className="hero-pill">Antigravity</span>
               <span className="hero-pill">Codex</span>
             </div>
-            <h1>Deine KI-Tokens auf einen Blick.</h1>
-            <p className="muted hero-copy">
-              Verfolge deine tägliche Token-Nutzung in Echtzeit und vergleiche
-              dich in der Rangliste – ohne Prompts oder Projektpfade hochzuladen.
-            </p>
+            <h1>{t.heroTitle}</h1>
+            <p className="muted hero-copy">{t.heroCopy}</p>
             <button className="btn btn-primary btn-lg" onClick={handleGitHubLogin}>
-              Mit GitHub anmelden
+              {t.signInWithGitHub}
             </button>
           </section>
         )}
@@ -450,19 +485,19 @@ export default function App() {
             <>
               <section className="kpi-grid">
                 <div className="card kpi-card">
-                  <span className="kpi-label">30 Tage gesamt</span>
+                  <span className="kpi-label">{t.kpi30Days}</span>
                   <span className="kpi-value">
-                    {formatExactTokens(totalTokens)}
+                    {formatExactTokens(totalTokens, lang)}
                   </span>
                 </div>
                 <div className="card kpi-card">
-                  <span className="kpi-label">Heute (UTC)</span>
+                  <span className="kpi-label">{t.kpiTodayUtc}</span>
                   <span className="kpi-value">
-                    {formatExactTokens(todayTokens)}
+                    {formatExactTokens(todayTokens, lang)}
                   </span>
                 </div>
                 <div className="card kpi-card">
-                  <span className="kpi-label">Aktive Tage</span>
+                  <span className="kpi-label">{t.kpiActiveDays}</span>
                   <span className="kpi-value">{activeDays} / 30</span>
                 </div>
               </section>
@@ -474,30 +509,32 @@ export default function App() {
                       className={`live-dot ${realtimeLive ? "live-dot-on" : ""}`}
                       aria-hidden="true"
                     />
-                    <span>{realtimeLive ? "Live" : "Auto-Refresh"}</span>
+                    <span>{realtimeLive ? t.liveLabel : t.autoRefreshLabel}</span>
                     {lastSynced && (
                       <span className="live-time">
-                        · {lastSynced.toLocaleTimeString("de-DE")}
+                        · {lastSynced.toLocaleTimeString(numberLocale(lang))}
                       </span>
                     )}
                   </div>
                 </div>
 
                 {loadingData ? (
-                  <p className="muted">Lade Nutzungsdaten…</p>
+                  <p className="muted">{t.loadingUsage}</p>
                 ) : rows.length === 0 ? (
                   <div className="empty-state">
                     <p>
-                      Noch keine Daten. Richte unten <strong>Auto-Sync</strong>{" "}
-                      ein oder lade einen Log-Ordner hoch.
+                      {t.emptyUsageBefore}{" "}
+                      <strong>{t.emptyUsageStrong}</strong>{" "}
+                      {t.emptyUsageAfter}
                     </p>
                   </div>
                 ) : (
-                  <UsageBarChart series={series} />
+                  <UsageBarChart series={series} lang={lang} />
                 )}
               </section>
 
               <SyncPanel
+                lang={lang}
                 syncToken={syncToken}
                 creatingToken={creatingToken}
                 loginCommand={loginCommand}
@@ -516,6 +553,7 @@ export default function App() {
           session &&
           route === "leaderboard" && (
             <LeaderboardPage
+              lang={lang}
               entries={leaderboard}
               currentUserId={session.user.id}
               days={leaderboardDays}
@@ -530,21 +568,21 @@ export default function App() {
       </main>
 
       <footer className="footer">
-        <span>Nur aggregierte Tageszahlen · keine Prompts oder Pfade</span>
-        <nav className="footer-links" aria-label="Datenschutz">
+        <span>{t.footerPrivacyNote}</span>
+        <nav className="footer-links" aria-label={t.privacyNavAriaLabel}>
           <a
             href="https://eur-lex.europa.eu/eli/reg/2016/679/oj"
             target="_blank"
             rel="noreferrer"
           >
-            DSGVO (EU)
+            {t.gdprLabel}
           </a>
           <a
             href="https://www.fedlex.admin.ch/eli/cc/2022/491/de"
             target="_blank"
             rel="noreferrer"
           >
-            DSG (CH)
+            {t.fadpLabel}
           </a>
         </nav>
       </footer>

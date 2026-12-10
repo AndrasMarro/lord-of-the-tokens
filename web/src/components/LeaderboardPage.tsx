@@ -1,3 +1,4 @@
+import { numberLocale, translations, type Lang } from "../i18n";
 import {
   formatCompactTokens,
   formatExactTokens,
@@ -17,14 +18,8 @@ export type LeaderboardEntry = {
 
 export type TimeframeDays = 1 | 7 | 30 | null;
 
-const TIMEFRAMES: Array<{ label: string; days: TimeframeDays }> = [
-  { label: "Heute", days: 1 },
-  { label: "7 Tage", days: 7 },
-  { label: "30 Tage", days: 30 },
-  { label: "Gesamt", days: null },
-];
-
 type LeaderboardPageProps = {
+  lang: Lang;
   entries: LeaderboardEntry[];
   currentUserId: string;
   days: TimeframeDays;
@@ -37,6 +32,7 @@ type LeaderboardPageProps = {
 };
 
 export function LeaderboardPage({
+  lang,
   entries,
   currentUserId,
   days,
@@ -47,6 +43,14 @@ export function LeaderboardPage({
   realtimeLive,
   lastSynced,
 }: LeaderboardPageProps) {
+  const t = translations[lang];
+  const timeframes: Array<{ label: string; days: TimeframeDays }> = [
+    { label: t.timeframeToday, days: 1 },
+    { label: t.timeframe7d, days: 7 },
+    { label: t.timeframe30d, days: 30 },
+    { label: t.timeframeAll, days: null },
+  ];
+
   const maxTokens = Math.max(
     1,
     ...entries.map((entry) => Number(entry.total_tokens) || 0)
@@ -57,26 +61,26 @@ export function LeaderboardPage({
       <div className="lb-header">
         <div className="lb-title-group">
           <div className="lb-title-row">
-            <h2>Rangliste</h2>
+            <h2>{t.leaderboardTitle}</h2>
             <div className="live-status">
               <span
                 className={`live-dot ${realtimeLive ? "live-dot-on" : ""}`}
                 aria-hidden="true"
               />
-              <span>{realtimeLive ? "Live" : "Auto-Refresh"}</span>
+              <span>{realtimeLive ? t.liveLabel : t.autoRefreshLabel}</span>
               {lastSynced && (
                 <span className="live-time">
-                  · {lastSynced.toLocaleTimeString("de-DE")}
+                  · {lastSynced.toLocaleTimeString(numberLocale(lang))}
                 </span>
               )}
             </div>
           </div>
-          <p className="muted">Alle angemeldeten Teilnehmenden</p>
+          <p className="muted">{t.leaderboardSubtitle}</p>
         </div>
 
         <div className="lb-controls">
-          <div className="segmented" role="group" aria-label="Zeitraum">
-            {TIMEFRAMES.map((tf) => (
+          <div className="segmented" role="group" aria-label={t.timeframeAriaLabel}>
+            {timeframes.map((tf) => (
               <button
                 key={tf.label}
                 className={`seg-btn ${days === tf.days ? "seg-btn-active" : ""}`}
@@ -90,16 +94,16 @@ export function LeaderboardPage({
             className="btn btn-secondary btn-xs"
             onClick={onToggleVisibility}
             disabled={savingVisibility}
-            title="Eigene Sichtbarkeit in der Rangliste umschalten"
+            title={t.visibilityTitle}
           >
-            {visibility === "private" ? "Privat" : "Öffentlich"}
+            {visibility === "private" ? t.visibilityPrivate : t.visibilityPublic}
           </button>
         </div>
       </div>
 
       {entries.length === 0 ? (
         <div className="empty-state">
-          <p>Noch keine Einträge in der Rangliste.</p>
+          <p>{t.leaderboardEmpty}</p>
         </div>
       ) : (
         <ol className="lb-list">
@@ -122,7 +126,7 @@ export function LeaderboardPage({
                     <img
                       className="avatar"
                       src={entry.avatar_url}
-                      alt={entry.username || "Teilnehmende Person"}
+                      alt={entry.username || t.participantFallbackAlt}
                     />
                   ) : (
                     <span className="avatar avatar-fallback" aria-hidden="true">
@@ -133,12 +137,12 @@ export function LeaderboardPage({
                   <div className="lb-user-meta">
                     <div className="lb-name-row">
                       <span className="lb-name">
-                        {entry.username || "Unbekannt"}
+                        {entry.username || t.unknownUser}
                       </span>
-                      {isMe && <span className="lb-badge">Du</span>}
-                      {entry.tools?.map((t) => (
-                        <span key={t} className="lb-tool-pill">
-                          {TOOL_LABELS[t] || t}
+                      {isMe && <span className="lb-badge">{t.youBadge}</span>}
+                      {entry.tools?.map((tool) => (
+                        <span key={tool} className="lb-tool-pill">
+                          {TOOL_LABELS[tool] || tool}
                         </span>
                       ))}
                     </div>
@@ -149,7 +153,7 @@ export function LeaderboardPage({
                 </div>
 
                 <div className="lb-score">
-                  <span className="lb-total">{formatExactTokens(total)}</span>
+                  <span className="lb-total">{formatExactTokens(total, lang)}</span>
                   <span className="lb-breakdown">
                     {formatCompactTokens(Number(entry.input_tokens) || 0)} in ·{" "}
                     {formatCompactTokens(Number(entry.output_tokens) || 0)} out ·{" "}

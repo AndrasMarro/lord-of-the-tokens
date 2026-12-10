@@ -1,0 +1,253 @@
+export type Lang = "de" | "en";
+
+const STORAGE_KEY = "lott_lang";
+
+export function detectInitialLang(): Lang {
+  try {
+    const saved =
+      typeof localStorage !== "undefined" ? localStorage.getItem(STORAGE_KEY) : null;
+    if (saved === "de" || saved === "en") return saved;
+  } catch {
+    // Ignore storage access errors
+  }
+
+  if (typeof navigator !== "undefined" && typeof navigator.language === "string") {
+    return navigator.language.toLowerCase().startsWith("de") ? "de" : "en";
+  }
+
+  return "de";
+}
+
+export function persistLang(lang: Lang): void {
+  try {
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem(STORAGE_KEY, lang);
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  if (typeof document !== "undefined") {
+    document.documentElement.lang = lang;
+  }
+}
+
+export function numberLocale(lang: Lang): string {
+  return lang === "de" ? "de-DE" : "en-US";
+}
+
+export type Translations = {
+  navAriaLabel: string;
+  navOverview: string;
+  navLeaderboard: string;
+  signOut: string;
+  langAriaLabel: string;
+  missingConfigTitle: string;
+  missingConfigPrefix: string;
+  missingConfigAnd: string;
+  missingConfigSuffix: string;
+  loadingSession: string;
+  heroTitle: string;
+  heroCopy: string;
+  signInWithGitHub: string;
+  kpi30Days: string;
+  kpiTodayUtc: string;
+  kpiActiveDays: string;
+  liveLabel: string;
+  autoRefreshLabel: string;
+  loadingUsage: string;
+  emptyUsageBefore: string;
+  emptyUsageStrong: string;
+  emptyUsageAfter: string;
+  chartTitle: string;
+  chartAriaLabel: string;
+  chartHoverHint: string;
+  chartPointLabel: (date: string, formattedTokens: string) => string;
+  syncTitle: string;
+  syncSubtitle: string;
+  syncMethodAriaLabel: string;
+  syncTabAuto: string;
+  syncTabManual: string;
+  autoSyncDesc: string;
+  createToken: string;
+  creatingToken: string;
+  tokenOneTimeWarning: string;
+  copyCommand: string;
+  copiedCommand: string;
+  folderDescPrefix: string;
+  folderDescOr: string;
+  folderDescSuffix: string;
+  chooseFolder: string;
+  readingLogs: string;
+  hiddenFoldersPrefix: string;
+  noJsonlFound: string;
+  readingFilesCount: (count: number) => string;
+  readingFileProgress: (done: number, total: number) => string;
+  noUsageFoundInLogs: string;
+  uploadingProgress: (done: number, total: number) => string;
+  uploadDone: (count: number) => string;
+  leaderboardTitle: string;
+  leaderboardSubtitle: string;
+  timeframeAriaLabel: string;
+  timeframeToday: string;
+  timeframe7d: string;
+  timeframe30d: string;
+  timeframeAll: string;
+  visibilityTitle: string;
+  visibilityPublic: string;
+  visibilityPrivate: string;
+  leaderboardEmpty: string;
+  participantFallbackAlt: string;
+  unknownUser: string;
+  youBadge: string;
+  footerPrivacyNote: string;
+  privacyNavAriaLabel: string;
+  gdprLabel: string;
+  fadpLabel: string;
+};
+
+export const translations: Record<Lang, Translations> = {
+  de: {
+    navAriaLabel: "Seiten",
+    navOverview: "Übersicht",
+    navLeaderboard: "Rangliste",
+    signOut: "Abmelden",
+    langAriaLabel: "Sprache wählen",
+    missingConfigTitle: "Supabase-Konfiguration fehlt",
+    missingConfigPrefix: "Lege",
+    missingConfigAnd: "mit",
+    missingConfigSuffix: "an.",
+    loadingSession: "Sitzung wird geladen…",
+    heroTitle: "Deine KI-Tokens auf einen Blick.",
+    heroCopy:
+      "Verfolge deine tägliche Token-Nutzung in Echtzeit und vergleiche dich in der Rangliste – ohne Prompts oder Projektpfade hochzuladen.",
+    signInWithGitHub: "Mit GitHub anmelden",
+    kpi30Days: "30 Tage gesamt",
+    kpiTodayUtc: "Heute (UTC)",
+    kpiActiveDays: "Aktive Tage",
+    liveLabel: "Live",
+    autoRefreshLabel: "Auto-Refresh",
+    loadingUsage: "Lade Nutzungsdaten…",
+    emptyUsageBefore: "Noch keine Daten. Richte unten",
+    emptyUsageStrong: "Auto-Sync",
+    emptyUsageAfter: "ein oder lade einen Log-Ordner hoch.",
+    chartTitle: "Verlauf (30 UTC-Tage)",
+    chartAriaLabel: "Tägliche Token-Nutzung der letzten 30 Tage",
+    chartHoverHint: "Balken für Details berühren",
+    chartPointLabel: (date, formattedTokens) => `${date} · ${formattedTokens} Tokens`,
+    syncTitle: "Daten synchronisieren",
+    syncSubtitle: "Claude Code, Antigravity & Codex – lokal gelesen, nur Tageszahlen.",
+    syncMethodAriaLabel: "Sync-Methode",
+    syncTabAuto: "Auto-Sync",
+    syncTabManual: "Ordner-Upload",
+    autoSyncDesc:
+      "Ein Befehl im Terminal richtet Echtzeit-Hooks (Claude Code) und 60s-Hintergrund-Sync für alle drei Tools ein.",
+    createToken: "Sync-Token erzeugen",
+    creatingToken: "Erzeuge…",
+    tokenOneTimeWarning: "Einmalig angezeigt – im Terminal einfügen:",
+    copyCommand: "Befehl kopieren",
+    copiedCommand: "Kopiert ✓",
+    folderDescPrefix: "Wähle",
+    folderDescOr: "oder",
+    folderDescSuffix: "direkt im Browser.",
+    chooseFolder: "Ordner auswählen",
+    readingLogs: "Lese Logs…",
+    hiddenFoldersPrefix: "Versteckte Ordner anzeigen:",
+    noJsonlFound:
+      "Keine .jsonl-Logs gefunden. Wähle .claude/projects, .gemini/antigravity/brain oder .codex/sessions.",
+    readingFilesCount: (count) => `Lese ${count} Dateien…`,
+    readingFileProgress: (done, total) => `Lese Datei ${done} von ${total}…`,
+    noUsageFoundInLogs: "Keine Nutzungsdaten in den Logs gefunden.",
+    uploadingProgress: (done, total) => `Lade hoch… ${done} / ${total}`,
+    uploadDone: (count) => `${count} Tageswerte synchronisiert.`,
+    leaderboardTitle: "Rangliste",
+    leaderboardSubtitle: "Alle angemeldeten Teilnehmenden",
+    timeframeAriaLabel: "Zeitraum",
+    timeframeToday: "Heute",
+    timeframe7d: "7 Tage",
+    timeframe30d: "30 Tage",
+    timeframeAll: "Gesamt",
+    visibilityTitle: "Eigene Sichtbarkeit in der Rangliste umschalten",
+    visibilityPublic: "Öffentlich",
+    visibilityPrivate: "Privat",
+    leaderboardEmpty: "Noch keine Einträge in der Rangliste.",
+    participantFallbackAlt: "Teilnehmende Person",
+    unknownUser: "Unbekannt",
+    youBadge: "Du",
+    footerPrivacyNote: "Nur aggregierte Tageszahlen · keine Prompts oder Pfade",
+    privacyNavAriaLabel: "Datenschutz",
+    gdprLabel: "DSGVO (EU)",
+    fadpLabel: "DSG (CH)",
+  },
+  en: {
+    navAriaLabel: "Pages",
+    navOverview: "Overview",
+    navLeaderboard: "Leaderboard",
+    signOut: "Sign out",
+    langAriaLabel: "Select language",
+    missingConfigTitle: "Supabase configuration missing",
+    missingConfigPrefix: "Create",
+    missingConfigAnd: "with",
+    missingConfigSuffix: ".",
+    loadingSession: "Loading session…",
+    heroTitle: "Your AI tokens at a glance.",
+    heroCopy:
+      "Track your daily token usage in real time and compare on the leaderboard — without uploading prompts or project paths.",
+    signInWithGitHub: "Sign in with GitHub",
+    kpi30Days: "30-day total",
+    kpiTodayUtc: "Today (UTC)",
+    kpiActiveDays: "Active days",
+    liveLabel: "Live",
+    autoRefreshLabel: "Auto-Refresh",
+    loadingUsage: "Loading usage data…",
+    emptyUsageBefore: "No data yet. Set up",
+    emptyUsageStrong: "Auto-Sync",
+    emptyUsageAfter: "below or upload a log folder.",
+    chartTitle: "History (30 UTC days)",
+    chartAriaLabel: "Daily token usage over the last 30 days",
+    chartHoverHint: "Hover over bars for details",
+    chartPointLabel: (date, formattedTokens) => `${date} · ${formattedTokens} tokens`,
+    syncTitle: "Sync data",
+    syncSubtitle: "Claude Code, Antigravity & Codex — parsed locally, daily totals only.",
+    syncMethodAriaLabel: "Sync method",
+    syncTabAuto: "Auto-Sync",
+    syncTabManual: "Folder upload",
+    autoSyncDesc:
+      "One terminal command sets up real-time hooks (Claude Code) and 60s background sync for all three tools.",
+    createToken: "Generate sync token",
+    creatingToken: "Generating…",
+    tokenOneTimeWarning: "Shown once — paste into your terminal:",
+    copyCommand: "Copy command",
+    copiedCommand: "Copied ✓",
+    folderDescPrefix: "Select",
+    folderDescOr: "or",
+    folderDescSuffix: "directly in your browser.",
+    chooseFolder: "Choose folder",
+    readingLogs: "Reading logs…",
+    hiddenFoldersPrefix: "Show hidden folders:",
+    noJsonlFound:
+      "No .jsonl logs found. Choose .claude/projects, .gemini/antigravity/brain, or .codex/sessions.",
+    readingFilesCount: (count) => `Reading ${count} files…`,
+    readingFileProgress: (done, total) => `Reading file ${done} of ${total}…`,
+    noUsageFoundInLogs: "No usage data found in the selected logs.",
+    uploadingProgress: (done, total) => `Uploading… ${done} / ${total}`,
+    uploadDone: (count) => `Synced ${count} daily rows.`,
+    leaderboardTitle: "Leaderboard",
+    leaderboardSubtitle: "All signed-up participants",
+    timeframeAriaLabel: "Timeframe",
+    timeframeToday: "Today",
+    timeframe7d: "7d",
+    timeframe30d: "30d",
+    timeframeAll: "All time",
+    visibilityTitle: "Toggle your visibility on the leaderboard",
+    visibilityPublic: "Public",
+    visibilityPrivate: "Private",
+    leaderboardEmpty: "No entries on the leaderboard yet.",
+    participantFallbackAlt: "Participant",
+    unknownUser: "Unknown",
+    youBadge: "You",
+    footerPrivacyNote: "Aggregated daily counts only · no prompts or paths",
+    privacyNavAriaLabel: "Privacy",
+    gdprLabel: "GDPR (EU)",
+    fadpLabel: "FADP (CH)",
+  },
+};
