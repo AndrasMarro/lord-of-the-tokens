@@ -15,6 +15,7 @@ declare
   v_cache bigint;
   v_rows jsonb;
   v_visibility text;
+  v_rows_before integer;
 begin
   -- Seed two test users in auth.users
   insert into auth.users (id, aud, role, email, raw_user_meta_data)
@@ -166,6 +167,48 @@ begin
   select visibility into v_visibility from public.profiles where id = v_user_a;
   assert v_visibility = 'private', 'user should be able to update own visibility';
   update public.profiles set visibility = 'public' where id = v_user_a;
+
+  -- 11. Hardened rows: unknown tool, out-of-range date, empty or overlong model are rejected,
+  --     and a bad row anywhere in the payload writes nothing
+  select count(*) into v_count from public.daily_usage;
+
+  foreach v_rows in array array[
+    '[{"date":"2026-12-05","tool":"evil-tool","model":"m","input_tokens":1,"output_tokens":1,"cache_tokens":1}]',
+    '[{"date":"2026-12-05","model":"m","input_tokens":1,"output_tokens":1,"cache_tokens":1}]',
+    '[{"date":"2023-12-31","tool":"codex","model":"m","input_tokens":1,"output_tokens":1,"cache_tokens":1}]',
+    '[{"date":"2999-01-01","tool":"codex","model":"m","input_tokens":1,"output_tokens":1,"cache_tokens":1}]',
+    '[{"tool":"codex","model":"m","input_tokens":1,"output_tokens":1,"cache_tokens":1}]',
+    '[{"date":"2026-12-05","tool":"codex","model":"","input_tokens":1,"output_tokens":1,"cache_tokens":1}]',
+    '[{"date":"2026-12-05","tool":"codex","input_tokens":1,"output_tokens":1,"cache_tokens":1}]',
+    pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object(
+      'date', '2026-12-05', 'tool', 'codex', 'model', pg_catalog.repeat('x', 201),
+      'input_tokens', 1, 'output_tokens', 1, 'cache_tokens', 1)),
+    '[{"date":"2026-12-05","tool":"codex","model":"ok","input_tokens":1,"output_tokens":1,"cache_tokens":1},
+      {"date":"2026-12-05","tool":"nope","model":"ok","input_tokens":1,"output_tokens":1,"cache_tokens":1}]'
+  ]::jsonb[]
+  loop
+    begin
+      perform public.upload_usage(v_token, v_rows);
+      assert false, format('payload should have been rejected: %s', v_rows);
+    exception
+      when raise_exception then
+        assert sqlerrm in ('invalid tool', 'invalid date', 'invalid model'),
+          format('unexpected error message: %s', sqlerrm);
+    end;
+  end loop;
+
+  select count(*) into v_rows_before from public.daily_usage;
+  assert v_rows_before = v_count, 'rejected payloads must not write rows';
+
+  -- Boundary values still pass: today (Zurich), 200-char model
+  v_uploaded := public.upload_usage(
+    v_token,
+    pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object(
+      'date', (pg_catalog.timezone('Europe/Zurich', pg_catalog.now()))::date,
+      'tool', 'antigravity', 'model', pg_catalog.repeat('x', 200),
+      'input_tokens', 1, 'output_tokens', 1, 'cache_tokens', 1))
+  );
+  assert v_uploaded = 1, format('valid boundary row expected 1, got %s', v_uploaded);
 
   -- 2. As user B: cannot see A's rows and cannot insert directly into daily_usage
   perform set_config(

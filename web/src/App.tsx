@@ -244,11 +244,9 @@ export default function App() {
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>(() =>
     demoMode ? buildDemoLeaderboard(30) : []
   );
-  const leaderboardDaysRef = useRef<TimeframeDays>(30);
-  leaderboardDaysRef.current = leaderboardDays;
   const [leaderboardTool, setLeaderboardTool] = useState<string | null>(null);
-  const leaderboardToolRef = useRef<string | null>(null);
-  leaderboardToolRef.current = leaderboardTool;
+  // Bumped by every usage refresh and visibility change, so the leaderboard effect refetches.
+  const [leaderboardTick, setLeaderboardTick] = useState(0);
   const [dashTool, setDashTool] = useState<string | null>(null);
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [accountDeleted, setAccountDeleted] = useState(false);
@@ -362,7 +360,7 @@ export default function App() {
         setError(null);
       }
 
-      const [profileRes, usageRes, lbRes] = await Promise.all([
+      const [profileRes, usageRes] = await Promise.all([
         initial
           ? client
               .from("profiles")
@@ -376,10 +374,6 @@ export default function App() {
           // Only the chart's 30-day window: all-time history would hit PostgREST's 1,000-row cap.
           .gte("date", toSeries([], 30, todayZurichDate())[0].date)
           .order("date", { ascending: true }),
-        client.rpc("get_leaderboard", {
-          p_days: leaderboardDaysRef.current,
-          p_tool: leaderboardToolRef.current,
-        }),
       ]);
 
       if (!mounted) return;
@@ -397,11 +391,8 @@ export default function App() {
         setLastSynced(new Date());
       }
 
-      if (!lbRes.error && Array.isArray(lbRes.data)) {
-        setLeaderboard(lbRes.data as LeaderboardEntry[]);
-      }
-
-      if (initial && mounted) setLoadingData(false);
+      if (initial) setLoadingData(false);
+      else setLeaderboardTick((n) => n + 1);
     }
 
     fetchUsage(true);
@@ -451,18 +442,20 @@ export default function App() {
       setLeaderboard(buildDemoLeaderboard(leaderboardDays));
       return;
     }
-    if (!supabase || !session?.user) return;
+    if (!supabase || !session?.user || route !== "leaderboard") return;
+    // Only this effect loads the leaderboard; `mounted` drops answers for an older range or tool.
     let mounted = true;
     supabase
       .rpc("get_leaderboard", { p_days: leaderboardDays, p_tool: leaderboardTool })
       .then(({ data, error: lbErr }) => {
-        if (!mounted || lbErr || !Array.isArray(data)) return;
-        setLeaderboard(data as LeaderboardEntry[]);
+        if (!mounted) return;
+        if (lbErr) setError(lbErr.message);
+        else if (Array.isArray(data)) setLeaderboard(data as LeaderboardEntry[]);
       });
     return () => {
       mounted = false;
     };
-  }, [demoMode, session?.user?.id, leaderboardDays, leaderboardTool]);
+  }, [demoMode, session?.user?.id, route, leaderboardDays, leaderboardTool, leaderboardTick]);
 
   const todayZurich = todayZurichDate();
   const toolsInRows = useMemo(
@@ -571,7 +564,8 @@ export default function App() {
   async function handleLogout() {
     if (!supabase) return;
     setError(null);
-    await supabase.auth.signOut();
+    const { error: signOutErr } = await supabase.auth.signOut();
+    if (signOutErr) setError(signOutErr.message);
   }
 
   async function handleToggleVisibility() {
@@ -601,7 +595,7 @@ export default function App() {
       avatar_url: prev?.avatar_url ?? null,
       visibility: nextVis,
     }));
-    setReloadKey((k) => k + 1);
+    setLeaderboardTick((n) => n + 1);
   }
 
   async function handleCreateToken() {

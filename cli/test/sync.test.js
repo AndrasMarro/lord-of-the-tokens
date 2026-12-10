@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { saveConfig } from "../src/config.js";
-import { syncUsage } from "../src/sync.js";
+import { CHUNK_SIZE, syncUsage } from "../src/sync.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const cliEntry = path.join(__dirname, "..", "src", "index.js");
@@ -162,4 +162,22 @@ test("CLI sync --quiet exits 0 silently on network error, logs it to last-error.
   } finally {
     await fs.rm(tmpDir, { recursive: true, force: true });
   }
+});
+
+test("splits uploads into chunks of CHUNK_SIZE rows and sums the results", async () => {
+  const rows = Array.from({ length: CHUNK_SIZE * 2 + 1 }, (_, i) => ({
+    ...sampleRows[0],
+    model: `m${i}`,
+  }));
+  const sizes = [];
+  const fakeFetch = async (_url, init) => {
+    const n = JSON.parse(init.body).p_rows.length;
+    sizes.push(n);
+    return { ok: true, status: 200, async json() { return n; } };
+  };
+
+  const res = await syncUsage({ rows, cfg: sampleCfg, fetchImpl: fakeFetch });
+
+  assert.deepEqual(sizes, [CHUNK_SIZE, CHUNK_SIZE, 1]);
+  assert.deepEqual(res, { sent: rows.length });
 });
