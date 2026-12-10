@@ -132,6 +132,15 @@ export type Translations = {
   timeframeToday: string;
   timeframe7d: string;
   timeframe30d: string;
+  toolAll: string;
+  toolFilterAria: string;
+  scopeAria: string;
+  scopeEveryone: string;
+  scopeContacts: string;
+  contactsLoading: string;
+  contactsRateLimit: string;
+  contactsError: string;
+  contactsOnlyYou: string;
   timeframeAll: string;
   visibilityTitle: string;
   visibilityPublic: string;
@@ -216,6 +225,15 @@ export const translations: Record<Lang, Translations> = {
     timeframeToday: "Heute",
     timeframe7d: "7 Tage",
     timeframe30d: "30 Tage",
+    toolAll: "Alle Tools",
+    toolFilterAria: "Nach Tool filtern",
+    scopeAria: "Wer wird angezeigt",
+    scopeEveryone: "Alle",
+    scopeContacts: "Meine GitHub-Kontakte",
+    contactsLoading: "Lade deine GitHub-Kontakte …",
+    contactsRateLimit: "GitHub-Limit erreicht. Bitte versuche es in einigen Minuten erneut.",
+    contactsError: "GitHub-Kontakte konnten nicht geladen werden.",
+    contactsOnlyYou: "Noch ist keiner deiner GitHub-Follower oder Gefolgten hier angemeldet. Lade sie ein!",
     timeframeAll: "Gesamt",
     visibilityTitle: "Eigene Sichtbarkeit in der Rangliste umschalten",
     visibilityPublic: "Öffentlich",
@@ -298,6 +316,15 @@ export const translations: Record<Lang, Translations> = {
     timeframeToday: "Today",
     timeframe7d: "7d",
     timeframe30d: "30d",
+    toolAll: "All tools",
+    toolFilterAria: "Filter by tool",
+    scopeAria: "Who is shown",
+    scopeEveryone: "Everyone",
+    scopeContacts: "My GitHub contacts",
+    contactsLoading: "Loading your GitHub contacts …",
+    contactsRateLimit: "GitHub rate limit reached. Please try again in a few minutes.",
+    contactsError: "Could not load your GitHub contacts.",
+    contactsOnlyYou: "None of your GitHub followers or followed accounts has signed up here yet. Invite them!",
     timeframeAll: "All time",
     visibilityTitle: "Toggle your visibility on the leaderboard",
     visibilityPublic: "Public",

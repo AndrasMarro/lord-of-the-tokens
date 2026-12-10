@@ -1,10 +1,12 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { numberLocale, translations, type Lang } from "../i18n";
 import {
   prefersReducedMotion,
   springKeyframes,
   useAnimatedNumber,
 } from "../motion";
+import { getGitHubConnections, GitHubRateLimitError } from "../githubGraph";
+import { ToolFilter } from "./ToolFilter";
 import {
   formatCompactTokens,
   formatExactTokens,
@@ -30,6 +32,8 @@ type LeaderboardPageProps = {
   currentUserId: string;
   days: TimeframeDays;
   onChangeDays: (days: TimeframeDays) => void;
+  tool: string | null;
+  onChangeTool: (tool: string | null) => void;
   visibility: "private" | "public" | undefined;
   savingVisibility: boolean;
   onToggleVisibility: () => void;
@@ -44,10 +48,12 @@ function AnimatedScore({ value, lang }: { value: number; lang: Lang }) {
 
 export function LeaderboardPage({
   lang,
-  entries,
+  entries: allEntries,
   currentUserId,
   days,
   onChangeDays,
+  tool,
+  onChangeTool,
   visibility,
   savingVisibility,
   onToggleVisibility,
@@ -61,6 +67,37 @@ export function LeaderboardPage({
     { label: t.timeframe30d, days: 30 },
     { label: t.timeframeAll, days: null },
   ];
+
+  // "My GitHub contacts": people I follow or who follow me, among those signed up here.
+  const [contactsOnly, setContactsOnly] = useState(false);
+  const [contacts, setContacts] = useState<Set<string> | null>(null);
+  const [contactsState, setContactsState] = useState<"idle" | "loading" | "rate" | "error">("idle");
+  const myLogin = allEntries.find((e) => e.user_id === currentUserId)?.username ?? null;
+
+  useEffect(() => {
+    if (!contactsOnly || contacts || !myLogin) return;
+    let live = true;
+    setContactsState("loading");
+    getGitHubConnections(myLogin)
+      .then((set) => {
+        if (!live) return;
+        setContacts(set);
+        setContactsState("idle");
+      })
+      .catch((err) => {
+        if (live) setContactsState(err instanceof GitHubRateLimitError ? "rate" : "error");
+      });
+    return () => {
+      live = false;
+    };
+  }, [contactsOnly, contacts, myLogin]);
+
+  const entries = useMemo(() => {
+    if (!contactsOnly || !contacts) return allEntries;
+    return allEntries.filter(
+      (e) => e.user_id === currentUserId || contacts.has((e.username ?? "").toLowerCase())
+    );
+  }, [allEntries, contactsOnly, contacts, currentUserId]);
 
   const rowRefs = useRef<Map<string, HTMLLIElement>>(new Map());
   const prevTopsRef = useRef<Map<string, number>>(new Map());
@@ -142,6 +179,29 @@ export function LeaderboardPage({
         </div>
 
         <div className="lb-controls">
+          <div className="segmented" role="group" aria-label={t.scopeAria}>
+            <button
+              type="button"
+              className={`seg-btn ${!contactsOnly ? "seg-btn-active" : ""}`}
+              onClick={() => setContactsOnly(false)}
+            >
+              {t.scopeEveryone}
+            </button>
+            <button
+              type="button"
+              className={`seg-btn ${contactsOnly ? "seg-btn-active" : ""}`}
+              onClick={() => setContactsOnly(true)}
+            >
+              {t.scopeContacts}
+            </button>
+          </div>
+          <ToolFilter
+            tools={Object.keys(TOOL_LABELS)}
+            value={tool}
+            onChange={onChangeTool}
+            allLabel={t.toolAll}
+            ariaLabel={t.toolFilterAria}
+          />
           <div className="segmented" role="group" aria-label={t.timeframeAriaLabel}>
             {timeframes.map((tf) => (
               <button
@@ -163,6 +223,16 @@ export function LeaderboardPage({
           </button>
         </div>
       </div>
+
+      {contactsOnly && contactsState !== "idle" && (
+        <p className="muted" role="status">
+          {contactsState === "loading"
+            ? t.contactsLoading
+            : contactsState === "rate"
+              ? t.contactsRateLimit
+              : t.contactsError}
+        </p>
+      )}
 
       {entries.length === 0 ? (
         <div className="empty-state">
@@ -232,6 +302,10 @@ export function LeaderboardPage({
             );
           })}
         </ol>
+      )}
+
+      {contactsOnly && contacts && entries.length <= 1 && (
+        <p className="muted">{t.contactsOnlyYou}</p>
       )}
     </section>
   );

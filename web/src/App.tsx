@@ -23,6 +23,7 @@ import {
 } from "./motion";
 import { formatExactTokens, UsageBarChart } from "./components/UsageChart";
 import { SyncPanel } from "./components/SyncPanel";
+import { ToolFilter } from "./components/ToolFilter";
 import {
   LeaderboardPage,
   type LeaderboardEntry,
@@ -230,6 +231,10 @@ export default function App() {
   );
   const leaderboardDaysRef = useRef<TimeframeDays>(30);
   leaderboardDaysRef.current = leaderboardDays;
+  const [leaderboardTool, setLeaderboardTool] = useState<string | null>(null);
+  const leaderboardToolRef = useRef<string | null>(null);
+  leaderboardToolRef.current = leaderboardTool;
+  const [dashTool, setDashTool] = useState<string | null>(null);
   const [savingVisibility, setSavingVisibility] = useState(false);
 
   const gridGlowRef = useRef<HTMLDivElement | null>(null);
@@ -350,11 +355,14 @@ export default function App() {
           : Promise.resolve({ data: null, error: null }),
         client
           .from("daily_usage")
-          .select("date, model, input_tokens, output_tokens, cache_tokens")
+          .select("date, tool, model, input_tokens, output_tokens, cache_tokens")
           // Only the chart's 30-day window: all-time history would hit PostgREST's 1,000-row cap.
           .gte("date", toSeries([], 30, todayZurichDate())[0].date)
           .order("date", { ascending: true }),
-        client.rpc("get_leaderboard", { p_days: leaderboardDaysRef.current }),
+        client.rpc("get_leaderboard", {
+          p_days: leaderboardDaysRef.current,
+          p_tool: leaderboardToolRef.current,
+        }),
       ]);
 
       if (!mounted) return;
@@ -429,7 +437,7 @@ export default function App() {
     if (!supabase || !session?.user) return;
     let mounted = true;
     supabase
-      .rpc("get_leaderboard", { p_days: leaderboardDays })
+      .rpc("get_leaderboard", { p_days: leaderboardDays, p_tool: leaderboardTool })
       .then(({ data, error: lbErr }) => {
         if (!mounted || lbErr || !Array.isArray(data)) return;
         setLeaderboard(data as LeaderboardEntry[]);
@@ -437,12 +445,22 @@ export default function App() {
     return () => {
       mounted = false;
     };
-  }, [demoMode, session?.user?.id, leaderboardDays]);
+  }, [demoMode, session?.user?.id, leaderboardDays, leaderboardTool]);
 
   const todayZurich = todayZurichDate();
+  const toolsInRows = useMemo(
+    () => [...new Set(rows.map((r) => r.tool).filter((x): x is string => !!x))].sort(),
+    [rows]
+  );
+  const activeTool = dashTool && toolsInRows.includes(dashTool) ? dashTool : null;
   const series = useMemo(
-    () => toSeries(rows, 30, todayZurich),
-    [rows, todayZurich]
+    () =>
+      toSeries(
+        activeTool ? rows.filter((r) => r.tool === activeTool) : rows,
+        30,
+        todayZurich
+      ),
+    [rows, todayZurich, activeTool]
   );
 
   const totalTokens = useMemo(
@@ -791,6 +809,15 @@ export default function App() {
                 </section>
 
                 <section className="card chart-card">
+                  {!loadingData && toolsInRows.length > 1 && (
+                    <ToolFilter
+                      tools={toolsInRows}
+                      value={activeTool}
+                      onChange={setDashTool}
+                      allLabel={t.toolAll}
+                      ariaLabel={t.toolFilterAria}
+                    />
+                  )}
                   {loadingData ? (
                     <p className="muted">{t.loadingUsage}</p>
                   ) : rows.length === 0 ? (
@@ -840,6 +867,8 @@ export default function App() {
                 currentUserId={effectiveUserId}
                 days={leaderboardDays}
                 onChangeDays={setLeaderboardDays}
+                tool={leaderboardTool}
+                onChangeTool={setLeaderboardTool}
                 visibility={profile?.visibility}
                 savingVisibility={savingVisibility}
                 onToggleVisibility={handleToggleVisibility}

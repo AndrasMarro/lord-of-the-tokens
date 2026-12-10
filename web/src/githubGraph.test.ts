@@ -1,0 +1,46 @@
+import { describe, expect, it, vi } from "vitest";
+import { fetchGitHubConnections, getGitHubConnections, GitHubRateLimitError } from "./githubGraph";
+
+const users = (names: string[]) => names.map((login) => ({ login }));
+const respond = (body: unknown, status = 200) =>
+  Promise.resolve(new Response(JSON.stringify(body), { status }));
+
+describe("fetchGitHubConnections", () => {
+  it("merges followers and following, lowercased, and follows pagination", async () => {
+    const page1 = users(Array.from({ length: 100 }, (_, i) => `User${i}`));
+    const fake = vi.fn((url: string) => {
+      if (url.includes("/followers") && url.endsWith("&page=1")) return respond(page1);
+      if (url.includes("/followers") && url.endsWith("&page=2")) return respond(users(["Alice"]));
+      return respond(users(["BOB", "user0"]));
+    }) as unknown as typeof fetch;
+    const set = await fetchGitHubConnections("me", fake);
+    expect(set.has("alice")).toBe(true);
+    expect(set.has("bob")).toBe(true);
+    expect(set.has("user99")).toBe(true);
+    expect(set.size).toBe(102); // 100 + alice + bob, user0 deduped
+  });
+
+  it("throws a rate-limit error on 403", async () => {
+    const fake = (() => respond({ message: "rate limit" }, 403)) as unknown as typeof fetch;
+    await expect(fetchGitHubConnections("me", fake)).rejects.toBeInstanceOf(GitHubRateLimitError);
+  });
+
+  it("throws on other http errors", async () => {
+    const fake = (() => respond({}, 500)) as unknown as typeof fetch;
+    await expect(fetchGitHubConnections("me", fake)).rejects.toThrow("GitHub 500");
+  });
+});
+
+describe("getGitHubConnections", () => {
+  it("serves from cache within 30 minutes and refetches after", async () => {
+    const store = new Map<string, string>();
+    const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
+    const fake = vi.fn(() => respond(users(["x"]))) as unknown as typeof fetch;
+    await getGitHubConnections("Me", storage, fake, 1_000);
+    const calls = (fake as unknown as ReturnType<typeof vi.fn>).mock.calls.length;
+    await getGitHubConnections("Me", storage, fake, 1_000 + 60_000);
+    expect((fake as unknown as ReturnType<typeof vi.fn>).mock.calls.length).toBe(calls);
+    await getGitHubConnections("Me", storage, fake, 1_000 + 31 * 60_000);
+    expect((fake as unknown as ReturnType<typeof vi.fn>).mock.calls.length).toBe(calls * 2);
+  });
+});
