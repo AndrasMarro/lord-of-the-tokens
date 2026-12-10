@@ -9,6 +9,7 @@ declare
   c constant uuid := 'c2000000-0000-4000-8000-00000000000c';
   d date := (pg_catalog.timezone('Europe/Zurich', pg_catalog.now()))::date;
   n bigint;
+  k bigint;
   u int;
 begin
   insert into auth.users (id, aud, role, email, raw_user_meta_data) values
@@ -23,7 +24,9 @@ begin
     (a, d - 40, 'zz-tool', 'zz-m1', 5000, 0, 0),        -- outside 30 days
     (b, d,      'zz-tool', 'zz-m1', 30, 20, 0),         -- 50
     (b, d,      'zz-tool', 'zz-m2', 7, 0, 0),           -- 7
-    (c, d,      'zz-tool', 'zz-m1', 1000000, 0, 0);     -- private: only C sees it
+    (c, d,      'zz-tool', 'zz-m1', 1000000, 0, 0),     -- private: only C sees it
+    (a, d,      'zz-tool2', 'ZZ.M3', 11, 0, 0),         -- the same model written two ways: one row, two people
+    (b, d,      'zz-tool2', 'zz-m3', 4, 0, 0);
 
   execute 'set local role authenticated';
   perform set_config('request.jwt.claims', json_build_object('sub', a::text, 'role', 'authenticated')::text, true);
@@ -34,6 +37,9 @@ begin
   assert n = 150 and u = 2, format('model zz-m1 must be 150 by 2 people, got %s by %s', n, u);
   select total_tokens, users into n, u from public.get_community_usage(30) where kind = 'model' and model = 'zz-m2';
   assert n = 7 and u = 1, 'model zz-m2 must be 7 by 1 person';
+
+  select count(*), max(total_tokens), max(users) into n, k, u from public.get_community_usage(30) where kind = 'model' and tool = 'zz-tool2';
+  assert n = 1 and k = 15 and u = 2, format('spellings must merge into one model row of 15 by 2 people, got %s rows, %s by %s', n, k, u);
 
   select total_tokens into n from public.get_community_usage(null) where kind = 'model' and model = 'zz-m1';
   assert n = 5150, format('all time must include the old day, got %s', n);
