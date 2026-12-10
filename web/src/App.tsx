@@ -32,6 +32,7 @@ import { Landing } from "./components/Landing";
 import { Tutorial } from "./components/Tutorial";
 import { buildLoginCommand, detectOS, type OS } from "./os";
 import { DayDetail } from "./components/DayDetail";
+import { EcoModal } from "./components/EcoModal";
 import { PrivacyPage } from "./components/PrivacyPage";
 import { ToolFilter } from "./components/ToolFilter";
 import { clearGitHubConnectionsCache, getGitHubConnections, GitHubRateLimitError } from "./githubGraph";
@@ -304,6 +305,8 @@ export default function App() {
   const detectedOS = useMemo(() => detectOS(), []);
   const [os, setOs] = useState<OS>(detectedOS);
   const [tutorialOpen, setTutorialOpen] = useState(false);
+  const [ecoOpen, setEcoOpen] = useState(false);
+  const brandClicks = useRef<number[]>([]);
   const [connections, setConnections] = useState<ConnectionsStatus>({ state: "idle", count: null });
 
   const gridGlowRef = useRef<HTMLDivElement | null>(null);
@@ -319,6 +322,19 @@ export default function App() {
   useEffect(() => {
     applyTheme(theme);
   }, [theme]);
+
+  // Secret, keyboard version: typing "eco" anywhere outside a text field.
+  useEffect(() => {
+    let typed = "";
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (e.ctrlKey || e.metaKey || e.altKey || el?.closest("input, textarea, select, [contenteditable]")) return;
+      typed = (typed + e.key.toLowerCase()).slice(-3);
+      if (typed === "eco") setEcoOpen(true);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   useEffect(() => {
     if (prefersReducedMotion()) return;
@@ -863,6 +879,13 @@ export default function App() {
             onClick={(e) => {
               e.preventDefault();
               navigate("overview");
+              // Secret: five quick clicks on the logo (the keyboard version is typing "eco", see below).
+              const now = Date.now();
+              brandClicks.current = [...brandClicks.current.filter((x) => now - x < 2500), now];
+              if (brandClicks.current.length >= 5) {
+                brandClicks.current = [];
+                setEcoOpen(true);
+              }
             }}
           >
             <span className="brand-mark">
@@ -1133,6 +1156,7 @@ export default function App() {
 
         {isAuthenticated && (
           <>
+            <EcoModal lang={lang} open={ecoOpen} rows={rows} onClose={() => setEcoOpen(false)} />
             <DayDetail lang={lang} date={selectedDay} rows={rows} loadHours={loadHours} onClose={() => setSelectedDay(null)} />
             <ProfileModal lang={lang} entry={selectedProfile} title={selectedProfile ? equippedTitle(lords, selectedProfile.user_id) : null} loadUsage={loadProfileUsage} onClose={() => setSelectedProfile(null)} />
             <Tutorial

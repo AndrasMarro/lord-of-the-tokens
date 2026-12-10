@@ -207,6 +207,32 @@ export type Translations = {
   includeCache: string;
   includeCacheTitle: string;
   lordTitles: Record<LordTitle, string>;
+  eco: {
+    title: string;
+    lead: string;
+    empty: string;
+    period: string;
+    energy: string;
+    water: string;
+    co2: string;
+    equalTitle: string;
+    equalPhone: (n: string) => string;
+    equalLed: (n: string) => string;
+    equalGlass: (n: string) => string;
+    equalShower: (n: string) => string;
+    equalCar: (n: string) => string;
+    modelsTitle: string;
+    tier: Record<"small" | "medium" | "large", string>;
+    howTitle: string;
+    colTier: string;
+    colIn: string;
+    colOut: string;
+    colCache: string;
+    unit: string;
+    how: (waterMlPerWh: number, co2GPerKwh: number) => string[];
+    sources: string;
+    disclaimer: string;
+  };
   lordRanges: Record<LordTitle, string>;
   awardsTitle: string;
   awardsHelp: string;
@@ -373,6 +399,37 @@ export const translations: Record<Lang, Translations> = {
     leaderboardSubtitleCache: "Alle angemeldeten Teilnehmenden · Ansicht: Eingabe + Ausgabe + Cache",
     includeCache: "Inkl. Cache",
     includeCacheTitle: "Cache in die Reihenfolge dieser Ansicht einrechnen. Die Titel zählen weiterhin ohne Cache.",
+    eco: {
+      title: "Strom, Wasser und CO₂ deiner Tokens",
+      lead: "Geheimes Extra gefunden. Hier steht eine grobe Schätzung, was deine Tokens in den Rechenzentren gekostet haben könnten. Ein Gedankenspiel, keine Messung.",
+      empty: "Noch keine Nutzung in den letzten 30 Tagen. Lade zuerst Logs hoch.",
+      period: "Deine letzten 30 Tage, alle Tools, inklusive Cache.",
+      energy: "Strom",
+      water: "Wasser",
+      co2: "CO₂",
+      equalTitle: "Das entspricht ungefähr",
+      equalPhone: (n) => `${n} Handy-Ladungen`,
+      equalLed: (n) => `${n} Stunden Licht mit einer 10-Watt-LED-Lampe`,
+      equalGlass: (n) => `${n} Gläsern Wasser (je 2,5 dl)`,
+      equalShower: (n) => `${n} Duschen (je etwa 60 Liter)`,
+      equalCar: (n) => `${n} km mit einem Auto`,
+      modelsTitle: "Wer den Strom braucht",
+      tier: { small: "kleines Modell", medium: "mittleres Modell", large: "großes Modell" },
+      howTitle: "Wie wir rechnen",
+      colTier: "Größe",
+      colIn: "Eingabe",
+      colOut: "Ausgabe",
+      colCache: "Cache",
+      unit: "Wattstunden pro Million Tokens. Die Größe schließen wir aus dem Modellnamen.",
+      how: (w, c) => [
+        "Anker sind zwei öffentliche Zahlen: Google nennt 0,24 Wh für eine mittlere Gemini-Anfrage, Epoch AI schätzt rund 0,3 Wh für eine typische ChatGPT-Antwort. Beides sind grob 600 Wh pro Million Ausgabe-Tokens bei einem mittleren Modell.",
+        "Lesen ist billiger als Schreiben, und ein schon gemerkter Kontext (Cache) ist am billigsten. Kleine Modelle (Haiku, Flash, Mini) rechnen wir mit einem Viertel, große (Opus, Pro-Reasoning) mit dem Zweieinhalbfachen.",
+        `Wasser: ${String(w).replace(".", ",")} ml pro Wattstunde, Googles Verhältnis. Es zählt nur die Kühlung im Rechenzentrum, nicht das Wasser der Kraftwerke. CO₂: ${c} g pro Kilowattstunde, grob der weltweite Strommix. Googles eigener Ökostrom-Wert liegt deutlich darunter.`,
+        "Anthropic, xAI und die meisten anderen veröffentlichen keine Zahlen pro Modell. Rechne mit einer Unsicherheit von mindestens Faktor 3 in beide Richtungen.",
+      ],
+      sources: "Quellen:",
+      disclaimer: "Alles wird im Browser aus deinen Tageszahlen gerechnet, es wird nichts gespeichert oder gesendet. Das ist keine Klimabilanz.",
+    },
     lordTitles: { day: "Lord des Tages", week: "Lord der Woche", month: "Lord des Monats", tokens: "Lord of the Tokens" },
     lordRanges: {
       day: "Platz 1 heute",
@@ -695,6 +752,37 @@ export const translations: Record<Lang, Translations> = {
     leaderboardSubtitleCache: "All signed-up participants · View: input + output + cache",
     includeCache: "Incl. cache",
     includeCacheTitle: "Count cache in the order of this view. Titles still count without cache.",
+    eco: {
+      title: "Power, water and CO₂ of your tokens",
+      lead: "You found the secret. This is a rough guess of what your tokens may have cost in the data centres. A thought experiment, not a measurement.",
+      empty: "No usage in the last 30 days yet. Upload your logs first.",
+      period: "Your last 30 days, all tools, cache included.",
+      energy: "Power",
+      water: "Water",
+      co2: "CO₂",
+      equalTitle: "That is roughly",
+      equalPhone: (n) => `${n} phone charges`,
+      equalLed: (n) => `${n} hours of light from a 10 W LED lamp`,
+      equalGlass: (n) => `${n} glasses of water (250 ml each)`,
+      equalShower: (n) => `${n} showers (about 60 litres each)`,
+      equalCar: (n) => `${n} km in a car`,
+      modelsTitle: "Who uses the power",
+      tier: { small: "small model", medium: "mid-size model", large: "large model" },
+      howTitle: "How we calculate",
+      colTier: "Size",
+      colIn: "Input",
+      colOut: "Output",
+      colCache: "Cache",
+      unit: "Watt-hours per million tokens. We infer the size from the model name.",
+      how: (w, c) => [
+        "Two public figures anchor it: Google states 0.24 Wh for a median Gemini prompt, Epoch AI estimates about 0.3 Wh for a typical ChatGPT answer. Both come to roughly 600 Wh per million output tokens for a mid-size model.",
+        "Reading is cheaper than writing, and context that is already remembered (cache) is cheapest. Small models (Haiku, Flash, Mini) count a quarter, large ones (Opus, pro reasoning) two and a half times.",
+        `Water: ${w} ml per watt-hour, Google's ratio. It covers cooling in the data centre only, not the water used by power plants. CO₂: ${c} g per kilowatt-hour, roughly the world power mix. Google's own clean-energy figure is far lower.`,
+        "Anthropic, xAI and most others publish no per-model numbers. Expect an error of at least a factor of 3 in either direction.",
+      ],
+      sources: "Sources:",
+      disclaimer: "Everything is computed in your browser from your daily counters, nothing is stored or sent. This is not a carbon footprint.",
+    },
     lordTitles: { day: "Lord of the Day", week: "Lord of the Week", month: "Lord of the Month", tokens: "Lord of the Tokens" },
     lordRanges: {
       day: "First place today",
