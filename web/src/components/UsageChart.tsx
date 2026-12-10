@@ -56,8 +56,19 @@ type SpringCrosshair = {
   opacity: number;
 };
 
-const LOGICAL_HEIGHT = 264;
-const PAD = { top: 30, right: 14, bottom: 32, left: 50 };
+function chartPad(width: number) {
+  const compact = width < 460;
+  return {
+    top: 30,
+    right: compact ? 8 : 14,
+    bottom: 32,
+    left: compact ? 40 : 50,
+  };
+}
+
+function chartHeight(width: number): number {
+  return width < 460 ? 228 : 264;
+}
 
 function drawSharpTopBar(
   ctx: CanvasRenderingContext2D,
@@ -92,7 +103,7 @@ export function UsageBarChart({
 
   const [size, setSize] = useState<{ width: number; height: number }>({
     width: 780,
-    height: LOGICAL_HEIGHT,
+    height: 264,
   });
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
@@ -145,8 +156,11 @@ export function UsageBarChart({
 
     const updateSize = () => {
       const nextW = Math.max(260, Math.round(el.clientWidth));
+      const nextH = chartHeight(nextW);
       setSize((prev) =>
-        prev.width === nextW ? prev : { width: nextW, height: LOGICAL_HEIGHT }
+        prev.width === nextW && prev.height === nextH
+          ? prev
+          : { width: nextW, height: nextH }
       );
     };
 
@@ -210,10 +224,11 @@ export function UsageBarChart({
       const goalMax = niceCeiling(Math.max(0, ...curSeries.map((p) => p.tokens)));
       const isReduced = prefersReducedMotion();
 
-      const plotW = Math.max(10, width - PAD.left - PAD.right);
-      const plotH = Math.max(10, height - PAD.top - PAD.bottom);
+      const pad = chartPad(width);
+      const plotW = Math.max(10, width - pad.left - pad.right);
+      const plotH = Math.max(10, height - pad.top - pad.bottom);
       const stepX = plotW / Math.max(1, curSeries.length);
-      const barW = Math.max(4, Math.min(18, Math.floor(stepX - 5)));
+      const barW = Math.max(4, Math.min(18, Math.floor(stepX - (width < 460 ? 3 : 5))));
 
       let needsNextFrame = false;
 
@@ -265,7 +280,7 @@ export function UsageBarChart({
       const hoverIdx = activeIndexRef.current;
       const ch = crosshairRef.current;
       if (hoverIdx !== null && hoverIdx >= 0 && hoverIdx < curSeries.length) {
-        const targetX = PAD.left + hoverIdx * stepX + stepX / 2;
+        const targetX = pad.left + hoverIdx * stepX + stepX / 2;
         if (ch.opacity === 0 || isReduced) {
           ch.x = targetX;
           ch.vx = 0;
@@ -304,19 +319,19 @@ export function UsageBarChart({
       ctx.textBaseline = "middle";
 
       for (const ratio of yTicks) {
-        const y = Math.round(PAD.top + plotH * (1 - ratio)) + 0.5;
+        const y = Math.round(pad.top + plotH * (1 - ratio)) + 0.5;
         ctx.strokeStyle =
-          ratio === 0 ? "rgba(255, 255, 255, 0.14)" : "rgba(255, 255, 255, 0.06)";
+          ratio === 0 ? "rgba(255, 255, 255, 0.16)" : "rgba(255, 255, 255, 0.08)";
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(PAD.left, y);
-        ctx.lineTo(width - PAD.right, y);
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(width - pad.right, y);
         ctx.stroke();
 
-        ctx.fillStyle = ratio === 0 ? "#a1a1aa" : "#71717a";
+        ctx.fillStyle = ratio === 0 ? "#b4b4bd" : "#8f8f99";
         ctx.fillText(
           formatCompactTokens(Math.round(currentMax * ratio)),
-          PAD.left - 10,
+          pad.left - 8,
           y
         );
       }
@@ -325,24 +340,24 @@ export function UsageBarChart({
       const avgVal = activeAvgRef.current;
       if (avgVal > 0 && avgVal < currentMax) {
         const avgY =
-          Math.round(PAD.top + plotH * (1 - avgVal / currentMax)) + 0.5;
+          Math.round(pad.top + plotH * (1 - avgVal / currentMax)) + 0.5;
         ctx.save();
         ctx.setLineDash([3, 4]);
         ctx.strokeStyle = "rgba(52, 211, 153, 0.44)";
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(PAD.left, avgY);
-        ctx.lineTo(width - PAD.right, avgY);
+        ctx.moveTo(pad.left, avgY);
+        ctx.lineTo(width - pad.right, avgY);
         ctx.stroke();
         ctx.restore();
       }
 
       // Active column spotlight band & hairline crosshair
       if (hoverIdx !== null && hoverIdx >= 0 && hoverIdx < curSeries.length) {
-        const colX = Math.round(PAD.left + hoverIdx * stepX);
+        const colX = Math.round(pad.left + hoverIdx * stepX);
         const colW = Math.max(4, Math.round(stepX));
         ctx.fillStyle = `rgba(245, 158, 11, ${0.065 * Math.max(0.25, ch.opacity)})`;
-        ctx.fillRect(colX, PAD.top, colW, plotH);
+        ctx.fillRect(colX, pad.top, colW, plotH);
       }
 
       if (ch.opacity > 0.01) {
@@ -350,8 +365,8 @@ export function UsageBarChart({
         ctx.strokeStyle = `rgba(251, 191, 36, ${0.5 * ch.opacity})`;
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(Math.round(ch.x) + 0.5, PAD.top);
-        ctx.lineTo(Math.round(ch.x) + 0.5, PAD.top + plotH);
+        ctx.moveTo(Math.round(ch.x) + 0.5, pad.top);
+        ctx.lineTo(Math.round(ch.x) + 0.5, pad.top + plotH);
         ctx.stroke();
         ctx.restore();
       }
@@ -363,14 +378,14 @@ export function UsageBarChart({
       for (let i = 0; i < curSeries.length; i++) {
         const val = barsRef.current[i]?.value ?? 0;
         const target = curSeries[i].tokens;
-        const rawX = PAD.left + i * stepX + (stepX - barW) / 2;
+        const rawX = pad.left + i * stepX + (stepX - barW) / 2;
         const x = Math.round(rawX);
         const w = Math.max(4, Math.round(barW));
         const isZero = target === 0 && val < 0.5;
         const barH = isZero
           ? 2
           : Math.max(4, Math.min(plotH, Math.round((val / currentMax) * plotH)));
-        const y = Math.round(PAD.top + plotH - barH);
+        const y = Math.round(pad.top + plotH - barH);
         const isFocused = hoverIdx === i;
         const isDimmed = hoverIdx !== null && !isFocused;
         const isPeak = i === curPeakIdx && target > 0;
@@ -382,10 +397,10 @@ export function UsageBarChart({
         if (isZero) {
           ctx.fillStyle = isFocused
             ? "rgba(251, 191, 36, 0.55)"
-            : "rgba(255, 255, 255, 0.08)";
-          ctx.fillRect(x, PAD.top + plotH - 2, w, 2);
+            : "rgba(255, 255, 255, 0.09)";
+          ctx.fillRect(x, pad.top + plotH - 2, w, 2);
         } else {
-          const grad = ctx.createLinearGradient(0, y, 0, PAD.top + plotH);
+          const grad = ctx.createLinearGradient(0, y, 0, pad.top + plotH);
           if (isFocused) {
             grad.addColorStop(0, "#fef3c7");
             grad.addColorStop(0.3, "#fbbf24");
@@ -425,8 +440,8 @@ export function UsageBarChart({
         ctx.font = `600 10px ${fontMono}`;
         const labelW = ctx.measureText(label).width;
         const labelX = Math.max(
-          PAD.left + labelW / 2 + 2,
-          Math.min(width - PAD.right - labelW / 2 - 2, peakGeometry.cx)
+          pad.left + labelW / 2 + 2,
+          Math.min(width - pad.right - labelW / 2 - 2, peakGeometry.cx)
         );
         const triTipY = Math.max(13, peakGeometry.topY - 3);
 
@@ -449,7 +464,7 @@ export function UsageBarChart({
       if (curSeries.length > 0) {
         ctx.font = `500 10.5px ${fontMono}`;
         ctx.textBaseline = "top";
-        const baselineY = Math.round(PAD.top + plotH) + 0.5;
+        const baselineY = Math.round(pad.top + plotH) + 0.5;
         const indices =
           width >= 520 && curSeries.length >= 20
             ? [
@@ -463,7 +478,7 @@ export function UsageBarChart({
 
         for (let k = 0; k < indices.length; k++) {
           const idx = indices[k];
-          const cx = Math.round(PAD.left + idx * stepX + stepX / 2) + 0.5;
+          const cx = Math.round(pad.left + idx * stepX + stepX / 2) + 0.5;
           ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
           ctx.lineWidth = 1;
           ctx.beginPath();
@@ -471,14 +486,14 @@ export function UsageBarChart({
           ctx.lineTo(cx, baselineY + 4);
           ctx.stroke();
 
-          ctx.fillStyle = k === indices.length - 1 ? "#a1a1aa" : "#71717a";
+          ctx.fillStyle = k === indices.length - 1 ? "#b4b4bd" : "#8f8f99";
           ctx.textAlign =
             k === 0 ? "left" : k === indices.length - 1 ? "right" : "center";
           const textX =
             k === 0
-              ? PAD.left
+              ? pad.left
               : k === indices.length - 1
-                ? width - PAD.right
+                ? width - pad.right
                 : cx;
           ctx.fillText(curSeries[idx].date.slice(5), textX, baselineY + 7);
         }
@@ -516,9 +531,10 @@ export function UsageBarChart({
     const canvas = canvasRef.current;
     if (!canvas || series.length === 0) return null;
     const rect = canvas.getBoundingClientRect();
+    const pad = chartPad(rect.width);
     const relX = clientX - rect.left;
-    const plotW = Math.max(1, rect.width - PAD.left - PAD.right);
-    const clamped = Math.max(0, Math.min(plotW - 0.001, relX - PAD.left));
+    const plotW = Math.max(1, rect.width - pad.left - pad.right);
+    const clamped = Math.max(0, Math.min(plotW - 0.001, relX - pad.left));
     const idx = Math.floor((clamped / plotW) * series.length);
     return Math.max(0, Math.min(series.length - 1, idx));
   }
@@ -568,11 +584,16 @@ export function UsageBarChart({
       ? Math.round(((activePoint.tokens - activeAvg) / activeAvg) * 100)
       : null;
 
-  const plotW = Math.max(10, size.width - PAD.left - PAD.right);
+  const pad = chartPad(size.width);
+  const plotW = Math.max(10, size.width - pad.left - pad.right);
   const stepX = plotW / Math.max(1, series.length);
   const tooltipCenter =
-    activeIndex !== null ? PAD.left + activeIndex * stepX + stepX / 2 : 0;
-  const clampedTooltipX = Math.max(96, Math.min(size.width - 96, tooltipCenter));
+    activeIndex !== null ? pad.left + activeIndex * stepX + stepX / 2 : 0;
+  const edgeGuard = Math.min(96, size.width * 0.3);
+  const clampedTooltipX = Math.max(
+    edgeGuard,
+    Math.min(size.width - edgeGuard, tooltipCenter)
+  );
 
   return (
     <div className="chart-wrap">
@@ -592,7 +613,7 @@ export function UsageBarChart({
           )}
         </div>
         <div className="chart-meta-right">
-          <span className="chart-hover">
+          <span className={`chart-hover ${activePoint ? "" : "chart-hover-idle"}`}>
             {activePoint
               ? t.chartPointLabel(
                   activePoint.date,

@@ -111,6 +111,17 @@
   --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
+  --bg-canvas: #060608;
+  --bg-panel: #0b0b0f;
+  --bg-elevated: #111116;
+  --bg-control: #17171f;
+
+  --border-subtle: rgba(255, 255, 255, 0.11);
+  --border-divider: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --border-gold: rgba(245, 158, 11, 0.36);
+  --border-emerald: rgba(16, 185, 129, 0.34);
+
   --text-hero: clamp(calc(2.1rem * var(--p-scale, 1)), calc(4.8vw * var(--p-scale, 1)), calc(3.25rem * var(--p-scale, 1)));
   --text-h1: clamp(calc(1.65rem * var(--p-scale, 1)), calc(3vw * var(--p-scale, 1)), calc(2.15rem * var(--p-scale, 1)));
   --text-h2: calc(1.06rem * var(--p-scale, 1));
