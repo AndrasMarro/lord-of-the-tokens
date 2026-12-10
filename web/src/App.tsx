@@ -10,13 +10,7 @@ import {
 } from "./supabase";
 import { parseUsageCsv } from "./importCsv";
 import { parseFiles, todayZurichDate, type UsageRow } from "./parseLogs";
-import {
-  detectInitialLang,
-  numberLocale,
-  persistLang,
-  translations,
-  type Lang,
-} from "./i18n";
+import { detectInitialLang, numberLocale, persistLang, translations, type Lang, formatAgo, formatLongDate } from "./i18n";
 import { applyTheme, detectInitialTheme, type Theme } from "./theme";
 import {
   prefersReducedMotion,
@@ -64,6 +58,9 @@ function readHashRoute(): Route {
   if (hash.startsWith("#/privacy")) return "privacy";
   return hash.startsWith("#/leaderboard") ? "leaderboard" : "overview";
 }
+
+/** localStorage key of this browser's last successful upload time. */
+const LAST_UPLOAD_KEY = "lott_last_upload";
 
 function isDevDemoMode(): boolean {
   if (!import.meta.env.DEV || typeof window === "undefined") return false;
@@ -312,6 +309,12 @@ export default function App() {
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const [ecoOpen, setEcoOpen] = useState(false);
   const [costOpen, setCostOpen] = useState(false);
+  // Only this browser knows when it last uploaded; the database keeps no upload times.
+  const [lastUpload, setLastUpload] = useState<Date | null>(() => {
+    const iso = typeof localStorage === "undefined" ? null : localStorage.getItem(LAST_UPLOAD_KEY);
+    const d = iso ? new Date(iso) : null;
+    return d && !Number.isNaN(d.getTime()) ? d : null;
+  });
   const [tourOpen, setTourOpen] = useState(false);
   const [syncTab, setSyncTab] = useState<"auto" | "manual">("auto");
   const brandClicks = useRef<number[]>([]);
@@ -596,6 +599,7 @@ export default function App() {
     [rows, activeTool]
   );
   const cost = useMemo(() => costOf(shownRows), [shownRows]);
+  const newestDay = useMemo(() => rows.reduce<string | null>((m, r) => (m === null || r.date > m ? r.date : m), null), [rows]);
   const todayTokens = series[series.length - 1]?.tokens ?? 0;
   const activeDays = useMemo(
     () => series.filter((p) => p.tokens > 0).length,
@@ -627,6 +631,9 @@ export default function App() {
       const { error: rpcErr } = await supabase.rpc("upload_my_usage", { p_rows: usage.slice(i, i + 1000) });
       if (rpcErr) throw new Error(rpcErr.message);
     }
+    const now = new Date();
+    localStorage.setItem(LAST_UPLOAD_KEY, now.toISOString());
+    setLastUpload(now);
     setReloadKey((k) => k + 1);
   }
 
@@ -690,13 +697,14 @@ export default function App() {
   const loadHours = useCallback(
     async (date: string): Promise<HourRow[]> => {
       if (demoMode) {
-        const score = rowsRef.current
+        return rowsRef.current
           .filter((r) => r.date === date)
-          .reduce((n, r) => n + r.input_tokens + r.output_tokens, 0);
-        return buildDemoHours(date, score).map((tokens, hour) => ({ hour, tokens }));
+          .flatMap((r) =>
+            buildDemoHours(`${date}${r.model}`, r.input_tokens + r.output_tokens).map((tokens, hour) => ({ hour, tokens, tool: r.tool, model: r.model })),
+          );
       }
       if (!supabase) return [];
-      const { data, error: hourErr } = await supabase.from("hourly_usage").select("hour, tokens").eq("date", date);
+      const { data, error: hourErr } = await supabase.from("hourly_usage").select("hour, tokens, tool, model").eq("date", date);
       if (hourErr) throw new Error(hourErr.message);
       return data ?? [];
     },
@@ -1051,7 +1059,7 @@ export default function App() {
                         <span>{realtimeLive ? t.liveLabel : t.autoRefreshLabel}</span>
                         {lastSynced && (
                           <span className="live-time">
-                            · {lastSynced.toLocaleTimeString(numberLocale(lang))}
+                            · {t.checkedLabel} {lastSynced.toLocaleTimeString(numberLocale(lang))}
                           </span>
                         )}
                       </div>
@@ -1067,6 +1075,13 @@ export default function App() {
                         <strong>≈ {formatUsd(cost.usd, numberLocale(lang))}</strong>
                         <span>{t.cost.kpiHint}</span>
                       </button>
+                    )}
+                    {!demoMode && (
+                      <p className="telemetry-fresh muted">
+                        {lastUpload && `${t.freshLastUpload(formatAgo(lastUpload, lang))} `}
+                        {newestDay && `${t.freshNewestDay(formatLongDate(newestDay, lang))} `}
+                        {t.freshHint}
+                      </p>
                     )}
                   </div>
 
@@ -1171,6 +1186,8 @@ export default function App() {
                 visibility={profile?.visibility}
                 onOpenSettings={() => setSettingsOpen(true)}
                 onSelectProfile={setSelectedProfile}
+                savingTitle={savingTitle}
+                onEquip={handleEquipTitle}
                 realtimeLive={realtimeLive}
                 lastSynced={lastSynced}
               />
@@ -1195,7 +1212,7 @@ export default function App() {
             <EcoModal lang={lang} open={ecoOpen} rows={rows} onClose={() => setEcoOpen(false)} />
             <CostModal lang={lang} open={costOpen} rows={shownRows} onClose={() => setCostOpen(false)} />
             <DayDetail lang={lang} date={selectedDay} rows={rows} loadHours={loadHours} onClose={() => setSelectedDay(null)} />
-            <ProfileModal lang={lang} entry={selectedProfile} title={selectedProfile ? equippedTitle(lords, selectedProfile.user_id) : null} loadUsage={loadProfileUsage} onClose={() => setSelectedProfile(null)} />
+            <ProfileModal lang={lang} theme={theme} entry={selectedProfile} title={selectedProfile ? equippedTitle(lords, selectedProfile.user_id) : null} loadUsage={loadProfileUsage} onClose={() => setSelectedProfile(null)} />
             <Tutorial
               lang={lang}
               open={tutorialOpen}
@@ -1228,10 +1245,6 @@ export default function App() {
               savingVisibility={savingVisibility}
               onChangeVisibility={handleChangeVisibility}
               connections={connections}
-              lords={lords}
-              currentUserId={effectiveUserId}
-              savingTitle={savingTitle}
-              onEquip={handleEquipTitle}
               deleting={deletingAccount}
               onDelete={handleDeleteAccount}
             />

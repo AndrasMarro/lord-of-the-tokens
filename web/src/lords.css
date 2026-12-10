@@ -11,8 +11,14 @@
 :root[data-theme="dark"] .lord-badge-tokens { color: #451a03; border-color: #fbbf24; }
 
 /* Awards list in the account settings */
-.awards { list-style: none; margin: 0.5rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.45rem; }
-.award-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.2rem 0.75rem; padding: 0.55rem 0.7rem; border: 1px solid var(--border-divider); border-radius: 7px; background: var(--bg-elevated); }
-.award-meta { display: flex; flex-direction: column; min-width: 0; font-size: 0.78rem; }
-.award-holder { font-weight: 600; font-size: 0.82rem; }
-.award-equipped { border-color: var(--border-gold); background: var(--gold-tint); }
+
+/* Title tiles at the top of the leaderboard */
+.lords { margin: 1.1rem 0 1.3rem; }
+.lords-help { margin: 0 0 0.6rem; font-size: 0.82rem; }
+.lords-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.6rem; }
+.lord-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; padding: 0.7rem 0.8rem; border: 1px solid var(--border-divider); border-radius: 8px; background: var(--bg-elevated); font-size: 0.85rem; }
+.lord-tile-equipped { border-color: var(--border-gold); background: var(--gold-tint); }
+.lord-range { font-size: 0.76rem; }
+.lord-holder { font-size: 1rem; overflow-wrap: anywhere; }
+.lord-score { font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-secondary); }
+.lord-tile .btn { margin-top: 0.3rem; }

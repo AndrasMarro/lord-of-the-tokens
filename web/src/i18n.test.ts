@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatLongDate, formatShortDate, numberLocale, translations } from "./i18n";
+import { formatAgo, formatLongDate, formatShortDate, numberLocale, translations } from "./i18n";
 
 describe("i18n translations", () => {
   it("keeps identical keys in German and English with non-empty values", () => {
@@ -41,5 +41,15 @@ describe("i18n translations", () => {
   it("maps number locales properly", () => {
     expect(numberLocale("de")).toBe("de-DE");
     expect(numberLocale("en")).toBe("en-US");
+  });
+});
+
+describe("formatAgo", () => {
+  const now = new Date("2026-12-10T12:00:00Z");
+  it("says minutes, hours and days in both languages", () => {
+    expect(formatAgo(new Date("2026-12-10T11:55:00Z"), "en", now)).toBe("5 minutes ago");
+    expect(formatAgo(new Date("2026-12-10T09:00:00Z"), "en", now)).toBe("3 hours ago");
+    expect(formatAgo(new Date("2026-12-07T12:00:00Z"), "en", now)).toBe("3 days ago");
+    expect(formatAgo(new Date("2026-12-10T11:55:00Z"), "de", now)).toBe("vor 5 Minuten");
   });
 });

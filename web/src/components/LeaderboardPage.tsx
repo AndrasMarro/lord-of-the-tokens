@@ -6,9 +6,10 @@ import {
   useAnimatedNumber,
 } from "../motion";
 import { getGitHubConnections, GitHubRateLimitError } from "../githubGraph";
-import { equippedTitle, type Lord } from "../lords";
+import { equippedTitle, type Lord, type LordTitle } from "../lords";
 import { rankEntries, scoreOf } from "../ranking";
 import { LordBadge } from "./LordBadge";
+import { LordsPanel } from "./LordsPanel";
 import { ToolFilter } from "./ToolFilter";
 import {
   formatCompactTokens,
@@ -43,6 +44,9 @@ type LeaderboardPageProps = {
   visibility: Visibility | undefined;
   onOpenSettings: () => void;
   onSelectProfile: (entry: LeaderboardEntry) => void;
+  savingTitle: boolean;
+  /** null takes the title off. */
+  onEquip: (title: LordTitle | null) => void;
   realtimeLive: boolean;
   lastSynced: Date | null;
 };
@@ -64,6 +68,8 @@ export function LeaderboardPage({
   visibility,
   onOpenSettings,
   onSelectProfile,
+  savingTitle,
+  onEquip,
   realtimeLive,
   lastSynced,
 }: LeaderboardPageProps) {
@@ -182,7 +188,7 @@ export function LeaderboardPage({
               <span>{realtimeLive ? t.liveLabel : t.autoRefreshLabel}</span>
               {lastSynced && (
                 <span className="live-time">
-                  · {lastSynced.toLocaleTimeString(numberLocale(lang))}
+                  · {t.checkedLabel} {lastSynced.toLocaleTimeString(numberLocale(lang))}
                 </span>
               )}
             </div>
@@ -245,6 +251,8 @@ export function LeaderboardPage({
           </button>
         </div>
       </div>
+
+      <LordsPanel lang={lang} lords={lords} currentUserId={currentUserId} saving={savingTitle} onEquip={onEquip} />
 
       {contactsOnly && contactsState !== "idle" && (
         <p className="muted" role="status">

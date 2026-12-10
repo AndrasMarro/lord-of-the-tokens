@@ -152,3 +152,20 @@
 @media (min-width: 721px) {
   .lb-list .lb-row { grid-template-columns: 2rem minmax(0, 1fr) 15rem; }
 }
+
+/* Roomier day detail with filters and two columns */
+.modal-wide { width: min(940px, calc(100vw - 1.5rem)); max-height: min(92vh, 900px); }
+.day-filters { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; margin-bottom: 1rem; }
+.day-filter { flex-wrap: wrap; }
+.day-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 1.75rem; align-items: start; }
+.day-cols-one { grid-template-columns: minmax(0, 1fr); }
+.day-h-first { margin-top: 0.4rem; }
+.day-cols .hour-chart { height: 120px; }
+.hour-detail { margin-top: 1rem; }
+.hour-detail summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; }
+.hour-label { display: flex; flex-direction: column; gap: 0.1rem; }
+@media (max-width: 760px) { .day-cols { grid-template-columns: minmax(0, 1fr); } }
+
+/* Profile: five KPI cards in two rows on small screens */
+.profile-kpis { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); margin-bottom: 0.9rem; }
+.profile-kpis dd { font-size: 0.88rem; }

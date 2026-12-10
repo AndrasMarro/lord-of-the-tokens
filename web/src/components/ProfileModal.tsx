@@ -1,16 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
-import { formatShortDate, translations, type Lang } from "../i18n";
+import { costOf, formatUsd } from "../cost";
+import { formatShortDate, numberLocale, translations, type Lang } from "../i18n";
 import { todayZurichDate } from "../parseLogs";
 import { summarizeSeries, toBreakdown, toSeries, type DailyRow } from "../series";
 import type { LordTitle } from "../lords";
+import type { Theme } from "../theme";
 import { GitHubIcon } from "./GitHubIcon";
 import type { LeaderboardEntry } from "./LeaderboardPage";
 import { LordBadge } from "./LordBadge";
+import { DayDetail } from "./DayDetail";
 import { Modal } from "./Modal";
-import { formatExactTokens, TOOL_LABELS } from "./UsageChart";
+import { formatCompactTokens, formatExactTokens, TOOL_LABELS, UsageBarChart } from "./UsageChart";
 
 type Props = {
   lang: Lang;
+  theme: Theme;
   /** The person to show, or null when closed. */
   entry: LeaderboardEntry | null;
   /** The Lord title this person shows, if any. */
@@ -24,14 +28,17 @@ type State = { status: "loading" } | { status: "error" } | { status: "ok"; rows:
 
 const DAYS = 30;
 
-function Body({ lang, rows }: { lang: Lang; rows: DailyRow[] }) {
+function Body({ lang, theme, rows }: { lang: Lang; theme: Theme; rows: DailyRow[] }) {
   const t = translations[lang];
+  const locale = numberLocale(lang);
   const fmt = (n: number) => formatExactTokens(n, lang);
+  const [day, setDay] = useState<string | null>(null);
   const series = useMemo(() => toSeries(rows, DAYS, todayZurichDate()), [rows]);
   const sum = useMemo(() => summarizeSeries(series), [series]);
-  const b = useMemo(() => toBreakdown(rows, 5), [rows]);
+  const b = useMemo(() => toBreakdown(rows, 8), [rows]);
+  const cost = useMemo(() => costOf(rows), [rows]);
   if (sum.score === 0) return <p className="muted">{t.profileEmpty}</p>;
-  const max = Math.max(...series.map((p) => p.tokens));
+  const avg = sum.activeDays > 0 ? Math.round(sum.score / sum.activeDays) : 0;
   const maxModel = b.topModels[0]?.tokens || 1;
 
   return (
@@ -40,56 +47,61 @@ function Body({ lang, rows }: { lang: Lang; rows: DailyRow[] }) {
         <span className="day-total-num">{fmt(sum.score)}</span>
         <span className="muted">{t.profileScoreLabel}</span>
       </p>
-      <dl className="day-kpis">
+      <dl className="day-kpis profile-kpis">
         <div><dt>{t.profileActiveDays}</dt><dd>{sum.activeDays} / {DAYS}</dd></div>
+        <div><dt>{t.profileAvg}</dt><dd>{formatCompactTokens(avg)}</dd></div>
         <div>
           <dt>{t.profileBestDay}</dt>
-          <dd>{sum.best ? `${formatShortDate(sum.best.date, lang)}` : "–"}</dd>
+          <dd>{sum.best ? `${formatShortDate(sum.best.date, lang)} · ${formatCompactTokens(sum.best.tokens)}` : "–"}</dd>
         </div>
+        {cost.pricedTokens > 0 && (
+          <div><dt>{t.profileValue}</dt><dd>≈ {formatUsd(cost.usd, locale)}</dd></div>
+        )}
         <div><dt>{t.tokenCache}</dt><dd className="day-dim">{fmt(b.byType.cache)}</dd></div>
       </dl>
 
-      <div className="hour-chart" style={{ gridTemplateColumns: `repeat(${DAYS}, minmax(0, 1fr))` }} role="img" aria-label={t.profile30Days}>
-        {series.map((p) => (
-          <div key={p.date} className="hour-col" title={`${formatShortDate(p.date, lang)} · ${fmt(p.tokens)}`}>
-            <span className="hour-bar" style={{ height: p.tokens > 0 ? `${Math.max(4, (p.tokens / max) * 100)}%` : "0" }} />
-          </div>
-        ))}
-      </div>
+      <UsageBarChart series={series} lang={lang} theme={theme} onSelectDay={setDay} />
 
-      {b.byTool.length > 0 && (
-        <>
-          <h3 className="day-h">{t.dayByTool}</h3>
-          <ul className="day-list">
-            {b.byTool.map((x) => (
-              <li key={x.key}>
-                <span>{TOOL_LABELS[x.key] ?? x.key}</span>
-                <span className="day-num">{fmt(x.tokens)}</span>
+      <div className="day-cols">
+        {b.byTool.length > 0 && (
+          <div>
+            <h3 className="day-h">{t.dayByTool}</h3>
+            <ul className="day-list">
+              {b.byTool.map((x) => (
+                <li key={x.key}>
+                  <span>{TOOL_LABELS[x.key] ?? x.key}</span>
+                  <span className="day-num">
+                    {fmt(x.tokens)} <span className="muted">· {Math.round((x.tokens / sum.score) * 100)} %</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <div>
+          <h3 className="day-h">{t.dayByModel}</h3>
+          <ul className="day-models">
+            {b.topModels.map((m) => (
+              <li key={m.key}>
+                <div className="day-model-top">
+                  <span className="day-model-name">{m.key}</span>
+                  <span className="day-num">{fmt(m.tokens)}</span>
+                </div>
+                <div className="day-bar" aria-hidden="true">
+                  <span style={{ width: `${Math.max(2, (m.tokens / maxModel) * 100)}%` }} />
+                </div>
               </li>
             ))}
           </ul>
-        </>
-      )}
-
-      <h3 className="day-h">{t.dayByModel}</h3>
-      <ul className="day-models">
-        {b.topModels.map((m) => (
-          <li key={m.key}>
-            <div className="day-model-top">
-              <span className="day-model-name">{m.key}</span>
-              <span className="day-num">{fmt(m.tokens)}</span>
-            </div>
-            <div className="day-bar" aria-hidden="true">
-              <span style={{ width: `${Math.max(2, (m.tokens / maxModel) * 100)}%` }} />
-            </div>
-          </li>
-        ))}
-      </ul>
+        </div>
+      </div>
+      {/* Hourly counters are private to their owner, so this detail has no hour chart. */}
+      <DayDetail lang={lang} date={day} rows={rows} onClose={() => setDay(null)} />
     </>
   );
 }
 
-export function ProfileModal({ lang, entry, title, loadUsage, onClose }: Props) {
+export function ProfileModal({ lang, theme, entry, title, loadUsage, onClose }: Props) {
   const t = translations[lang];
   const [state, setState] = useState<State>({ status: "loading" });
   const userId = entry?.user_id;
@@ -112,7 +124,7 @@ export function ProfileModal({ lang, entry, title, loadUsage, onClose }: Props) 
   const ghUrl = entry?.username && /^[A-Za-z0-9-]+$/.test(entry.username) ? `https://github.com/${entry.username}` : null;
 
   return (
-    <Modal open={entry !== null} onClose={onClose} title={name} closeLabel={t.modalClose}>
+    <Modal open={entry !== null} onClose={onClose} title={name} closeLabel={t.modalClose} wide>
       {entry && (
         <div className="profile-head">
           {entry.avatar_url ? (
@@ -137,7 +149,7 @@ export function ProfileModal({ lang, entry, title, loadUsage, onClose }: Props) 
       <p className="muted profile-range">{t.profile30Days}</p>
       {state.status === "loading" && <p className="muted">{t.profileLoading}</p>}
       {state.status === "error" && <p className="muted">{t.profileError}</p>}
-      {state.status === "ok" && <Body lang={lang} rows={state.rows} />}
+      {state.status === "ok" && <Body lang={lang} theme={theme} rows={state.rows} />}
     </Modal>
   );
 }

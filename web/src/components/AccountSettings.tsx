@@ -1,8 +1,6 @@
 import { translations, type Lang } from "../i18n";
-import { LORD_TITLES, type Lord, type LordTitle } from "../lords";
 import { DeleteAccount } from "./DeleteAccount";
 import type { Visibility } from "./LeaderboardPage";
-import { LordBadge } from "./LordBadge";
 import { Modal } from "./Modal";
 
 export type ConnectionsStatus = { state: "idle" | "syncing" | "rate" | "error"; count: number | null };
@@ -17,11 +15,6 @@ type Props = {
   savingVisibility: boolean;
   onChangeVisibility: (v: Visibility) => void;
   connections: ConnectionsStatus;
-  lords: Lord[];
-  currentUserId: string;
-  savingTitle: boolean;
-  /** null takes the title off. */
-  onEquip: (title: LordTitle | null) => void;
   deleting: boolean;
   onDelete: () => void;
 };
@@ -73,37 +66,6 @@ export function AccountSettings(p: Props) {
       </div>
       <p className="muted settings-help">{help[vis]}</p>
       {status && <p className="muted settings-help" role="status">{status}</p>}
-
-      <h3 className="day-h">{t.awardsTitle}</h3>
-      <p className="muted settings-help">{t.awardsHelp}</p>
-      <ul className="awards">
-        {LORD_TITLES.map((title) => {
-          const lord = p.lords.find((l) => l.title === title);
-          const mine = lord?.user_id === p.currentUserId;
-          return (
-            <li key={title} className={`award-row ${mine && lord?.equipped ? "award-equipped" : ""}`}>
-              <LordBadge title={title} lang={p.lang} />
-              <span className="award-meta">
-                <span className="muted">{t.lordRanges[title]}</span>
-                <span className="award-holder">
-                  {lord ? (mine ? t.awardYou : lord.username ?? t.unknownUser) : t.awardNobody}
-                </span>
-              </span>
-              {mine && (
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-xs"
-                  disabled={p.savingTitle}
-                  aria-pressed={lord.equipped}
-                  onClick={() => p.onEquip(lord.equipped ? null : title)}
-                >
-                  {lord.equipped ? t.awardUnequip : t.awardEquip}
-                </button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
 
       <details className="settings-danger">
         <summary>{t.deleteTitle}</summary>

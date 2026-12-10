@@ -61,6 +61,15 @@ export function formatShortDate(isoDate: string, lang: Lang): string {
   return lang === "de" ? `${parsed.day}. ${month}` : `${parsed.day} ${month}`;
 }
 
+/** "3 hours ago", "yesterday", "vor 5 Minuten". */
+export function formatAgo(from: Date, lang: Lang, now: Date = new Date()): string {
+  const rtf = new Intl.RelativeTimeFormat(numberLocale(lang), { numeric: "auto" });
+  const min = Math.round((from.getTime() - now.getTime()) / 60000);
+  if (Math.abs(min) < 60) return rtf.format(min, "minute");
+  const hours = Math.round(min / 60);
+  return Math.abs(hours) < 48 ? rtf.format(hours, "hour") : rtf.format(Math.round(hours / 24), "day");
+}
+
 export function formatLongDate(isoDate: string, lang: Lang): string {
   const parsed = parseIsoCalendarDate(isoDate);
   if (!parsed) return isoDate;
@@ -155,6 +164,10 @@ export type Translations = {
   tokenOutput: string;
   tokenCache: string;
   liveLabel: string;
+  checkedLabel: string;
+  freshLastUpload: (when: string) => string;
+  freshNewestDay: (day: string) => string;
+  freshHint: string;
   autoRefreshLabel: string;
   loadingUsage: string;
   emptyUsageBefore: string;
@@ -170,6 +183,10 @@ export type Translations = {
   dayHoursNone: string;
   dayHoursLoading: string;
   dayHoursError: string;
+  dayHoursListTitle: (count: number) => string;
+  dayFilterTool: string;
+  dayFilterModel: string;
+  dayFilterAll: string;
   peakLabel: string;
   chartDeltaVsAvg: (pct: number) => string;
   syncTitle: string;
@@ -307,6 +324,8 @@ export type Translations = {
   profileScoreLabel: string;
   profileActiveDays: string;
   profileBestDay: string;
+  profileAvg: string;
+  profileValue: string;
   profileEmpty: string;
   profileLoading: string;
   profileError: string;
@@ -380,6 +399,10 @@ export const translations: Record<Lang, Translations> = {
     tokenOutput: "Ausgabe",
     tokenCache: "Cache (nicht gewertet)",
     liveLabel: "Live",
+    checkedLabel: "geprüft",
+    freshLastUpload: (when) => `Letzter Upload aus diesem Browser: ${when}.`,
+    freshNewestDay: (day) => `Neuester Tag in deinen Daten: ${day}.`,
+    freshHint: "Neue Nutzung erscheint erst nach einem Upload (Ordner wählen oder lott sync). Die Uhrzeit oben zeigt nur, wann zuletzt abgefragt wurde.",
     autoRefreshLabel: "Auto-Refresh",
     loadingUsage: "Lade Nutzungsdaten…",
     emptyUsageBefore: "Noch keine Daten. Richte unten",
@@ -395,6 +418,10 @@ export const translations: Record<Lang, Translations> = {
     dayHoursNone: "Für diesen Tag liegen keine Stundendaten vor. Lade deine Logs erneut hoch, dann werden sie ergänzt.",
     dayHoursLoading: "Lade Stundendaten …",
     dayHoursError: "Die Stundendaten konnten nicht geladen werden.",
+    dayHoursListTitle: (n) => `Stunden im Detail (${n})`,
+    dayFilterTool: "Nach Tool filtern",
+    dayFilterModel: "Nach Modell filtern",
+    dayFilterAll: "Alle",
     peakLabel: "Peak",
     chartDeltaVsAvg: (pct) => `${pct >= 0 ? "+" : ""}${pct}% vs Ø`,
     syncTitle: "Sync",
@@ -444,8 +471,8 @@ export const translations: Record<Lang, Translations> = {
         dialog: { title: "Im Fenster deines Systems", text: "So läuft es ab: den Pfad eintippen, Enter drücken, bestätigen. Wähle dein System und dein Tool, dann siehst du den passenden Pfad." },
         chart: { title: "Danach: dein Verlauf", text: "Nach dem Upload erscheinen hier deine letzten 30 Tage. Ein Klick auf einen Balken öffnet die Tagesansicht mit Modellen und der ungefähren Uhrzeit." },
         tools: { title: "Tools getrennt ansehen", text: "Nutzt du mehrere Tools, erscheint über dem Diagramm ein Filter: Alle, Claude Code, Codex, Antigravity, Grok. So siehst du jedes Tool für sich." },
-        leaderboard: { title: "Die Rangliste", text: "Hier vergleichst du dich mit anderen. Du kannst auf deine GitHub-Kontakte filtern und den Cache zuschalten. Wer vorne liegt, trägt den Titel Lord des Tages, der Woche, des Monats oder Lord of the Tokens." },
-        account: { title: "Deine Einstellungen", text: "Ein Klick auf deinen Namen öffnet die Konto-Einstellungen: Sichtbarkeit (öffentlich, nur Kontakte oder privat), Titel ausrüsten und Konto löschen." },
+        leaderboard: { title: "Die Rangliste", text: "Hier vergleichst du dich mit anderen. Du kannst auf deine GitHub-Kontakte filtern und den Cache zuschalten. Wer vorne liegt, trägt den Titel Lord des Tages, der Woche, des Monats oder Lord of the Tokens. Deinen Titel rüstest du oben in der Rangliste aus." },
+        account: { title: "Deine Einstellungen", text: "Ein Klick auf deinen Namen öffnet die Konto-Einstellungen: Sichtbarkeit (öffentlich, nur Kontakte oder privat) und Konto löschen." },
         done: { title: "Das war es schon", text: "Die Tour kannst du jederzeit über „Guide“ wiederholen. Prompts, Antworten und Pfade verlassen deinen Rechner nie, hochgeladen werden nur Zähler." },
       },
       dialog: {
@@ -563,6 +590,8 @@ export const translations: Record<Lang, Translations> = {
     profileScoreLabel: "Wertung (Eingabe + Ausgabe)",
     profileActiveDays: "Aktive Tage",
     profileBestDay: "Stärkster Tag",
+    profileAvg: "Ø pro aktivem Tag",
+    profileValue: "Wert zu API-Preisen",
     profileEmpty: "In den letzten 30 Tagen keine Nutzung.",
     profileLoading: "Lade Profil …",
     profileError: "Das Profil konnte nicht geladen werden.",
@@ -785,6 +814,10 @@ export const translations: Record<Lang, Translations> = {
     tokenOutput: "Output",
     tokenCache: "Cache (not scored)",
     liveLabel: "Live",
+    checkedLabel: "checked",
+    freshLastUpload: (when) => `Last upload from this browser: ${when}.`,
+    freshNewestDay: (day) => `Newest day in your data: ${day}.`,
+    freshHint: "New usage only shows up after an upload (pick the folder or run lott sync). The time above only shows when the data was last checked.",
     autoRefreshLabel: "Auto-Refresh",
     loadingUsage: "Loading usage data…",
     emptyUsageBefore: "No data yet. Configure",
@@ -800,6 +833,10 @@ export const translations: Record<Lang, Translations> = {
     dayHoursNone: "There is no hourly data for this day. Upload your logs again to add it.",
     dayHoursLoading: "Loading hourly data …",
     dayHoursError: "The hourly data could not be loaded.",
+    dayHoursListTitle: (n) => `Hours in detail (${n})`,
+    dayFilterTool: "Filter by tool",
+    dayFilterModel: "Filter by model",
+    dayFilterAll: "All",
     peakLabel: "Peak",
     chartDeltaVsAvg: (pct) => `${pct >= 0 ? "+" : ""}${pct}% vs Ø`,
     syncTitle: "Sync",
@@ -849,8 +886,8 @@ export const translations: Record<Lang, Translations> = {
         dialog: { title: "In your system window", text: "This is how it goes: type the path, press Enter, confirm. Pick your system and your tool to see the matching path." },
         chart: { title: "Afterwards: your history", text: "After the upload your last 30 days appear here. A click on a bar opens the day view with models and roughly when you worked." },
         tools: { title: "See each tool on its own", text: "If you use several tools, a filter appears above the chart: All, Claude Code, Codex, Antigravity, Grok. That shows each tool by itself." },
-        leaderboard: { title: "The leaderboard", text: "This is where you compare with others. You can filter to your GitHub contacts and switch the cache on. Whoever leads holds the title Lord of the Day, Week, Month or Lord of the Tokens." },
-        account: { title: "Your settings", text: "A click on your name opens the account settings: visibility (public, contacts only or private), equip a title and delete your account." },
+        leaderboard: { title: "The leaderboard", text: "This is where you compare with others. You can filter to your GitHub contacts and switch the cache on. Whoever leads holds the title Lord of the Day, Week, Month or Lord of the Tokens. You equip your title at the top of the leaderboard." },
+        account: { title: "Your settings", text: "A click on your name opens the account settings: visibility (public, contacts only or private) and delete your account." },
         done: { title: "That is all", text: "You can repeat the tour any time via \"Guide\". Prompts, answers and paths never leave your computer, only counters are uploaded." },
       },
       dialog: {
@@ -968,6 +1005,8 @@ export const translations: Record<Lang, Translations> = {
     profileScoreLabel: "Score (input + output)",
     profileActiveDays: "Active days",
     profileBestDay: "Strongest day",
+    profileAvg: "Avg per active day",
+    profileValue: "Value at API prices",
     profileEmpty: "No usage in the last 30 days.",
     profileLoading: "Loading profile …",
     profileError: "The profile could not be loaded.",

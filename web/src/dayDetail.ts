@@ -42,15 +42,45 @@ export function toDayDetail(rows: DailyRow[], date: string): DayDetail {
   return { date, score: sum((m) => m.score), input: sum((m) => m.input), output: sum((m) => m.output), cache: sum((m) => m.cache), tools, models };
 }
 
-export type HourRow = { hour: number; tokens: number };
+/** Tool and model the day detail is narrowed to; null means all. */
+export type DayFilter = { tool: string | null; model: string | null };
 
-/** 24 slots (Swiss hours 0-23) with the summed tokens of the given rows. */
-export function toHourly(rows: HourRow[]): number[] {
+export const matchesFilter = (f: DayFilter, r: { tool?: string; model?: string }) =>
+  (f.tool === null || r.tool === f.tool) && (f.model === null || r.model === f.model);
+
+export type HourRow = { hour: number; tokens: number; tool?: string; model?: string };
+
+const validHour = (h: number) => Number.isInteger(h) && h >= 0 && h < 24;
+
+/** 24 slots (Swiss hours 0-23) with the summed tokens of the rows that pass `keep`. */
+export function toHourly(rows: HourRow[], keep: (r: HourRow) => boolean = () => true): number[] {
   const out = Array<number>(24).fill(0);
   for (const r of rows) {
-    if (Number.isInteger(r.hour) && r.hour >= 0 && r.hour < 24) out[r.hour] += r.tokens;
+    if (validHour(r.hour) && keep(r)) out[r.hour] += r.tokens;
   }
   return out;
+}
+
+export type HourDetail = { hour: number; tokens: number; models: { tool: string; model: string; tokens: number }[] };
+
+/** The hours with usage, earliest first, each with its models by size. */
+export function toHourDetails(rows: HourRow[], keep: (r: HourRow) => boolean = () => true): HourDetail[] {
+  const byHour = new Map<number, Map<string, HourDetail["models"][number]>>();
+  for (const r of rows) {
+    if (!validHour(r.hour) || !keep(r) || r.tokens <= 0) continue;
+    const models = byHour.get(r.hour) ?? new Map();
+    const key = `${r.tool ?? ""}\u0000${r.model ?? ""}`;
+    const m = models.get(key) ?? { tool: r.tool ?? "", model: r.model ?? "", tokens: 0 };
+    m.tokens += r.tokens;
+    models.set(key, m);
+    byHour.set(r.hour, models);
+  }
+  return [...byHour]
+    .map(([hour, models]) => {
+      const list = [...models.values()].sort((a, b) => b.tokens - a.tokens);
+      return { hour, tokens: list.reduce((n, m) => n + m.tokens, 0), models: list };
+    })
+    .sort((a, b) => a.hour - b.hour);
 }
 
 // Typical working-day shape, only used by the dev demo mode.

@@ -5,6 +5,8 @@ type Props = {
   onClose: () => void;
   title: string;
   closeLabel: string;
+  /** Roomier dialog for content with columns or charts. */
+  wide?: boolean;
   children: ReactNode;
 };
 
@@ -12,7 +14,7 @@ type Props = {
  * Native <dialog>: the browser gives us the focus trap, Esc, the backdrop and
  * inert background. Children are only mounted while open, so inner state resets.
  */
-export function Modal({ open, onClose, title, closeLabel, children }: Props) {
+export function Modal({ open, onClose, title, closeLabel, wide, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -26,7 +28,7 @@ export function Modal({ open, onClose, title, closeLabel, children }: Props) {
   return (
     <dialog
       ref={ref}
-      className="modal"
+      className={wide ? "modal modal-wide" : "modal"}
       aria-labelledby={titleId}
       onClose={onClose}
       // The dialog has no padding, so a click on itself is a click on the backdrop.

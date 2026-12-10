@@ -54,3 +54,9 @@
 .telemetry-cost:hover span, .telemetry-cost:focus-visible span { color: var(--text-primary); }
 .telemetry-cost:focus-visible { outline: 2px solid var(--gold-accent); outline-offset: 3px; border-radius: 4px; }
 .day-cost { margin: -0.3rem 0 0.8rem; font-size: 0.82rem; }
+
+/* Freshness note under the 30-day total */
+.telemetry-fresh { margin: 0.6rem 0 0; max-width: 60ch; font-size: 0.78rem; line-height: 1.5; }
+
+/* Chip groups wrap instead of running out of the card on narrow screens */
+.segmented { flex-wrap: wrap; max-width: 100%; }

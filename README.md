@@ -55,7 +55,7 @@ Lord of the Tokens reads them for you, in your browser, and turns them into a da
 
 ### A dashboard that explains itself
 
-Today's tokens, 30 days of history, split by tool, token type and model. Click a day and a modal shows the models you used and a 24-hour chart of when you were busiest (Zurich time). Under the total sits **what your usage is worth at API prices**. Click it for the cost per model, the prices used and how they were derived.
+Today's tokens, 30 days of history, split by tool, token type and model. Click a day and a modal shows the models you used and a 24-hour chart of when you were busiest (Zurich time). Filter it by tool or model, and open the hour list for the models per hour. Under the total sits **what your usage is worth at API prices**. Click it for the cost per model, the prices used and how they were derived.
 
 <p align="center">
   <img src="web/public/img/dashboard-light.jpg" width="49%" alt="Dashboard with a 30-day history of token usage, split by tool">
@@ -64,7 +64,7 @@ Today's tokens, 30 days of history, split by tool, token type and model. Click a
 
 ### A leaderboard with crowns
 
-Rank against everyone, or only against your GitHub followers and following who also use the app. Filter by tool and time range. First place wins a title: **Lord of the Day**, **Lord of the Week**, **Lord of the Month** and **Lord of the Tokens** (all time). Equip one in your account settings and everyone sees it next to your name.
+Rank against everyone, or only against your GitHub followers and following who also use the app. Filter by tool and time range. First place wins a title: **Lord of the Day**, **Lord of the Week**, **Lord of the Month** and **Lord of the Tokens** (all time). Equip one at the top of the leaderboard and everyone sees it next to your name.
 
 <p align="center">
   <img src="web/public/img/leaderboard-light.jpg" width="49%" alt="Leaderboard with Lord titles, tool and time range filters">
@@ -75,7 +75,7 @@ An *Incl. cache* switch (off by default) re-ranks the view with cache counted. I
 
 ### Profiles and awards
 
-Click a name for a profile with a 30-day chart and a link to GitHub. In your account settings you pick who sees you (public, connections only, private) and which title you wear.
+Click a name for a profile with the same interactive 30-day chart (click a bar for that day), tools, models, the value at API prices and a link to GitHub. In your account settings you pick who sees you (public, connections only, private). The title you wear is chosen at the top of the leaderboard.
 
 <p align="center">
   <img src="web/public/img/profile.jpg" width="49%" alt="Profile with a Lord title, a 30-day chart and a link to GitHub">
@@ -153,7 +153,7 @@ On Windows the hook syncs after each Claude Code session, but there is no backgr
 | Lord of the Month | first place over the last 30 days |
 | Lord of the Tokens | first place of all time |
 
-Score is input + output across all tools, as you see it on the leaderboard. Titles follow your visibility: someone who is *Private* or *Connections only* cannot win a title in the eyes of people who cannot see them. You can equip one title you currently hold (account settings → *Awards*). It disappears again when you lose first place.
+Score is input + output across all tools, as you see it on the leaderboard. Titles follow your visibility: someone who is *Private* or *Connections only* cannot win a title in the eyes of people who cannot see them. You can equip one title you currently hold (at the top of the leaderboard). It disappears again when you lose first place.
 
 ## Privacy by design
 
