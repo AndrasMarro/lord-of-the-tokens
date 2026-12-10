@@ -1,21 +1,40 @@
-# Agent notes
+# AGENTS.md – Lord of the Tokens
 
-## Pending: Supabase migrations not yet pushed (as of 2026-12-10)
+Für alle KI-Agenten (Claude Code, Antigravity, …), die in diesem Repo arbeiten. Konzept und Hintergründe: `KONZEPT.md`.
 
-`supabase/migrations/0009_leaderboard_rank_without_cache.sql`, `0010_delete_my_account.sql` and
-`0011_harden_upsert_usage_rows.sql` are on `main` but not yet applied to the hosted database.
-Before any `supabase db push`, tell the user about this and check the history first:
+## Das Wichtigste: zwei Personen arbeiten gleichzeitig
+Andras und Oleh arbeiten parallel, jeweils mit einem Agenten, und pushen beide direkt auf `main`. Rechne immer damit, dass der andere gerade etwas gepusht hat.
 
-`0011_harden_upsert_usage_rows.sql` was renamed from `0009_harden_upsert_usage_rows.sql` during a
-merge (two branches both added a `0009`). Run `supabase migration list`:
+**Vor Arbeitsbeginn und vor jedem Commit:**
+1. `git fetch` und ansehen, was neu ist: `git log --format='%h %an %s' HEAD..origin/main`.
+2. Die neuen Commits **lesen**, nicht nur mergen: `git diff HEAD...origin/main --stat`, bei Änderungen an Dateien, die du auch anfasst, den Diff ganz. Verstehe, was der andere gebaut hat, bevor du darauf aufbaust.
+3. `git pull --rebase`. Gab es Änderungen oder Konflikte: den Merge-Stand prüfen (`git diff`, Tests laufen lassen), bevor du committest.
+4. Vor dem Push noch einmal `git fetch`. Ist inzwischen etwas Neues da, wieder bei Schritt 2.
 
-- If remote has no `0009` yet: plain `supabase db push` applies 0009, 0010, 0011 in order.
-- If remote already shows `0009` applied (the old harden_upsert file), repair the history first so
-  it isn't re-run under the new number:
-  ```bash
-  supabase migration repair --status reverted 0009
-  supabase migration repair --status applied 0011
-  supabase db push
-  ```
+**Bei Konflikten:** nie blind `ours`/`theirs` nehmen. Beide Änderungen verstehen und so zusammenführen, dass beide Funktionen erhalten bleiben. Danach alle Tests laufen lassen.
 
-Once the push is done, delete this section.
+**Vorbeugen:** kleine Commits, früh pushen, nicht gleichzeitig dieselbe Datei bearbeiten. Layout-Anpassungen gehören in `web/src/layout.css` statt in die große `App.css`.
+
+## Generierte Dateien nie von Hand mergen
+- `web/public/setup.js` wird aus `cli/src` erzeugt: `cd cli && npm run build:setup`, dann neu committen (Test und CI schlagen sonst fehl).
+- `web/package-lock.json`: `npm install` neu erzeugen lassen.
+
+## Datenbank (Supabase)
+- Änderungen nur als neue Datei `supabase/migrations/NNNN_name.sql`. Nummer vorher auf `origin/main` prüfen, nie eine bestehende Migration ändern.
+- **Stand 2026-12-10:** Alle Migrationen `0001`–`0011` sind in der Live-Datenbank angewendet (geprüft mit `list_migrations`). Es gibt nichts nachzuholen.
+- **Kein blindes `supabase db push`.** Die Migrationen wurden über den Supabase-Connector (`apply_migration`) eingespielt, die Live-Historie führt deshalb Zeitstempel-Versionen (`20261210…`) statt `0001`…`0011`. Die CLI hält die lokalen Dateien dann für neu und würde alles erneut ausführen. Neue Migrationen deshalb ebenfalls über den Connector einspielen (`apply_migration`) oder die Historie vorher mit `supabase migration repair` angleichen.
+- Repo und Live-Datenbank müssen übereinstimmen. Nach jedem Pull prüfen, ob neue Migrationen fehlen (`list_migrations`), und diese einspielen. Jede neue Funktion braucht Zugriffsrechte (`revoke … from public, anon`, dann gezielt `grant`) und einen Test mit Rollback.
+
+## Projektregeln
+- **Wertung = Eingabe + Ausgabe, ohne Cache.** Im Dashboard, in der Rangliste und in `lott report`. Cache wird nur angezeigt ("nicht gewertet").
+- **Datensparsamkeit:** nur Tageszahlen speichern (Datum, Tool, Modell, Tokens). Nie Prompts, Antworten, Pfade oder E-Mail-Adressen.
+- Texte immer in **Deutsch und Englisch** (`web/src/i18n.ts`).
+- Keine Secrets ins Repo oder in den Chat. `.env.local` bleibt lokal.
+- Commit-Mail ist die GitHub-noreply-Adresse, nie die echte.
+
+## Prüfen vor jedem Push
+```bash
+cd cli && npm test
+cd ../web && npx tsc -b && npx vitest run && npm run build
+```
+Nach dem Push läuft der Deploy auf GitHub Pages automatisch (`.github/workflows/pages.yml`). Prüfe, dass er für deinen Commit grün ist.

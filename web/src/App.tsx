@@ -34,6 +34,7 @@ import {
   type TimeframeDays,
 } from "./components/LeaderboardPage";
 import "./App.css";
+import "./layout.css";
 
 type Profile = {
   username: string | null;

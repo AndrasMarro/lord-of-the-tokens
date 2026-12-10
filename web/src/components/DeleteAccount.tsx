@@ -12,7 +12,7 @@ export function DeleteAccount({ lang, deleting, onDelete }: Props) {
   const t = translations[lang];
   const [confirming, setConfirming] = useState(false);
   return (
-    <section className="card" aria-label={t.deleteTitle}>
+    <section className="card delete-account-card" aria-label={t.deleteTitle}>
       <h2>{t.deleteTitle}</h2>
       <p className="muted">{t.deleteIntro}</p>
       {!confirming ? (

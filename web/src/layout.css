@@ -1,0 +1,58 @@
+/*
+ * Page frame: wider on large screens, fluid padding on small ones.
+ * Kept in its own file (loaded after App.css) so it overrides .shell without
+ * touching App.css, which both developers edit.
+ */
+.shell {
+  max-width: 1360px;
+  padding-inline: clamp(1rem, 3.5vw, 3rem);
+}
+
+/* Wide screens: two-column grid, most cards still span the full row. */
+@media (min-width: 1100px) {
+  .main {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+    align-items: start;
+  }
+  .main > * {
+    grid-column: 1 / -1;
+  }
+  /* Sync panel and the delete card share one row. */
+  .main > .sync-bar-shell:has(+ .delete-account-card),
+  .main > .delete-account-card {
+    grid-column: auto;
+  }
+}
+
+/* The privacy text stays a readable column, centred in the wider frame. */
+.privacy-page {
+  max-width: 48rem;
+}
+
+/* Phones: slightly tighter header, and let it wrap instead of overlapping the brand name. */
+@media (max-width: 480px) {
+  .shell {
+    padding-inline: 0.9rem;
+  }
+  .topbar:has(.topnav) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .topbar:has(.topnav) .topnav {
+    flex: 1 0 100%;
+  }
+  .brand {
+    gap: 0.35rem;
+  }
+  .brand-mark {
+    width: 26px;
+    height: 26px;
+  }
+  .brand-name {
+    font-size: 0.78rem;
+  }
+}

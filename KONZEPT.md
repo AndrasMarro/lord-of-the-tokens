@@ -77,8 +77,5 @@ Nach Freigabe dieses Konzepts: `superpowers:writing-plans` für Phase 0 und 1, d
 ## Wertung
 Überall (Dashboard, Rangliste, `lott report`) zählt **Eingabe + Ausgabe**. Cache wird angezeigt, zählt aber nicht, weil er bis zu ~90 % der Rohsumme ausmacht und je Tool anders gezählt wird.
 
-## Zusammenarbeit (damit es keine Merge-Konflikte gibt)
-- Vor jeder Arbeit und vor jedem Push: `git pull --rebase`. Kleine Commits, zügig pushen.
-- Ordner-Zuständigkeit pro Aufgabe: `cli/`, `supabase/`, `web/`. Nie zwei Personen gleichzeitig in derselben Datei.
-- `web/public/setup.js` ist **generiert** aus `cli/src`. Bei einem Konflikt dort nicht von Hand mergen, sondern `cd cli && npm run build:setup` ausführen und die Datei neu committen. Gleiches gilt für `web/package-lock.json`: `npm install` neu erzeugen lassen.
-- Neue DB-Änderungen als nächste Nummer in `supabase/migrations/` ablegen (Nummer vorher auf `origin/main` prüfen) und auf das Supabase-Projekt anwenden.
+## Zusammenarbeit
+Die verbindlichen Regeln für beide Entwickler und ihre Agenten stehen in `AGENTS.md`.
