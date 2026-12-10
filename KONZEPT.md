@@ -79,3 +79,25 @@ Nach Freigabe dieses Konzepts: `superpowers:writing-plans` für Phase 0 und 1, d
 
 ## Zusammenarbeit
 Die verbindlichen Regeln für beide Entwickler und ihre Agenten stehen in `AGENTS.md`.
+
+## Ideen für später
+Stand 2026-12-10, in dieser Reihenfolge gedacht. Schon gebaut: Jahres-Kalender (Übersicht, „Gesamt“) und „Meine Daten herunterladen“ (Konto-Einstellungen).
+
+- **Profil-Badge fürs GitHub-README** (Plan unten).
+- **Gruppen:** private Ranglisten für einen Freundeskreis, mit Einladungslink und eigenem Titel.
+- **Sparsamkeits-Rangliste:** Wertung nach Ausgabe pro Eingabe oder nach Wert pro Tag, damit nicht nur Menge zählt (passt zur Cache-Frage).
+- **Erfolge:** Serien von 7, 30 und 100 Tagen, „Nachteule“ aus den Stundenzählern (nur für den Besitzer sichtbar), „1-Mrd.-Club“.
+- **Jahresrückblick** im Stil von Spotify, als teilbares Bild.
+- **Budget-Linie:** monatliches Limit in Dollar mit Warnung im Dashboard, nur im Browser gespeichert.
+- **Mehr Tools:** Parser für Cursor, Copilot, Gemini CLI. Jedes Tool ist die bekannte Änderung an vier Stellen (siehe `AGENTS.md`).
+- **Hintergrundprogramm** für echten Auto-Sync auf allen Systemen (Installer für drei Systeme, deshalb groß).
+
+### Plan: Profil-Badge
+Ein Bild wie „Lord der Woche · 12 Tage in Folge“, das man ins eigene README setzt: `![](…/badge?u=<GitHub-ID>)`. Damit GitHub es Fremden zeigen kann, muss es ohne Anmeldung abrufbar sein. Das ist neu: bisher sieht jeden Zahlenwert nur, wer angemeldet ist.
+
+1. **Entscheiden:** Das Badge ist ein Opt-in, standardmäßig aus. Es zeigt nur Titel und Serie, keine Token-Zahlen. Wir zeichnen das SVG selbst (kein shields.io, kein Dritter).
+2. **Datenbank (Migration 0021):** `profiles.badge_public boolean not null default false`, Spaltenrecht wie bei `visibility`. Eine Funktion `get_badge(p_github_id)`, die an `anon` ausführbar sein darf (gewollt, die Sicherheitswarnung ist dann erwartet), liefert eine Zeile nur bei `badge_public` und Sichtbarkeit `public`. Für „unbekannt“ und „nicht freigegeben“ kommt dieselbe Antwort, damit niemand Namen abtasten kann. Test mit Rollback.
+3. **Edge Function `badge`** (Deno, ohne Pflicht-Login, Deploy über den Supabase-Connector): liest `?u=`, ruft `get_badge` mit dem öffentlichen Schlüssel (nie mit der Service-Rolle), baut das SVG und sendet `image/svg+xml`, `Cache-Control: public, max-age=600` und eine strenge CSP. Die GitHub-ID steht in der URL, weil sie sich nicht ändert, wenn jemand seinen Namen wechselt.
+4. **Oberfläche:** Schalter in den Konto-Einstellungen, dazu der fertige Markdown-Schnipsel zum Kopieren und eine Vorschau, DE und EN. Die Datenschutzseite nennt die neue öffentliche Ausgabe (Supabase bleibt der Auftragsverarbeiter).
+5. **Prüfen:** nicht freigegebene Profile liefern nichts; Aufruf ohne Anmeldung; GitHub lädt Bilder über einen Proxy, das Badge ist also nicht sofort, sondern nach einigen Minuten aktuell.
+6. **Grenzen:** Der Gratis-Tarif hat 500.000 Funktionsaufrufe im Monat (der Cache hilft). Aufwand grob ein halber bis ein ganzer Tag.

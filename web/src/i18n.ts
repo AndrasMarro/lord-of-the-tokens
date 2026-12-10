@@ -254,6 +254,14 @@ export type Translations = {
   includeCache: string;
   includeCacheTitle: string;
   lordTitles: Record<LordTitle, string>;
+  year: {
+    title: string;
+    summary: (active: number, best: string) => string;
+    less: string;
+    more: string;
+    day: (date: string, tokens: string) => string;
+    aria: (active: number) => string;
+  };
   streak: {
     title: string;
     days: (n: number) => string;
@@ -419,6 +427,12 @@ export type Translations = {
   settingsVisibilityTitle: string;
   settingsPublicHelp: string;
   settingsPrivateHelp: string;
+  exportTitle: string;
+  exportHelp: string;
+  exportJson: string;
+  exportCsv: string;
+  exportBusy: string;
+  exportFailed: string;
   deleteTitle: string;
   deleteIntro: string;
   deleteStart: string;
@@ -639,6 +653,14 @@ export const translations: Record<Lang, Translations> = {
       disclaimer: "Alles wird im Browser aus deinen Tageszahlen gerechnet, es wird nichts gespeichert oder gesendet. Das ist keine Klimabilanz.",
     },
     lordTitles: { day: "Lord des Tages", week: "Lord der Woche", month: "Lord des Monats", tokens: "Lord of the Tokens" },
+    year: {
+      title: "Aktivität im Jahr",
+      summary: (active, best) => `${active} aktive Tage in den letzten 12 Monaten · stärkster Tag ${best}`,
+      less: "Weniger",
+      more: "Mehr",
+      day: (date, tokens) => `${date}: ${tokens} Tokens`,
+      aria: (active) => `Kalender der letzten 12 Monate mit ${active} aktiven Tagen`,
+    },
     streak: {
       title: "Tägliche Flamme",
       days: (n) => (n === 1 ? "Tag in Folge" : "Tage in Folge"),
@@ -758,6 +780,12 @@ export const translations: Record<Lang, Translations> = {
     settingsVisibilityTitle: "Sichtbarkeit",
     settingsPublicHelp: "Alle angemeldeten Nutzer sehen dich in der Rangliste mit deinen Summen.",
     settingsPrivateHelp: "Nur du siehst deine Zahlen. Du erscheinst nicht in der Rangliste anderer.",
+    exportTitle: "Meine Daten herunterladen",
+    exportHelp: "Alles, was wir zu dir gespeichert haben: dein Profil, die Tageszahlen und die Stundenzähler. Die Datei entsteht in deinem Browser und geht nirgendwohin sonst.",
+    exportJson: "Alles als JSON",
+    exportCsv: "Tageszahlen als CSV",
+    exportBusy: "Wird erstellt …",
+    exportFailed: "Der Download ist fehlgeschlagen. Versuche es gleich noch einmal.",
     deleteTitle: "Konto und Daten löschen",
     deleteIntro: "Löscht dein Konto endgültig: Profil, Sync-Token und alle hochgeladenen Zahlen. Das kann nicht rückgängig gemacht werden. Deine lokalen Log-Dateien bleiben unberührt.",
     deleteStart: "Konto und alle Daten löschen",
@@ -948,7 +976,7 @@ export const translations: Record<Lang, Translations> = {
         "Die Verarbeitung erfolgt zur Bereitstellung des Dienstes (Art. 6 Abs. 1 lit. b DSGVO) und auf Grundlage deiner Einwilligung, wenn du Daten hochlädst und dein Profil sichtbar lässt (Art. 6 Abs. 1 lit. a DSGVO). Für Nutzende in der Schweiz gelten die entsprechenden Grundsätze des DSG.",
       ] },
       { heading: "Deine Rechte", paragraphs: [
-        "Du hast nach der DSGVO (EU) und dem DSG (Schweiz) das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung, Widerspruch und Datenübertragbarkeit. Du kannst dein Konto jederzeit selbst löschen (Klick auf deinen Namen oben rechts, dann „Konto und Daten löschen“ in den Konto-Einstellungen). Dabei werden Profil, Sync-Token und alle Zahlen (auch die Stundenzähler) sofort und endgültig entfernt. Außerdem kannst du dich bei der zuständigen Datenschutz-Aufsichtsbehörde beschweren (in der Schweiz beim EDÖB).",
+        "Du hast nach der DSGVO (EU) und dem DSG (Schweiz) das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung, Widerspruch und Datenübertragbarkeit. Du kannst dein Konto jederzeit selbst löschen (Klick auf deinen Namen oben rechts, dann „Konto und Daten löschen“ in den Konto-Einstellungen). Dabei werden Profil, Sync-Token und alle Zahlen (auch die Stundenzähler) sofort und endgültig entfernt. Ebenfalls dort kannst du deine Daten herunterladen („Meine Daten herunterladen“, als JSON oder CSV). Außerdem kannst du dich bei der zuständigen Datenschutz-Aufsichtsbehörde beschweren (in der Schweiz beim EDÖB).",
       ] },
     ],
   },
@@ -1152,6 +1180,14 @@ export const translations: Record<Lang, Translations> = {
       disclaimer: "Everything is computed in your browser from your daily counters, nothing is stored or sent. This is not a carbon footprint.",
     },
     lordTitles: { day: "Lord of the Day", week: "Lord of the Week", month: "Lord of the Month", tokens: "Lord of the Tokens" },
+    year: {
+      title: "Activity over the year",
+      summary: (active, best) => `${active} active days in the last 12 months · best day ${best}`,
+      less: "Less",
+      more: "More",
+      day: (date, tokens) => `${date}: ${tokens} tokens`,
+      aria: (active) => `Calendar of the last 12 months with ${active} active days`,
+    },
     streak: {
       title: "Daily flame",
       days: (n) => (n === 1 ? "day in a row" : "days in a row"),
@@ -1271,6 +1307,12 @@ export const translations: Record<Lang, Translations> = {
     settingsVisibilityTitle: "Visibility",
     settingsPublicHelp: "All signed-in users see you on the leaderboard with your totals.",
     settingsPrivateHelp: "Only you see your numbers. You do not appear on other people's leaderboard.",
+    exportTitle: "Download my data",
+    exportHelp: "Everything we store about you: your profile, the daily counts and the hourly counters. The file is built in your browser and goes nowhere else.",
+    exportJson: "Everything as JSON",
+    exportCsv: "Daily counts as CSV",
+    exportBusy: "Building …",
+    exportFailed: "The download failed. Please try again in a moment.",
     deleteTitle: "Delete account and data",
     deleteIntro: "Permanently deletes your account: profile, sync token and all uploaded counts. This cannot be undone. Your local log files are not touched.",
     deleteStart: "Delete account and all data",
@@ -1461,7 +1503,7 @@ export const translations: Record<Lang, Translations> = {
         "Processing is based on providing the service (Art. 6(1)(b) GDPR) and on your consent when you upload data and keep your profile visible (Art. 6(1)(a) GDPR). For users in Switzerland the corresponding principles of the FADP apply.",
       ] },
       { heading: "Your rights", paragraphs: [
-        "Under the GDPR (EU) and the FADP (Switzerland) you have the right to access, rectification, erasure, restriction, objection and data portability. You can delete your account yourself at any time (click your name at the top right, then “Delete account and data” in the account settings). This removes your profile, sync token and all counts (including the hourly counters) immediately and permanently. You may also lodge a complaint with your competent data protection authority (in Switzerland, the FDPIC).",
+        "Under the GDPR (EU) and the FADP (Switzerland) you have the right to access, rectification, erasure, restriction, objection and data portability. You can delete your account yourself at any time (click your name at the top right, then “Delete account and data” in the account settings). This removes your profile, sync token and all counts (including the hourly counters) immediately and permanently. You can also download your data there (“Download my data”, as JSON or CSV). You may also lodge a complaint with your competent data protection authority (in Switzerland, the FDPIC).",
       ] },
     ],
   },

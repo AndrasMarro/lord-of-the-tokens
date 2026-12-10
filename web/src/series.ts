@@ -7,6 +7,27 @@ export type DailyRow = {
   cache_tokens: number;
 };
 
+/** "claude-opus-5.5" and "claude-opus-5-5" are one model. Same rule as get_community_usage (migration 0020). */
+export const canonModel = (m: string) => m.toLowerCase().replace(/[._\s]+/g, "-");
+
+/** Merges rows that differ only in how the model is spelled. They are separate streams of usage, so the counters add up. */
+export function mergeModelSpellings(rows: DailyRow[]): DailyRow[] {
+  const by = new Map<string, DailyRow>();
+  for (const r of rows) {
+    const model = canonModel(r.model);
+    const key = `${r.date}\0${r.tool}\0${model}`;
+    const hit = by.get(key);
+    if (hit) {
+      hit.input_tokens += Number(r.input_tokens);
+      hit.output_tokens += Number(r.output_tokens);
+      hit.cache_tokens += Number(r.cache_tokens);
+    } else {
+      by.set(key, { ...r, model, input_tokens: Number(r.input_tokens), output_tokens: Number(r.output_tokens), cache_tokens: Number(r.cache_tokens) });
+    }
+  }
+  return [...by.values()];
+}
+
 export type SeriesPoint = {
   date: string;
   tokens: number;

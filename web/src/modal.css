@@ -174,3 +174,5 @@
 
 .profile-streak { display: flex; align-items: center; gap: 0.3rem; }
 .profile-streak .flame { width: 1rem; height: 1rem; }
+
+.settings-export { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.4rem; }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildDemoHours, matchesFilter, toDayDetail, toHourDetails, toHourly } from "./dayDetail";
+import { buildDemoHours, matchesFilter, toDayDetail, toHourDetails, toHourly, mergeHourSpellings } from "./dayDetail";
 import type { DailyRow } from "./series";
 
 const row = (date: string, tool: string, model: string, i: number, o: number, c: number): DailyRow => ({
@@ -93,5 +93,18 @@ describe("day filter and hour details", () => {
 
   it("ignores hours outside 0-23 and empty counters", () => {
     expect(toHourDetails([{ hour: 24, tokens: 5 }, { hour: 3, tokens: 0 }])).toEqual([]);
+  });
+});
+
+describe("mergeHourSpellings", () => {
+  it("adds up the hours of one model written two ways and keeps the rest apart", () => {
+    const merged = mergeHourSpellings([
+      { hour: 9, tokens: 10, tool: "claude-code", model: "claude-opus-5.5" },
+      { hour: 9, tokens: 5, tool: "claude-code", model: "claude-opus-5-5" },
+      { hour: 10, tokens: 1, tool: "claude-code", model: "claude-opus-5-5" },
+      { hour: 9, tokens: 2, tool: "codex", model: "claude-opus-5-5" },
+    ]);
+    expect(merged).toHaveLength(3);
+    expect(merged.find((r) => r.hour === 9 && r.tool === "claude-code")).toMatchObject({ tokens: 15, model: "claude-opus-5-5" });
   });
 });

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { buildDemoHours, type HourRow } from "./dayDetail";
-import { RANGES, bucketSeries, rangeDays, rowsInRange, toSeries, type DailyRow, type Granularity, type Range } from "./series";
+import { buildDemoHours, mergeHourSpellings, type HourRow } from "./dayDetail";
+import { RANGES, bucketSeries, mergeModelSpellings, rangeDays, rowsInRange, toSeries, type DailyRow, type Granularity, type Range } from "./series";
 import { TodayHours } from "./components/TodayHours";
 import { parseCommunity, type CommunityUsage } from "./community";
 import {
@@ -32,6 +32,8 @@ import { DayDetail } from "./components/DayDetail";
 import { EcoModal } from "./components/EcoModal";
 import { ecoFigures, ecoOf } from "./eco";
 import { StreakCard } from "./components/StreakCard";
+import { YearCalendar } from "./components/YearCalendar";
+import { dailyCsv, downloadText, exportJson, type HourlyRow } from "./exportData";
 import { canRememberFolders, ensureRead, filesOf, forgetFolders, loadFolders, pickFolder, rememberFolder, type Dir } from "./folderMemory";
 import { CostModal } from "./components/CostModal";
 import { costOf, formatUsd } from "./cost";
@@ -191,6 +193,21 @@ async function fetchUsageRows(client: NonNullable<typeof supabase>, since: strin
     const { data, error } = await query.order("date", { ascending: true }).order("tool").order("model").range(from, from + 999);
     if (error) return { data: null, error };
     out.push(...((data as DailyRow[] | null) ?? []));
+    if (!data || data.length < 1000) return { data: out, error: null };
+  }
+}
+
+/** Every hourly counter of the caller, page by page (PostgREST returns at most 1,000 rows per request). */
+async function fetchHourlyRows(client: NonNullable<typeof supabase>) {
+  const out: HourlyRow[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await client
+      .from("hourly_usage")
+      .select("date, hour, tool, model, tokens")
+      .order("date").order("hour").order("tool").order("model")
+      .range(from, from + 999);
+    if (error) return { data: null, error };
+    out.push(...((data as HourlyRow[] | null) ?? []));
     if (!data || data.length < 1000) return { data: out, error: null };
   }
 }
@@ -516,7 +533,7 @@ export default function App() {
       if (usageRes.error) {
         if (initial) setError(usageRes.error.message);
       } else {
-        setRows((usageRes.data as DailyRow[] | null) ?? []);
+        setRows(mergeModelSpellings((usageRes.data as DailyRow[] | null) ?? []));
         setLastSynced(new Date());
       }
 
@@ -655,6 +672,7 @@ export default function App() {
     [rangeRows, activeTool]
   );
   const cost = useMemo(() => costOf(shownRows), [shownRows]);
+  const yearSeries = useMemo(() => toSeries(shownRows, 371, todayZurich), [shownRows, todayZurich]);
   const eco = useMemo(() => ecoOf(rangeRows), [rangeRows]);
   const newestDay = useMemo(() => rows.reduce<string | null>((m, r) => (m === null || r.date > m ? r.date : m), null), [rows]);
   const todayTokens = series[series.length - 1]?.tokens ?? 0;
@@ -812,7 +830,7 @@ export default function App() {
       if (!supabase) return [];
       const { data, error: hourErr } = await supabase.from("hourly_usage").select("hour, tokens, tool, model").eq("date", date);
       if (hourErr) throw new Error(hourErr.message);
-      return data ?? [];
+      return mergeHourSpellings(data ?? []);
     },
     [demoMode],
   );
@@ -828,6 +846,34 @@ export default function App() {
     },
     [demoMode],
   );
+
+  // "Download my data": the file is built here from the caller's own rows (the database only returns those) and never leaves the browser.
+  const [exporting, setExporting] = useState(false);
+  const [exportFailed, setExportFailed] = useState(false);
+  async function handleExport(kind: "json" | "csv") {
+    setExporting(true);
+    setExportFailed(false);
+    try {
+      let daily: DailyRow[] = rowsRef.current;
+      let hourly: HourlyRow[] = [];
+      if (!demoMode && supabase) {
+        const [d, h] = await Promise.all([fetchUsageRows(supabase, null), fetchHourlyRows(supabase)]);
+        if (d.error || h.error) throw new Error((d.error ?? h.error)?.message);
+        daily = d.data ?? [];
+        hourly = (h.data ?? []).map((r) => ({ ...r, hour: Number(r.hour), tokens: Number(r.tokens) }));
+      }
+      const day = todayZurichDate();
+      if (kind === "json") {
+        downloadText(`lord-of-the-tokens-${day}.json`, "application/json", exportJson({ username: profile?.username ?? null, visibility: profile?.visibility ?? null }, daily, hourly));
+      } else {
+        downloadText(`lord-of-the-tokens-${day}.csv`, "text/csv", dailyCsv(daily));
+      }
+    } catch {
+      setExportFailed(true);
+    } finally {
+      setExporting(false);
+    }
+  }
 
   async function handleDeleteAccount() {
     if (!supabase || demoMode) return;
@@ -924,12 +970,7 @@ export default function App() {
       if (!supabase) return [];
       const { data, error: usageErr } = await supabase.rpc("get_user_usage", { p_user_id: userId, p_days: 30 });
       if (usageErr) throw new Error(usageErr.message);
-      return ((data ?? []) as DailyRow[]).map((r) => ({
-        ...r,
-        input_tokens: Number(r.input_tokens),
-        output_tokens: Number(r.output_tokens),
-        cache_tokens: Number(r.cache_tokens),
-      }));
+      return mergeModelSpellings((data ?? []) as DailyRow[]);
     },
     [demoMode],
   );
@@ -1318,6 +1359,10 @@ export default function App() {
                   )}
                 </section>
 
+                {!loadingData && range === "all" && rows.length > 0 && (
+                  <YearCalendar series={yearSeries} today={todayZurich} lang={lang} onSelectDay={setSelectedDay} />
+                )}
+
                 {!loadingData && rows.length > 0 && (
                   <UsageBreakdown rows={rangeRows} lang={lang} />
                 )}
@@ -1428,6 +1473,9 @@ export default function App() {
               onChangeVisibility={handleChangeVisibility}
               connections={connections}
               titles={myTitles}
+              exporting={exporting}
+              exportFailed={exportFailed}
+              onExport={handleExport}
               deleting={deletingAccount}
               onDelete={handleDeleteAccount}
             />

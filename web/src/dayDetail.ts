@@ -1,4 +1,4 @@
-import type { DailyRow } from "./series";
+import { canonModel, type DailyRow } from "./series";
 
 export type DayModel = {
   tool: string;
@@ -49,6 +49,19 @@ export const matchesFilter = (f: DayFilter, r: { tool?: string; model?: string }
   (f.tool === null || r.tool === f.tool) && (f.model === null || r.model === f.model);
 
 export type HourRow = { hour: number; tokens: number; tool?: string; model?: string };
+
+/** Same as mergeModelSpellings, for the hourly counters of one day. */
+export function mergeHourSpellings(rows: HourRow[]): HourRow[] {
+  const by = new Map<string, HourRow>();
+  for (const r of rows) {
+    const model = r.model === undefined ? undefined : canonModel(r.model);
+    const key = `${r.hour}\0${r.tool ?? ""}\0${model ?? ""}`;
+    const hit = by.get(key);
+    if (hit) hit.tokens += Number(r.tokens);
+    else by.set(key, { ...r, model, tokens: Number(r.tokens) });
+  }
+  return [...by.values()];
+}
 
 const validHour = (h: number) => Number.isInteger(h) && h >= 0 && h < 24;
 

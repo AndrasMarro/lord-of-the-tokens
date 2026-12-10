@@ -20,6 +20,9 @@ type Props = {
   connections: ConnectionsStatus;
   /** Titles this user holds right now, the highest first. */
   titles: Lord[];
+  exporting: boolean;
+  exportFailed: boolean;
+  onExport: (kind: "json" | "csv") => void;
   deleting: boolean;
   onDelete: () => void;
 };
@@ -88,6 +91,18 @@ export function AccountSettings(p: Props) {
       </div>
       <p className="muted settings-help">{help[vis]}</p>
       {status && <p className="muted settings-help" role="status">{status}</p>}
+
+      <h3 className="day-h">{t.exportTitle}</h3>
+      <p className="muted settings-help">{t.exportHelp}</p>
+      <div className="settings-export">
+        <button type="button" className="btn btn-secondary" disabled={p.exporting} onClick={() => p.onExport("json")}>
+          {p.exporting ? t.exportBusy : t.exportJson}
+        </button>
+        <button type="button" className="btn btn-secondary" disabled={p.exporting} onClick={() => p.onExport("csv")}>
+          {t.exportCsv}
+        </button>
+      </div>
+      {p.exportFailed && <p className="muted settings-help" role="alert">{t.exportFailed}</p>}
 
       <details className="settings-danger">
         <summary>{t.deleteTitle}</summary>

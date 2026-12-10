@@ -55,7 +55,7 @@ Lord of the Tokens reads them for you, in your browser, and turns them into a da
 
 ### A dashboard that explains itself
 
-Pick **Today, 7 days, 30 days or All time** and see the total, the history (for *Today*: the hours of today), and the split by tool, token type and model. For 30 days and All time you can group the bars **daily, weekly or monthly**. Click a day and a modal shows the models you used and a 24-hour chart of when you were busiest (Zurich time). Filter it by tool or model, and open the hour list for the models per hour. Under the total sits **what your usage is worth at API prices**. Click it for the cost per model, the prices used and how they were derived.
+Pick **Today, 7 days, 30 days or All time** and see the total, the history (for *Today*: the hours of today), and the split by tool, token type and model. For 30 days and All time you can group the bars **daily, weekly or monthly**. *All time* also shows a **calendar of the last 12 months**, one square per day like on GitHub (click a day for its details). Click a day and a modal shows the models you used and a 24-hour chart of when you were busiest (Zurich time). Filter it by tool or model, and open the hour list for the models per hour. Under the total sits **what your usage is worth at API prices**. Click it for the cost per model, the prices used and how they were derived.
 
 <p align="center">
   <img src="web/public/img/dashboard-light.jpg" width="49%" alt="Dashboard with a 30-day history of token usage, split by tool">
@@ -167,7 +167,7 @@ Every day with usage lights a flame. The dashboard shows your streak (days in a 
 - Only counters are stored: tokens per **day, tool and model**, plus one counter per full hour (Zurich time) with input + output. No exact timestamps. The hourly counters can only be read by you and never appear on the leaderboard.
 - No e-mail address in our own tables. We keep your GitHub id, user name and avatar. GitHub passes your e-mail to the sign-in service (Supabase), which holds it internally. We do not use it.
 - You decide who sees your numbers: public, connections only, or private. Enforced in the database, not just in the interface.
-- **Delete everything with one click** in the account settings.
+- **Delete everything with one click**, or **download everything** (JSON or CSV), in the account settings.
 - Data centre in the EU (Ireland). The privacy notice covers GDPR (EU) and FADP (Switzerland). You find it in the app's footer.
 
 Numbers come from your computer, so a determined person can fake them. The database only rejects unknown tools and impossible dates. It cannot tell whether a token count is real. This is a leaderboard among friends, not a tamper-proof competition.

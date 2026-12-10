@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bucketSeries, summarizeSeries, toBreakdown, toSeries, type DailyRow, rangeDays, rowsInRange } from "./series";
+import { bucketSeries, canonModel, mergeModelSpellings, summarizeSeries, toBreakdown, toSeries, type DailyRow, rangeDays, rowsInRange } from "./series";
 import { formatCompactTokens, niceCeiling } from "./components/UsageChart";
 
 describe("toSeries", () => {
@@ -190,5 +190,31 @@ describe("bucketSeries", () => {
     const total = (s: { tokens: number }[]) => s.reduce((n, p) => n + p.tokens, 0);
     expect(total(bucketSeries(days, "week"))).toBe(total(days));
     expect(total(bucketSeries(days, "month"))).toBe(total(days));
+  });
+});
+
+describe("model spellings", () => {
+  const row = (model: string, input: number): DailyRow => ({ date: "2026-12-10", tool: "claude-code", model, input_tokens: input, output_tokens: 1, cache_tokens: 2 });
+
+  it("unifies dots, underscores and case, and leaves real differences alone", () => {
+    expect(canonModel("claude-opus-5.5")).toBe("claude-opus-5-5");
+    expect(canonModel("Claude_Opus 4.6")).toBe("claude-opus-4-6");
+    expect(canonModel("gpt-5.2-codex")).toBe("gpt-5-2-codex");
+    expect(canonModel("claude-opus-5")).not.toBe(canonModel("claude-opus-5-5"));
+    expect(canonModel("google/gemma-4-e4b")).toBe("google/gemma-4-e4b");
+  });
+
+  it("adds up rows that only differ in the spelling, per day and tool", () => {
+    const merged = mergeModelSpellings([row("claude-opus-5.5", 10), row("claude-opus-5-5", 5), { ...row("claude-opus-5.5", 1), date: "2026-12-09" }, { ...row("claude-opus-5.5", 7), tool: "codex" }]);
+    expect(merged).toHaveLength(3);
+    expect(merged[0]).toMatchObject({ model: "claude-opus-5-5", input_tokens: 15, output_tokens: 2, cache_tokens: 4 });
+  });
+
+  it("does not change its input and copes with numbers that arrive as strings", () => {
+    const input = [row("a.b", 1), { ...row("a-b", 1), input_tokens: "4" as unknown as number }];
+    const merged = mergeModelSpellings(input);
+    expect(merged[0].input_tokens).toBe(5);
+    expect(input[0].input_tokens).toBe(1);
+    expect(input[0].model).toBe("a.b");
   });
 });
