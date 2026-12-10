@@ -44,7 +44,7 @@
 
 Phase-0-Zusatzaufgabe für Antigravity (parallel, kein Code): Prüfen, ob und wo Antigravity lokale Nutzungsdaten ablegt, und das Format in `docs/antigravity-logs.md` festhalten (Pfad, Beispiel-Feldnamen, keine Inhalte).
 
-### Task 0: Konten einrichten (Du)
+### Task 0: Konten einrichten (Andras)
 
 - [ ] **Step 1:** Supabase-Projekt `lord-of-the-tokens`, Region Frankfurt (eu-central-1) anlegen.
 - [ ] **Step 2:** GitHub → Settings → Developer settings → OAuth Apps → neu. Callback-URL: `https://<project-ref>.supabase.co/auth/v1/callback`. Homepage `http://localhost:5173`.
