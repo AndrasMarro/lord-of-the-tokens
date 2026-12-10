@@ -1,0 +1,463 @@
+import { useEffect, useMemo, useState } from "react";
+import type { Session } from "@supabase/supabase-js";
+import { toSeries, type DailyRow, type SeriesPoint } from "./series";
+import {
+  isSupabaseConfigured,
+  supabase,
+  supabaseAnonKey,
+  supabaseUrl,
+} from "./supabase";
+import "./App.css";
+
+type Profile = {
+  username: string | null;
+  avatar_url: string | null;
+};
+
+function formatCompactTokens(value: number): string {
+  if (value >= 1_000_000) {
+    return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
+  }
+  if (value >= 1_000) {
+    return `${(value / 1_000).toFixed(1).replace(/\.0$/, "")}k`;
+  }
+  return String(value);
+}
+
+function formatExactTokens(value: number): string {
+  return value.toLocaleString("de-DE");
+}
+
+function UsageBarChart({ series }: { series: SeriesPoint[] }) {
+  const [hovered, setHovered] = useState<SeriesPoint | null>(null);
+
+  const width = 760;
+  const height = 260;
+  const pad = { top: 18, right: 16, bottom: 34, left: 52 };
+  const plotW = width - pad.left - pad.right;
+  const plotH = height - pad.top - pad.bottom;
+
+  const maxTokens = Math.max(1, ...series.map((p) => p.tokens));
+  const stepX = plotW / Math.max(1, series.length);
+  const barW = Math.max(6, stepX - 6);
+  const yTicks = [0, 0.25, 0.5, 0.75, 1];
+
+  const firstDate = series[0]?.date ?? "";
+  const midDate = series[Math.floor(series.length / 2)]?.date ?? "";
+  const lastDate = series[series.length - 1]?.date ?? "";
+
+  return (
+    <div className="chart-wrap">
+      <div className="chart-header">
+        <span className="chart-title">Letzte 30 Tage (UTC)</span>
+        <span className="chart-hover">
+          {hovered
+            ? `${hovered.date}: ${formatExactTokens(hovered.tokens)} Tokens`
+            : "Balken für Details berühren"}
+        </span>
+      </div>
+      <svg
+        className="chart-svg"
+        viewBox={`0 0 ${width} ${height}`}
+        role="img"
+        aria-label="Tägliche Token-Nutzung der letzten 30 Tage"
+      >
+        {yTicks.map((ratio) => {
+          const y = pad.top + plotH * (1 - ratio);
+          const labelVal = Math.round(maxTokens * ratio);
+          return (
+            <g key={ratio}>
+              <line
+                x1={pad.left}
+                x2={width - pad.right}
+                y1={y}
+                y2={y}
+                className="chart-grid"
+              />
+              <text
+                x={pad.left - 8}
+                y={y + 4}
+                textAnchor="end"
+                className="chart-axis-label"
+              >
+                {formatCompactTokens(labelVal)}
+              </text>
+            </g>
+          );
+        })}
+
+        {series.map((point, index) => {
+          const barH =
+            point.tokens > 0
+              ? Math.max(3, (point.tokens / maxTokens) * plotH)
+              : 0;
+          const x = pad.left + index * stepX + (stepX - barW) / 2;
+          const y = pad.top + plotH - barH;
+          const isActive = hovered?.date === point.date;
+
+          return (
+            <g
+              key={point.date}
+              onMouseEnter={() => setHovered(point)}
+              onMouseLeave={() => setHovered(null)}
+            >
+              <rect
+                x={pad.left + index * stepX}
+                y={pad.top}
+                width={stepX}
+                height={plotH}
+                fill="transparent"
+              />
+              <rect
+                x={x}
+                y={point.tokens > 0 ? y : pad.top + plotH - 1}
+                width={barW}
+                height={point.tokens > 0 ? barH : 1}
+                rx={3}
+                className={
+                  point.tokens === 0
+                    ? "chart-bar chart-bar-empty"
+                    : isActive
+                      ? "chart-bar chart-bar-active"
+                      : "chart-bar"
+                }
+              >
+                <title>{`${point.date}: ${formatExactTokens(point.tokens)} Tokens`}</title>
+              </rect>
+            </g>
+          );
+        })}
+
+        <text
+          x={pad.left}
+          y={height - 8}
+          textAnchor="start"
+          className="chart-axis-label"
+        >
+          {firstDate.slice(5)}
+        </text>
+        <text
+          x={pad.left + plotW / 2}
+          y={height - 8}
+          textAnchor="middle"
+          className="chart-axis-label"
+        >
+          {midDate.slice(5)}
+        </text>
+        <text
+          x={width - pad.right}
+          y={height - 8}
+          textAnchor="end"
+          className="chart-axis-label"
+        >
+          {lastDate.slice(5)}
+        </text>
+      </svg>
+    </div>
+  );
+}
+
+export default function App() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [authReady, setAuthReady] = useState(!isSupabaseConfigured);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [rows, setRows] = useState<DailyRow[]>([]);
+  const [loadingData, setLoadingData] = useState(false);
+  const [syncToken, setSyncToken] = useState<string | null>(null);
+  const [creatingToken, setCreatingToken] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!supabase) return;
+
+    let mounted = true;
+    supabase.auth.getSession().then(({ data, error: sessionErr }) => {
+      if (!mounted) return;
+      if (sessionErr) setError(sessionErr.message);
+      setSession(data.session ?? null);
+      setAuthReady(true);
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange(
+      (_event, nextSession) => {
+        if (!mounted) return;
+        setSession(nextSession);
+        if (!nextSession) {
+          setProfile(null);
+          setRows([]);
+          setSyncToken(null);
+        }
+      }
+    );
+
+    return () => {
+      mounted = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!supabase || !session?.user) return;
+    const client = supabase;
+    let mounted = true;
+    setLoadingData(true);
+    setError(null);
+
+    Promise.all([
+      client
+        .from("profiles")
+        .select("username, avatar_url")
+        .eq("id", session.user.id)
+        .maybeSingle(),
+      client
+        .from("daily_usage")
+        .select("date, model, input_tokens, output_tokens, cache_tokens")
+        .order("date", { ascending: true }),
+    ])
+      .then(([profileRes, usageRes]) => {
+        if (!mounted) return;
+        if (profileRes.error) {
+          setError(profileRes.error.message);
+        } else if (profileRes.data) {
+          setProfile(profileRes.data);
+        }
+
+        if (usageRes.error) {
+          setError(usageRes.error.message);
+        } else {
+          setRows((usageRes.data as DailyRow[] | null) ?? []);
+        }
+      })
+      .finally(() => {
+        if (mounted) setLoadingData(false);
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, [session?.user?.id]);
+
+  const todayUtc = new Date().toISOString().slice(0, 10);
+  const series = useMemo(
+    () => toSeries(rows, 30, todayUtc),
+    [rows, todayUtc]
+  );
+
+  const totalTokens = useMemo(
+    () => series.reduce((sum, p) => sum + p.tokens, 0),
+    [series]
+  );
+  const activeDays = useMemo(
+    () => series.filter((p) => p.tokens > 0).length,
+    [series]
+  );
+
+  async function handleGitHubLogin() {
+    if (!supabase) return;
+    setError(null);
+    const { error: loginErr } = await supabase.auth.signInWithOAuth({
+      provider: "github",
+      options: { redirectTo: window.location.origin },
+    });
+    if (loginErr) setError(loginErr.message);
+  }
+
+  async function handleLogout() {
+    if (!supabase) return;
+    setError(null);
+    await supabase.auth.signOut();
+  }
+
+  async function handleCreateToken() {
+    if (!supabase) return;
+    setCreatingToken(true);
+    setCopied(false);
+    setError(null);
+
+    const { data, error: rpcErr } = await supabase.rpc("create_sync_token");
+    setCreatingToken(false);
+
+    if (rpcErr) {
+      setError(rpcErr.message);
+      return;
+    }
+    if (typeof data === "string") {
+      setSyncToken(data);
+    }
+  }
+
+  const loginCommand = syncToken
+    ? `lott login --url ${supabaseUrl} --key ${supabaseAnonKey} --token ${syncToken}`
+    : "";
+
+  async function handleCopyCommand() {
+    if (!loginCommand) return;
+    try {
+      await navigator.clipboard.writeText(loginCommand);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  const displayName =
+    profile?.username ||
+    (session?.user.user_metadata?.user_name as string | undefined) ||
+    "GitHub-Nutzer";
+  const avatarUrl =
+    profile?.avatar_url ||
+    (session?.user.user_metadata?.avatar_url as string | undefined) ||
+    "";
+
+  return (
+    <div className="page">
+      <header className="topbar">
+        <div className="brand">
+          <span className="brand-mark" aria-hidden="true">
+            ◈
+          </span>
+          <div>
+            <h1>Lord of the Tokens</h1>
+            <p className="subtitle">Deine Claude-Code-Nutzung pro UTC-Tag</p>
+          </div>
+        </div>
+
+        {session && (
+          <div className="user-pill">
+            {avatarUrl && (
+              <img className="avatar" src={avatarUrl} alt={displayName} />
+            )}
+            <span className="username">{displayName}</span>
+            <button className="btn btn-ghost" onClick={handleLogout}>
+              Abmelden
+            </button>
+          </div>
+        )}
+      </header>
+
+      <main className="main">
+        {!isSupabaseConfigured && (
+          <section className="card">
+            <h2>Supabase-Konfiguration fehlt</h2>
+            <p>
+              Lege <code>web/.env.local</code> mit{" "}
+              <code>VITE_SUPABASE_URL</code> und{" "}
+              <code>VITE_SUPABASE_ANON_KEY</code> an.
+            </p>
+          </section>
+        )}
+
+        {error && (
+          <div className="alert alert-error" role="alert">
+            {error}
+          </div>
+        )}
+
+        {isSupabaseConfigured && !authReady && (
+          <section className="card">
+            <p className="muted">Sitzung wird geladen…</p>
+          </section>
+        )}
+
+        {isSupabaseConfigured && authReady && !session && (
+          <section className="card hero">
+            <h2>Eigene Token-Nutzung sichtbar machen</h2>
+            <p className="muted">
+              Melde dich mit GitHub an, erzeuge ein Sync-Token für die CLI und
+              behalte deine täglichen Token-Zahlen im Blick – ohne Prompts oder
+              Projektpfade hochzuladen.
+            </p>
+            <button className="btn btn-primary" onClick={handleGitHubLogin}>
+              Mit GitHub anmelden
+            </button>
+          </section>
+        )}
+
+        {isSupabaseConfigured && authReady && session && (
+          <>
+            <section className="card token-card">
+              <div className="card-row">
+                <div>
+                  <h2>CLI-Synchronisation</h2>
+                  <p className="muted">
+                    Ein Sync-Token gilt für deinen Account und ersetzt ein
+                    vorheriges Token.
+                  </p>
+                </div>
+                <button
+                  className="btn btn-primary"
+                  onClick={handleCreateToken}
+                  disabled={creatingToken}
+                >
+                  {creatingToken ? "Erzeuge…" : "Sync-Token erzeugen"}
+                </button>
+              </div>
+
+              {syncToken && (
+                <div className="token-reveal" role="status">
+                  <p className="token-warning">
+                    Dieses Token wird nur <strong>einmalig</strong> angezeigt.
+                    Führe diesen Befehl lokal aus:
+                  </p>
+                  <pre className="code-block">{loginCommand}</pre>
+                  <button
+                    className="btn btn-secondary"
+                    onClick={handleCopyCommand}
+                  >
+                    {copied ? "Kopiert ✓" : "Befehl kopieren"}
+                  </button>
+                </div>
+              )}
+            </section>
+
+            <section className="card">
+              <div className="stats-grid">
+                <div className="stat">
+                  <span className="stat-label">30 Tage gesamt</span>
+                  <span className="stat-value">
+                    {formatExactTokens(totalTokens)}
+                  </span>
+                </div>
+                <div className="stat">
+                  <span className="stat-label">Aktive Tage</span>
+                  <span className="stat-value">{activeDays} / 30</span>
+                </div>
+              </div>
+
+              {loadingData ? (
+                <p className="muted">Lade Nutzungsdaten…</p>
+              ) : rows.length === 0 ? (
+                <div className="empty-state">
+                  <p>Noch keine Daten. Führe `lott sync` aus.</p>
+                </div>
+              ) : (
+                <UsageBarChart series={series} />
+              )}
+            </section>
+          </>
+        )}
+      </main>
+
+      <footer className="footer">
+        <span>Nur aggregierte Tageszahlen, keine Prompts oder Pfade.</span>
+        <nav className="footer-links" aria-label="Datenschutz">
+          <a
+            href="https://eur-lex.europa.eu/eli/reg/2016/679/oj"
+            target="_blank"
+            rel="noreferrer"
+          >
+            DSGVO (EU)
+          </a>
+          <a
+            href="https://www.fedlex.admin.ch/eli/cc/2022/491/de"
+            target="_blank"
+            rel="noreferrer"
+          >
+            DSG (CH)
+          </a>
+        </nav>
+      </footer>
+    </div>
+  );
+}
