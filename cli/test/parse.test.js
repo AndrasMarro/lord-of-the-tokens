@@ -119,6 +119,39 @@ test("parses Antigravity transcript.jsonl, dedupes step_index and ignores transc
   }
 });
 
+test("Antigravity: a large request without cache read counts as cache, small and cached ones stay input", async () => {
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "lott-ag-resend-"));
+  const logDir = path.join(tmpDir, "conv-1", ".system_generated", "logs");
+  await fs.mkdir(logDir, { recursive: true });
+  const step = (i, input, cache) =>
+    JSON.stringify({
+      step_index: i,
+      type: "PLANNER_RESPONSE",
+      status: "DONE",
+      created_at: "2026-12-10T10:00:00Z",
+      model: "gemini-4-neon",
+      input_tokens: input,
+      output_tokens: 10,
+      cache_read_tokens: cache,
+    });
+
+  try {
+    await fs.writeFile(
+      path.join(logDir, "transcript.jsonl"),
+      [step(1, 320000, 0), step(2, 3000, 318000), step(3, 5000, 0), step(4, 20000, 0), step(5, 19999, 0)].join("\n")
+    );
+    const rows = await parseAntigravityLogs(tmpDir);
+    assert.equal(rows.length, 1);
+    // cold re-sends (320000 and 20000) -> cache; 3000 has a cache read, 5000 and 19999 are below the threshold
+    assert.equal(rows[0].input_tokens, 3000 + 5000 + 19999);
+    assert.equal(rows[0].cache_tokens, 318000 + 320000 + 20000);
+    assert.equal(rows[0].output_tokens, 50);
+    assert.deepEqual(rows[0].hours, { 11: 3000 + 5000 + 19999 + 50 }); // 10:00 UTC = 11 Uhr in Zürich
+  } finally {
+    await fs.rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
 test("parses Codex session logs with total_token_usage deltas and cached_input_tokens split", async () => {
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "lott-codex-"));
   const dayDir = path.join(tmpDir, "2026", "12", "10");

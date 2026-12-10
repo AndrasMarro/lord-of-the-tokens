@@ -747,6 +747,7 @@ export const translations: Record<Lang, Translations> = {
       "Bei jeder Anfrage schickt dein Tool das ganze bisherige Gespräch mit: Anweisungen, Dateien, den alten Chat. Damit der Anbieter das nicht jedes Mal komplett neu verarbeiten muss, merkt er sich diese Teile kurz. Das ist der Cache.",
       "Cache-Tokens zählen also, wie oft derselbe Kontext erneut gelesen wurde, nicht wie viel du gefragt oder bekommen hast. Je länger eine Sitzung, desto mehr. Deshalb sind es meist rund 90 % aller Tokens.",
       "Wir speichern ihn pro Tag, Tool und Modell, sehen aber nicht, bei welcher Anfrage er entstand. Wir werten ihn nicht, weil er vor allem die Länge der Sitzung und die Cache-Strategie des Tools misst, und weil Tools ihn nicht einheitlich zählen. Die Wertung ist darum Eingabe + Ausgabe.",
+      "Ein Sonderfall ist Antigravity: Ist der Cache abgelaufen, schickt es den ganzen Kontext als normale Eingabe, Claude Code bucht dasselbe als Cache-Schreiben. Damit Antigravity nicht mehr zählt, nur weil es das anders loggt, werten wir einen Schritt ohne Cache-Lesen und mit mindestens 20.000 Eingabe-Tokens als Cache.",
     ],
     privacySections: [
       { heading: "Verantwortlich und Kontakt", paragraphs: [
@@ -1162,6 +1163,7 @@ export const translations: Record<Lang, Translations> = {
       "With every request your tool sends the whole conversation so far: instructions, files, the earlier chat. So the provider does not have to process all of it from scratch each time, it remembers those parts for a short while. That is the cache.",
       "Cache tokens therefore count how often the same context was read again, not how much you asked or received. The longer a session, the more of it there is. That is why it is usually around 90% of all tokens.",
       "We store it per day, tool and model, but we cannot see which request produced it. We do not score it because it mostly measures the length of a session and the tool’s caching strategy, and because tools do not count it the same way. The score is therefore input + output.",
+      "Antigravity is a special case: when its cache has expired it sends the whole context as normal input, where Claude Code books the same thing as cache writes. So that Antigravity does not count for more just because it logs this differently, a step without a cache read and with at least 20,000 input tokens counts as cache.",
     ],
     privacySections: [
       { heading: "Controller and contact", paragraphs: [

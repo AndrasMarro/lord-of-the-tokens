@@ -27,6 +27,14 @@ type CodexState = {
   prevTotal: { input: number; output: number; cached: number };
 };
 
+/**
+ * Antigravity logs the whole context as plain input whenever the cache was cold (first call or
+ * expired cache). Claude Code books the same re-send as cache writes, which are not scored.
+ * A big request without any cache read therefore counts as cache here too, or Antigravity
+ * would look far busier than it is. Keep in step with `resendAsCache` in cli/src/parse.js.
+ */
+export const ANTIGRAVITY_RESEND_MIN = 20000;
+
 const nonNeg = (v: unknown): number =>
   typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.trunc(v) : 0;
 
@@ -259,7 +267,11 @@ export class UsageAggregator {
 
   rows(): UsageRow[] {
     const buckets = new Map<string, UsageRow>();
-    for (const c of [...this.seen.values(), ...this.codexItems]) {
+    for (const item of [...this.seen.values(), ...this.codexItems]) {
+      const c =
+        item.tool === "antigravity" && item.cache === 0 && item.input >= ANTIGRAVITY_RESEND_MIN
+          ? { ...item, input: 0, cache: item.input }
+          : item;
       const k = `${c.date}\0${c.tool}\0${c.model}`;
       let b = buckets.get(k);
       if (!b) {

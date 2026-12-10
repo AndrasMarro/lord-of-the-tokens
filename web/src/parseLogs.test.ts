@@ -183,6 +183,18 @@ describe("parseFiles file selection", () => {
     expect(rows[0]).toMatchObject({ tool: "antigravity", input_tokens: 12, output_tokens: 8, cache_tokens: 40 });
   });
 
+  it("counts a large Antigravity request without cache read as cache, like the CLI parser", async () => {
+    const base = "brain/conv-1/.system_generated/logs/transcript.jsonl";
+    const s = (i: number, input: number, cache: number) =>
+      rec({ step_index: i, type: "PLANNER_RESPONSE", status: "DONE", created_at: "2026-12-10T10:00:00Z", model: "gemini-4-neon", input_tokens: input, output_tokens: 10, cache_read_tokens: cache });
+    const rows = await parseFiles([
+      file(base, [s(1, 320000, 0), s(2, 3000, 318000), s(3, 5000, 0), s(4, 20000, 0), s(5, 19999, 0)].join("\n")),
+    ]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ input_tokens: 3000 + 5000 + 19999, output_tokens: 50, cache_tokens: 318000 + 320000 + 20000 });
+    expect(rows[0].hours).toEqual({ "11": 3000 + 5000 + 19999 + 50 });
+  });
+
   it("isUsageLog accepts session logs, rejects copies and other files (also with backslashes)", () => {
     expect(isUsageLog("projects/a/s1.jsonl")).toBe(true);
     expect(isUsageLog("sessions/2026/12/10/rollout.jsonl")).toBe(true);

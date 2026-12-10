@@ -3,7 +3,7 @@ import path from "node:path";
 import { configPath } from "./config.js";
 
 // Bump when parser output changes, so old caches are rebuilt instead of reused.
-const CACHE_VERSION = 2; // 2: items carry the Swiss hour, so rows can include per-hour counters
+const CACHE_VERSION = 3; // 3: Antigravity cold-cache re-sends count as cache; 2: items carry the Swiss hour
 
 /**
  * Returns the parse cache path, next to the config file (~/.config/lott/cache.json).

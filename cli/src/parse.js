@@ -142,6 +142,17 @@ function addHours(hours, item) {
   }
 }
 
+// Antigravity logs the whole context as plain input whenever the cache was cold (first call or
+// expired cache). Claude Code books the same re-send as cache writes, which are not scored.
+// A big request without any cache read therefore counts as cache here too, or Antigravity
+// would look far busier than it is.
+const ANTIGRAVITY_RESEND_MIN = 20000;
+function resendAsCache(item) {
+  return item.cache === 0 && item.input >= ANTIGRAVITY_RESEND_MIN
+    ? { ...item, input: 0, cache: item.input }
+    : item;
+}
+
 function sumByDayAndModel(items) {
   const buckets = new Map();
   for (const item of items) {
@@ -372,7 +383,7 @@ export async function parseAntigravityLogs(root = defaultAntigravityRoot(), cach
         prev.cache = Math.max(prev.cache, cache);
       }
     }
-    return sumByDayAndModel([...deduped.values()]);
+    return sumByDayAndModel([...deduped.values()].map(resendAsCache));
   });
 
   return aggregateByDayAndModel(perFile.flat(), "antigravity");
