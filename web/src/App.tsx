@@ -23,6 +23,7 @@ import {
 } from "./motion";
 import { formatExactTokens, UsageBarChart } from "./components/UsageChart";
 import { SyncPanel } from "./components/SyncPanel";
+import { PrivacyPage } from "./components/PrivacyPage";
 import { ToolFilter } from "./components/ToolFilter";
 import { UsageBreakdown } from "./components/UsageBreakdown";
 import {
@@ -38,12 +39,12 @@ type Profile = {
   visibility?: "private" | "public";
 };
 
-type Route = "overview" | "leaderboard";
+type Route = "overview" | "leaderboard" | "privacy";
 
 function readHashRoute(): Route {
-  return window.location.hash.startsWith("#/leaderboard")
-    ? "leaderboard"
-    : "overview";
+  const hash = window.location.hash;
+  if (hash.startsWith("#/privacy")) return "privacy";
+  return hash.startsWith("#/leaderboard") ? "leaderboard" : "overview";
 }
 
 function isDevDemoMode(): boolean {
@@ -748,7 +749,12 @@ export default function App() {
             </section>
           )}
 
-          {(demoMode || isSupabaseConfigured) && authReady && !isAuthenticated && (
+          {route === "privacy" && <PrivacyPage lang={lang} />}
+
+          {(demoMode || isSupabaseConfigured) &&
+            authReady &&
+            !isAuthenticated &&
+            route !== "privacy" && (
             <section className="card hero">
               <div className="hero-pills">
                 <span className="hero-pill">Claude Code</span>
@@ -897,6 +903,7 @@ export default function App() {
         <footer className="footer">
           <span>{t.footerPrivacyNote}</span>
           <nav className="footer-links" aria-label={t.privacyNavAriaLabel}>
+            <a href="#/privacy">{t.privacyLink}</a>
             <a
               href="https://eur-lex.europa.eu/eli/reg/2016/679/oj"
               target="_blank"

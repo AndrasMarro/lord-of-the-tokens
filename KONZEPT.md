@@ -8,7 +8,7 @@ Tools: Claude Code (Start), Antigravity (Phase 4).
 | Thema | Entscheidung |
 |---|---|
 | Login | GitHub OAuth über Supabase Auth (kein Google) |
-| Backend | Supabase (Postgres + RLS), Region EU (Frankfurt), kein eigener Server |
+| Backend | Supabase (Postgres + RLS), Region EU (Irland, eu-west-1), kein eigener Server |
 | Frontend | Vite + React, statisch, GitHub Pages (Hash-Routing wegen SPA) |
 | Datenquelle | Lokales Sync-Tool liest Logs, aggregiert lokal, sendet nur Tageszahlen |
 | Auto-Sync | Claude-Code-Hook (`SessionEnd`) ruft `lott sync` auf, einmal einrichten |
@@ -46,7 +46,7 @@ Ziel: Eigene Tageszahlen aus den Logs korrekt auslesen.
 
 ### Phase 1 – Auth + Upload
 Ziel: Login, Upload, eigene Daten im Dashboard.
-- Du: Supabase-Projekt (Region Frankfurt), GitHub OAuth App erstellen, Redirect-URL für GitHub Pages eintragen.
+- Du: Supabase-Projekt (Region EU), GitHub OAuth App erstellen, Redirect-URL für GitHub Pages eintragen.
 - CC: Schema und Migrationen, RLS-Policies (Skills `supabase`, `supabase-postgres-best-practices`), Upload-Funktion (RPC), CLI `login` / `sync` / `--dry-run`, Hook-Setup (`lott init`), Tests.
 - AG: Vite-React-Grundgerüst, Login-Button, Seite "Meine Nutzung" mit Chart (Skill `dataviz`).
 
@@ -73,3 +73,12 @@ Ziel: Ein Fremder kann es gefahrlos nutzen.
 
 ## Vorgehen
 Nach Freigabe dieses Konzepts: `superpowers:writing-plans` für Phase 0 und 1, dann bauen.
+
+## Wertung
+Überall (Dashboard, Rangliste, `lott report`) zählt **Eingabe + Ausgabe**. Cache wird angezeigt, zählt aber nicht, weil er bis zu ~90 % der Rohsumme ausmacht und je Tool anders gezählt wird.
+
+## Zusammenarbeit (damit es keine Merge-Konflikte gibt)
+- Vor jeder Arbeit und vor jedem Push: `git pull --rebase`. Kleine Commits, zügig pushen.
+- Ordner-Zuständigkeit pro Aufgabe: `cli/`, `supabase/`, `web/`. Nie zwei Personen gleichzeitig in derselben Datei.
+- `web/public/setup.js` ist **generiert** aus `cli/src`. Bei einem Konflikt dort nicht von Hand mergen, sondern `cd cli && npm run build:setup` ausführen und die Datei neu committen. Gleiches gilt für `web/package-lock.json`: `npm install` neu erzeugen lassen.
+- Neue DB-Änderungen als nächste Nummer in `supabase/migrations/` ablegen (Nummer vorher auf `origin/main` prüfen) und auf das Supabase-Projekt anwenden.

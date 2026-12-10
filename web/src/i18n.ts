@@ -160,6 +160,11 @@ export type Translations = {
   privacyNavAriaLabel: string;
   gdprLabel: string;
   fadpLabel: string;
+  privacyLink: string;
+  privacyTitle: string;
+  privacyBack: string;
+  privacyUpdated: string;
+  privacySections: ReadonlyArray<{ heading: string; paragraphs: ReadonlyArray<string> }>;
 };
 
 export const translations: Record<Lang, Translations> = {
@@ -178,7 +183,7 @@ export const translations: Record<Lang, Translations> = {
     loadingSession: "Sitzung wird geladen…",
     heroTitle: "Deine KI-Tokens auf einen Blick.",
     heroCopy:
-      "Verfolge deine tägliche Token-Nutzung in Echtzeit und vergleiche dich in der Rangliste – ohne Prompts oder Projektpfade hochzuladen.",
+      "Verfolge deine tägliche Token-Nutzung in Echtzeit und vergleiche dich in der Rangliste – ohne Prompts oder Projektpfade hochzuladen. Dein Profil ist standardmäßig für andere angemeldete Nutzer sichtbar; du kannst es jederzeit auf privat stellen.",
     signInWithGitHub: "Mit GitHub anmelden",
     kpi30Days: "30 Tage · ohne Cache",
     kpiToday: "Heute",
@@ -260,6 +265,43 @@ export const translations: Record<Lang, Translations> = {
     privacyNavAriaLabel: "Datenschutz",
     gdprLabel: "DSGVO (EU)",
     fadpLabel: "DSG (CH)",
+    privacyLink: "Datenschutz",
+    privacyTitle: "Datenschutzerklärung",
+    privacyBack: "Zurück zur Startseite",
+    privacyUpdated: "Stand: Dezember 2026",
+    privacySections: [
+      { heading: "Verantwortlich und Kontakt", paragraphs: [
+        "Verantwortlich für diese Website ist der Betreiber des Projekts „Lord of the Tokens“ (GitHub-Profil: github.com/AndrasMarro). Anfragen zu deinen Daten, Auskunft und Löschung richtest du über das öffentliche Repository github.com/AndrasMarro/lord-of-the-tokens (Issue) oder über das GitHub-Profil des Betreibers.",
+      ] },
+      { heading: "Was gespeichert wird", paragraphs: [
+        "Bei der Anmeldung mit GitHub speichern wir deine GitHub-ID, deinen GitHub-Benutzernamen und die Adresse deines Profilbilds sowie deine Sichtbarkeits-Einstellung.",
+        "Wenn du Nutzungsdaten hochlädst, speichern wir pro Tag, Tool (Claude Code, Codex, Antigravity) und Modell nur drei Zahlen: Eingabe-, Ausgabe- und Cache-Tokens.",
+        "Nicht gespeichert werden Prompts, Antworten, Dateinamen, Projektpfade oder Quellcode.",
+        "Deine E-Mail-Adresse übermittelt GitHub bei der Anmeldung an unseren Anmeldedienst (Supabase). Sie wird dort intern geführt. Wir verwenden sie nicht und zeigen sie nirgends an.",
+      ] },
+      { heading: "Wie die Zahlen entstehen", paragraphs: [
+        "Deine Log-Dateien werden ausschließlich auf deinem Gerät gelesen: in deinem Browser, wenn du einen Ordner auswählst, oder durch das optionale Kommandozeilen-Programm. Die Dateien selbst verlassen dein Gerät nie. Übertragen werden nur die zusammengefassten Tageszahlen.",
+      ] },
+      { heading: "Wer deine Daten sieht", paragraphs: [
+        "Standardmäßig ist dein Profil öffentlich für angemeldete Nutzer: Sie sehen in der Rangliste deinen Benutzernamen, dein Profilbild, deine Token-Zahlen (Eingabe, Ausgabe, Cache) und welche Tools du nutzt. Nicht angemeldete Besucher sehen nichts davon.",
+        "Du kannst dich in der Rangliste jederzeit auf „privat“ stellen. Dann sehen nur du selbst deine Zahlen.",
+      ] },
+      { heading: "Meine GitHub-Kontakte", paragraphs: [
+        "Wählst du in der Rangliste „Meine GitHub-Kontakte“, ruft dein Browser die öffentliche Liste deiner Follower und Gefolgten direkt bei GitHub (api.github.com) ab. Dabei erhält GitHub deine IP-Adresse. Die Liste wird 30 Minuten in deinem Browser zwischengespeichert und nicht an uns übertragen.",
+      ] },
+      { heading: "Dienstleister", paragraphs: [
+        "GitHub (Anmeldung und Auslieferung dieser Website über GitHub Pages; GitHub kann dabei technische Zugriffsdaten wie die IP-Adresse verarbeiten) und Supabase (Datenbank und Anmeldedienst, Rechenzentrum in der EU, Irland). Beide Anbieter sind Unternehmen mit Sitz in den USA. Eine Übermittlung in Drittländer lässt sich daher nicht ausschließen.",
+      ] },
+      { heading: "Browser-Speicher", paragraphs: [
+        "Wir setzen keine Tracking- oder Werbe-Cookies und laden keine Schriften oder Skripte von Fremdservern. Im lokalen Speicher deines Browsers liegen deine Anmeldesitzung sowie die Einstellungen für Sprache und Design.",
+      ] },
+      { heading: "Rechtsgrundlage", paragraphs: [
+        "Die Verarbeitung erfolgt zur Bereitstellung des Dienstes (Art. 6 Abs. 1 lit. b DSGVO) und auf Grundlage deiner Einwilligung, wenn du Daten hochlädst und dein Profil sichtbar lässt (Art. 6 Abs. 1 lit. a DSGVO). Für Nutzende in der Schweiz gelten die entsprechenden Grundsätze des DSG.",
+      ] },
+      { heading: "Deine Rechte", paragraphs: [
+        "Du hast nach der DSGVO (EU) und dem DSG (Schweiz) das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung, Widerspruch und Datenübertragbarkeit. Auf Anfrage löschen wir dein Konto samt allen Tageszahlen. Außerdem kannst du dich bei der zuständigen Datenschutz-Aufsichtsbehörde beschweren (in der Schweiz beim EDÖB).",
+      ] },
+    ],
   },
   en: {
     navAriaLabel: "Pages",
@@ -276,7 +318,7 @@ export const translations: Record<Lang, Translations> = {
     loadingSession: "Loading session…",
     heroTitle: "Your AI tokens at a glance.",
     heroCopy:
-      "Track your daily token usage in real time and compare on the leaderboard — without uploading prompts or project paths.",
+      "Track your daily token usage in real time and compare on the leaderboard — without uploading prompts or project paths. Your profile is visible to other signed-in users by default; you can switch to private at any time.",
     signInWithGitHub: "Sign in with GitHub",
     kpi30Days: "30 days · excl. cache",
     kpiToday: "Today",
@@ -358,5 +400,42 @@ export const translations: Record<Lang, Translations> = {
     privacyNavAriaLabel: "Privacy",
     gdprLabel: "GDPR (EU)",
     fadpLabel: "FADP (CH)",
+    privacyLink: "Privacy",
+    privacyTitle: "Privacy policy",
+    privacyBack: "Back to start",
+    privacyUpdated: "As of December 2026",
+    privacySections: [
+      { heading: "Controller and contact", paragraphs: [
+        "The controller of this website is the operator of the project “Lord of the Tokens” (GitHub profile: github.com/AndrasMarro). Send requests about your data, access and deletion through the public repository github.com/AndrasMarro/lord-of-the-tokens (issue) or the operator’s GitHub profile.",
+      ] },
+      { heading: "What is stored", paragraphs: [
+        "When you sign in with GitHub we store your GitHub ID, your GitHub username, the address of your profile picture and your visibility setting.",
+        "When you upload usage data we store, per day, tool (Claude Code, Codex, Antigravity) and model, only three numbers: input, output and cache tokens.",
+        "We do not store prompts, replies, file names, project paths or source code.",
+        "GitHub passes your email address to our sign-in service (Supabase) when you sign in. It is held there internally. We do not use it and never display it.",
+      ] },
+      { heading: "How the numbers are created", paragraphs: [
+        "Your log files are read only on your own device: in your browser when you pick a folder, or by the optional command-line program. The files themselves never leave your device. Only the summarized daily counts are transmitted.",
+      ] },
+      { heading: "Who sees your data", paragraphs: [
+        "By default your profile is public to signed-in users: on the leaderboard they see your username, profile picture, token counts (input, output, cache) and which tools you use. Visitors who are not signed in see none of it.",
+        "You can switch yourself to “private” on the leaderboard at any time. Then only you can see your numbers.",
+      ] },
+      { heading: "My GitHub contacts", paragraphs: [
+        "If you choose “My GitHub contacts” on the leaderboard, your browser fetches the public list of your followers and followed accounts directly from GitHub (api.github.com). GitHub receives your IP address in the process. The list is cached in your browser for 30 minutes and is not sent to us.",
+      ] },
+      { heading: "Service providers", paragraphs: [
+        "GitHub (sign-in and delivery of this website through GitHub Pages; GitHub may process technical access data such as your IP address) and Supabase (database and sign-in service, data centre in the EU, Ireland). Both providers are US-based companies, so a transfer to third countries cannot be ruled out.",
+      ] },
+      { heading: "Browser storage", paragraphs: [
+        "We use no tracking or advertising cookies and load no fonts or scripts from third-party servers. Your browser’s local storage holds your sign-in session and your language and theme settings.",
+      ] },
+      { heading: "Legal basis", paragraphs: [
+        "Processing is based on providing the service (Art. 6(1)(b) GDPR) and on your consent when you upload data and keep your profile visible (Art. 6(1)(a) GDPR). For users in Switzerland the corresponding principles of the FADP apply.",
+      ] },
+      { heading: "Your rights", paragraphs: [
+        "Under the GDPR (EU) and the FADP (Switzerland) you have the right to access, rectification, erasure, restriction, objection and data portability. On request we delete your account together with all daily counts. You may also lodge a complaint with your competent data protection authority (in Switzerland, the FDPIC).",
+      ] },
+    ],
   },
 };
