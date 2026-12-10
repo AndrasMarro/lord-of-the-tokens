@@ -7,6 +7,7 @@ import {
   supabaseAnonKey,
   supabaseUrl,
 } from "./supabase";
+import { parseFiles } from "./parseLogs";
 import "./App.css";
 
 type Profile = {
@@ -167,6 +168,9 @@ export default function App() {
   const [creatingToken, setCreatingToken] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [importStatus, setImportStatus] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
 
   useEffect(() => {
     if (!supabase) return;
@@ -236,7 +240,7 @@ export default function App() {
     return () => {
       mounted = false;
     };
-  }, [session?.user?.id]);
+  }, [session?.user?.id, reloadKey]);
 
   const todayUtc = new Date().toISOString().slice(0, 10);
   const series = useMemo(
@@ -261,6 +265,46 @@ export default function App() {
       options: { redirectTo: window.location.origin + import.meta.env.BASE_URL },
     });
     if (loginErr) setError(loginErr.message);
+  }
+
+  async function handleFolderPicked(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    if (!supabase || files.length === 0) return;
+    setError(null);
+    setImporting(true);
+    try {
+      const logCount = files.filter((f) => f.name.endsWith(".jsonl")).length;
+      if (logCount === 0) {
+        setImportStatus(null);
+        setError(
+          "In diesem Ordner liegen keine Log-Dateien (.jsonl). Wähle den Ordner „projects“ in „.claude“."
+        );
+        return;
+      }
+      setImportStatus(`Lese ${logCount} Dateien …`);
+      const usage = await parseFiles(files, (done, total) =>
+        setImportStatus(`Lese Datei ${done} von ${total} …`)
+      );
+      if (usage.length === 0) {
+        setImportStatus("Keine Nutzungsdaten in den Logs gefunden.");
+        return;
+      }
+      for (let i = 0; i < usage.length; i += 1000) {
+        setImportStatus(`Lade hoch … ${Math.min(i + 1000, usage.length)} / ${usage.length}`);
+        const { error: rpcErr } = await supabase.rpc("upload_my_usage", {
+          p_rows: usage.slice(i, i + 1000),
+        });
+        if (rpcErr) throw new Error(rpcErr.message);
+      }
+      setImportStatus(`Fertig: ${usage.length} Tageswerte hochgeladen.`);
+      setReloadKey((k) => k + 1);
+    } catch (err) {
+      setImportStatus(null);
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setImporting(false);
+    }
   }
 
   async function handleLogout() {
@@ -364,9 +408,9 @@ export default function App() {
           <section className="card hero">
             <h2>Eigene Token-Nutzung sichtbar machen</h2>
             <p className="muted">
-              Melde dich mit GitHub an, erzeuge ein Sync-Token für die CLI und
-              behalte deine täglichen Token-Zahlen im Blick – ohne Prompts oder
-              Projektpfade hochzuladen.
+              Melde dich mit GitHub an, wähle deinen Claude-Ordner aus und
+              sieh deine täglichen Token-Zahlen. Es werden keine Prompts oder
+              Projektpfade hochgeladen, nur Tageszahlen.
             </p>
             <button className="btn btn-primary" onClick={handleGitHubLogin}>
               Mit GitHub anmelden
@@ -376,7 +420,47 @@ export default function App() {
 
         {isSupabaseConfigured && authReady && session && (
           <>
-            <section className="card token-card">
+            <section className="card">
+              <div className="card-row">
+                <div>
+                  <h2>Nutzung hochladen</h2>
+                  <p className="muted">
+                    Wähle den Ordner <code>.claude/projects</code> in deinem
+                    Home-Verzeichnis. Die Dateien werden nur in deinem Browser
+                    gelesen. Hochgeladen werden ausschließlich Tageszahlen pro
+                    Modell, keine Prompts, Antworten oder Pfade.
+                  </p>
+                  <p className="muted">
+                    Tipp: Der Ordner ist versteckt. Linux: <kbd>Strg</kbd>+
+                    <kbd>H</kbd> im Dialog, Mac: <kbd>Cmd</kbd>+<kbd>Shift</kbd>+
+                    <kbd>.</kbd>, Windows: <code>%USERPROFILE%\.claude\projects</code>{" "}
+                    in die Adresszeile einfügen.
+                  </p>
+                </div>
+                <label
+                  className={`btn btn-primary${importing ? " is-disabled" : ""}`}
+                  style={{ cursor: importing ? "wait" : "pointer" }}
+                >
+                  {importing ? "Bitte warten …" : "Ordner auswählen"}
+                  <input
+                    type="file"
+                    multiple
+                    disabled={importing}
+                    onChange={handleFolderPicked}
+                    style={{ display: "none" }}
+                    {...({ webkitdirectory: "", directory: "" } as Record<string, string>)}
+                  />
+                </label>
+              </div>
+              {importStatus && (
+                <p className="muted" role="status">
+                  {importStatus}
+                </p>
+              )}
+            </section>
+
+            <details className="card token-card">
+              <summary>Fortgeschritten: Auto-Sync per Terminal (optional)</summary>
               <div className="card-row">
                 <div>
                   <h2>CLI-Synchronisation</h2>
@@ -409,7 +493,7 @@ export default function App() {
                   </button>
                 </div>
               )}
-            </section>
+            </details>
 
             <section className="card">
               <div className="stats-grid">
@@ -429,7 +513,7 @@ export default function App() {
                 <p className="muted">Lade Nutzungsdaten…</p>
               ) : rows.length === 0 ? (
                 <div className="empty-state">
-                  <p>Noch keine Daten. Führe `lott sync` aus.</p>
+                  <p>Noch keine Daten. Wähle oben deinen Ordner <code>.claude/projects</code> aus.</p>
                 </div>
               ) : (
                 <UsageBarChart series={series} />
