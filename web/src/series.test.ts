@@ -116,6 +116,8 @@ describe("formatCompactTokens", () => {
     expect(formatCompactTokens(999_950)).toBe("1M");
     expect(formatCompactTokens(1_250_000)).toBe("1.3M");
     expect(formatCompactTokens(999_950_000)).toBe("1B");
-    expect(formatCompactTokens(2_340_000_000)).toBe("2.3B");
+    expect(formatCompactTokens(2_340_000_000)).toBe("2.34B");
+    expect(formatCompactTokens(1_043_200_000)).toBe("1.04B");
+    expect(formatCompactTokens(2_500_000_000)).toBe("2.5B");
   });
 });
