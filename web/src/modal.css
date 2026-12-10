@@ -118,3 +118,30 @@
 .lb-row-click:hover .lb-name { text-decoration: underline; text-decoration-color: var(--gold-accent); text-underline-offset: 3px; }
 .lb-name-btn { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
 .lb-name-btn:focus-visible { outline: 2px solid var(--gold-accent); outline-offset: 2px; border-radius: 3px; }
+
+/* Tutorial */
+.tut { display: flex; flex-direction: column; gap: 0.9rem; }
+.tut-progress { display: flex; align-items: center; gap: 0.4rem; }
+.tut-dot { width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--gold-accent); background: transparent; padding: 0; cursor: pointer; }
+.tut-dot-done { background: color-mix(in srgb, var(--gold-accent) 45%, transparent); }
+.tut-dot-on { background: var(--gold-accent); }
+.tut-count { margin-left: 0.5rem; font-size: 0.8rem; }
+.tut-os { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.tut-detected { font-size: 0.78rem; }
+.tut-points, .tut-what { padding-left: 1.2rem; margin: 0 0 0.5rem; display: flex; flex-direction: column; gap: 0.4rem; }
+.tut-sub { margin: 0.9rem 0 0.3rem; font-size: 0.9rem; }
+.tut-paths, .tut-later { list-style: none; padding: 0; margin: 0 0 0.75rem; display: flex; flex-direction: column; gap: 0.4rem; }
+.tut-paths li, .tut-later li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; }
+.tut-paths li > span { min-width: 7rem; }
+.tut code, .tut .code-block { font-family: var(--font-mono); font-size: 0.82rem; overflow-wrap: anywhere; }
+.tut .code-block { white-space: pre-wrap; word-break: break-all; }
+.tut-issue { border-top: 1px solid var(--border-subtle); padding: 0.5rem 0; }
+.tut-issue summary { cursor: pointer; font-weight: 600; }
+.tut-issue p { margin: 0.4rem 0 0; }
+.tut-nav { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--border-subtle); }
+.tut-nav-spacer { flex: 1; }
+
+.btn-ghost { background: none; border: 0; color: var(--text-muted); text-decoration: underline; cursor: pointer; padding: 0.4rem 0.2rem; font: inherit; }
+.cache-explain { grid-column: 1 / -1; border-top: 1px solid var(--border-subtle); padding-top: 0.6rem; }
+.cache-explain summary { cursor: pointer; font-weight: 600; }
+.cache-explain p { margin: 0.5rem 0 0; max-width: 70ch; }

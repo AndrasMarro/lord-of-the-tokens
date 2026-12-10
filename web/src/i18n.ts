@@ -67,6 +67,45 @@ export function formatLongDate(isoDate: string, lang: Lang): string {
     : `${parsed.day} ${month} ${parsed.year}`;
 }
 
+export type TutorialTexts = {
+  open: string;
+  title: string;
+  skip: string;
+  next: string;
+  back: string;
+  done: string;
+  stepOf: (n: number, total: number) => string;
+  osLabel: string;
+  osDetected: string;
+  osNames: { windows: string; mac: string; linux: string };
+  intro: { title: string; points: ReadonlyArray<string>; scoreTitle: string; scoreText: string };
+  upload: {
+    title: string;
+    intro: string;
+    pathsLabel: string;
+    pick: string;
+    picking: string;
+    hidden: { windows: string; mac: string; linux: string };
+    repeat: string;
+  };
+  auto: {
+    title: string;
+    intro: string;
+    create: string;
+    creating: string;
+    tokenNote: string;
+    copy: string;
+    copied: string;
+    whatTitle: string;
+    what: { windows: ReadonlyArray<string>; mac: ReadonlyArray<string>; linux: ReadonlyArray<string> };
+    laterTitle: string;
+    laterReport: string;
+    laterDry: string;
+    laterStatus: string;
+  };
+  issues: { title: string; items: ReadonlyArray<{ q: string; a: string }> };
+};
+
 export type Translations = {
   navAriaLabel: string;
   navOverview: string;
@@ -205,6 +244,9 @@ export type Translations = {
   privacyTitle: string;
   privacyBack: string;
   privacyUpdated: string;
+  tutorial: TutorialTexts;
+  cacheExplainTitle: string;
+  cacheExplainText: ReadonlyArray<string>;
   privacySections: ReadonlyArray<{ heading: string; paragraphs: ReadonlyArray<string> }>;
 };
 
@@ -351,6 +393,95 @@ export const translations: Record<Lang, Translations> = {
     privacyTitle: "Datenschutzerklärung",
     privacyBack: "Zurück zur Startseite",
     privacyUpdated: "Stand: Dezember 2026",
+    tutorial: {
+      open: "Anleitung",
+      title: "So startest du",
+      skip: "Überspringen",
+      next: "Weiter",
+      back: "Zurück",
+      done: "Fertig",
+      stepOf: (n, total) => `Schritt ${n} von ${total}`,
+      osLabel: "Dein System",
+      osDetected: "automatisch erkannt",
+      osNames: { windows: "Windows", mac: "macOS", linux: "Linux" },
+      intro: {
+        title: "So funktioniert’s",
+        points: [
+          "Dein KI-Tool legt auf deinem Rechner Protokolle ab. Darin stehen Zähler, wie viele Tokens jede Anfrage hatte, dazu Modell und Zeit.",
+          "Du wählst den Ordner einmal aus. Dein Browser rechnet alles auf deinem Rechner zusammen. Prompts, Antworten und Dateipfade verlassen ihn nie.",
+          "Hochgeladen werden nur Zähler pro Tag, Tool, Modell und Stunde. Danach siehst du dich im Dashboard und im Vergleich mit deinen Freunden.",
+        ],
+        scoreTitle: "Wie wird gewertet?",
+        scoreText: "Wertung = Eingabe + Ausgabe. Cache wird angezeigt, zählt aber nicht. Was das ist, steht weiter unten im Dashboard bei „Was ist Cache?“.",
+      },
+      upload: {
+        title: "Daten hochladen",
+        intro: "Der einfachste Weg braucht kein Terminal: Ordner auswählen. Das geht am Computer in Chrome, Edge, Firefox und Safari, auf dem Handy nicht.",
+        pathsLabel: "Diese Ordner suchst du aus, je nach Tool:",
+        pick: "Ordner auswählen",
+        picking: "Lese Logs …",
+        hidden: {
+          windows: "Tippe den Pfad oben in die Adressleiste des Dialogs, zum Beispiel %USERPROFILE%\\.claude\\projects, und bestätige mit Enter.",
+          mac: "Der Ordner ist versteckt. Im Dialog zeigt Cmd + Shift + . versteckte Ordner an. Oder Cmd + Shift + G drücken und den Pfad eintippen.",
+          linux: "Der Ordner ist versteckt. Im Dialog zeigt Strg + H versteckte Ordner an. Oder Strg + L drücken und den Pfad eintippen.",
+        },
+        repeat: "Wiederhole das ab und zu, damit neue Tage dazukommen. Bereits hochgeladene Werte sinken nie.",
+      },
+      auto: {
+        title: "Auto-Sync (optional)",
+        intro: "Wer nicht jedes Mal den Ordner wählen will, richtet einmal einen Befehl im Terminal ein. Danach läuft der Upload von selbst.",
+        create: "Token erzeugen",
+        creating: "Erzeuge …",
+        tokenNote: "Das Token wird nur einmal angezeigt. Ein neues macht das alte ungültig. Füge den Befehl im Terminal ein und gib das Token nie weiter.",
+        copy: "Befehl kopieren",
+        copied: "Kopiert",
+        whatTitle: "Was der Befehl macht",
+        what: {
+          linux: [
+            "Lädt ein kleines Skript von dieser Seite herunter und führt es mit Node.js aus.",
+            "Legt das Programm unter ~/.config/lott ab und speichert dort deinen Zugang (Adresse, öffentlicher Schlüssel, Token).",
+            "Trägt in ~/.claude/settings.json einen Hook ein: Endet eine Claude-Code-Sitzung, wird synchronisiert.",
+            "Legt einen Cron-Job an, der jede Minute synchronisiert, damit auch Codex und Antigravity nachziehen.",
+            "Lädt sofort alle bisherigen Zahlen hoch. Es werden nur Zähler gesendet, nie Prompts oder Pfade.",
+          ],
+          mac: [
+            "Lädt ein kleines Skript von dieser Seite herunter und führt es mit Node.js aus.",
+            "Legt das Programm unter ~/.config/lott ab und speichert dort deinen Zugang (Adresse, öffentlicher Schlüssel, Token).",
+            "Trägt in ~/.claude/settings.json einen Hook ein: Endet eine Claude-Code-Sitzung, wird synchronisiert.",
+            "Legt einen LaunchAgent an, der jede Minute synchronisiert, damit auch Codex und Antigravity nachziehen.",
+            "Lädt sofort alle bisherigen Zahlen hoch. Es werden nur Zähler gesendet, nie Prompts oder Pfade.",
+          ],
+          windows: [
+            "Lädt ein kleines Skript mit curl.exe herunter und führt es mit Node.js aus.",
+            "Legt das Programm unter %USERPROFILE%\\.config\\lott ab und speichert dort deinen Zugang.",
+            "Trägt den Claude-Code-Hook in %USERPROFILE%\\.claude\\settings.json ein und lädt alle bisherigen Zahlen hoch.",
+            "Unter Windows richtet der Befehl keinen Zeitplan ein, und der Auto-Sync ist dort nicht getestet. Verlässlicher ist der Ordner-Upload.",
+          ],
+        },
+        laterTitle: "Danach aufrufen (es gibt keinen Befehl „lott“, das Programm liegt in deinem Home-Ordner):",
+        laterReport: "Auswertung im Terminal",
+        laterDry: "Zeigt vorab, was gesendet würde",
+        laterStatus: "Prüft Zugang, Hook und letzten Fehler",
+      },
+      issues: {
+        title: "Häufige Probleme",
+        items: [
+          { q: "„curl: command not found“ oder „curl wird nicht erkannt“", a: "Linux: curl installieren, zum Beispiel mit sudo apt install curl (Debian, Ubuntu) oder sudo dnf install curl (Fedora). macOS: curl ist vorinstalliert, öffne das Programm „Terminal“. Windows: Nimm PowerShell. Dort ist „curl“ nur ein Alias für etwas anderes, darum steht im Befehl curl.exe. Das gibt es ab Windows 10." },
+          { q: "„node: command not found“ oder „node wird nicht erkannt“", a: "Installiere Node.js in Version 18 oder neuer von nodejs.org, öffne danach ein neues Terminal und prüfe mit node -v." },
+          { q: "„lott: command not found“", a: "Das ist normal. Es gibt keinen globalen Befehl „lott“. Nutze die Aufrufe oben, zum Beispiel node ~/.config/lott/lott.mjs report." },
+          { q: "Ich sehe den Ordner .claude nicht", a: "Ordner mit Punkt sind versteckt (Linux und macOS). Die Tastenkürzel dafür stehen im Schritt „Daten hochladen“. Du kannst auch einfach den Pfad in den Dialog tippen." },
+          { q: "Der Button „Ordner auswählen“ tut nichts", a: "Nutze einen Browser am Computer (Chrome, Edge, Firefox, Safari). Auf Handys gibt es keine Ordnerauswahl. Wähle den Ordner selbst aus, nicht eine einzelne Datei darin." },
+          { q: "Das Token ist weg oder der Befehl geht nicht mehr", a: "Das Token wird nur einmal angezeigt. Erzeuge ein neues, das alte wird dabei ungültig." },
+          { q: "Im Diagramm fehlen Tage oder Tools", a: "Das Diagramm zeigt die letzten 30 Tage. Lade die Ordner aller Tools hoch, die du nutzt, jeden einzeln. Ältere Tage zählen nach dem Upload in der Rangliste unter „Gesamt“." },
+        ],
+      },
+    },
+    cacheExplainTitle: "Was ist Cache?",
+    cacheExplainText: [
+      "Bei jeder Anfrage schickt dein Tool das ganze bisherige Gespräch mit: Anweisungen, Dateien, den alten Chat. Damit der Anbieter das nicht jedes Mal komplett neu verarbeiten muss, merkt er sich diese Teile kurz. Das ist der Cache.",
+      "Cache-Tokens zählen also, wie oft derselbe Kontext erneut gelesen wurde, nicht wie viel du gefragt oder bekommen hast. Je länger eine Sitzung, desto mehr. Deshalb sind es meist rund 90 % aller Tokens.",
+      "Wir speichern ihn pro Tag, Tool und Modell, sehen aber nicht, bei welcher Anfrage er entstand. Wir werten ihn nicht, weil er vor allem die Länge der Sitzung und die Cache-Strategie des Tools misst, und weil Tools ihn nicht einheitlich zählen. Die Wertung ist darum Eingabe + Ausgabe.",
+    ],
     privacySections: [
       { heading: "Verantwortlich und Kontakt", paragraphs: [
         "Verantwortlich für diese Website ist der Betreiber des Projekts „Lord of the Tokens“ (GitHub-Profil: github.com/AndrasMarro). Anfragen zu deinen Daten und Auskunft richtest du über das öffentliche Repository github.com/AndrasMarro/lord-of-the-tokens (Issue) oder über das GitHub-Profil des Betreibers.",
@@ -530,6 +661,95 @@ export const translations: Record<Lang, Translations> = {
     privacyTitle: "Privacy policy",
     privacyBack: "Back to start",
     privacyUpdated: "As of December 2026",
+    tutorial: {
+      open: "Guide",
+      title: "Getting started",
+      skip: "Skip",
+      next: "Next",
+      back: "Back",
+      done: "Done",
+      stepOf: (n, total) => `Step ${n} of ${total}`,
+      osLabel: "Your system",
+      osDetected: "detected automatically",
+      osNames: { windows: "Windows", mac: "macOS", linux: "Linux" },
+      intro: {
+        title: "How it works",
+        points: [
+          "Your AI tool writes logs on your computer. They contain counters: how many tokens each request had, plus model and time.",
+          "You pick the folder once. Your browser adds everything up on your own computer. Prompts, answers and file paths never leave it.",
+          "Only counters per day, tool, model and hour are uploaded. After that you see yourself on the dashboard and compare with your friends.",
+        ],
+        scoreTitle: "How is it scored?",
+        scoreText: "Score = input + output. Cache is shown but does not count. See “What is cache?” further down on the dashboard.",
+      },
+      upload: {
+        title: "Upload your data",
+        intro: "The easiest way needs no terminal: choose a folder. It works in Chrome, Edge, Firefox and Safari on a computer, not on a phone.",
+        pathsLabel: "You pick these folders, depending on the tool:",
+        pick: "Choose folder",
+        picking: "Reading logs …",
+        hidden: {
+          windows: "Type the path into the address bar at the top of the dialog, for example %USERPROFILE%\\.claude\\projects, and press Enter.",
+          mac: "The folder is hidden. In the dialog, Cmd + Shift + . shows hidden folders. Or press Cmd + Shift + G and type the path.",
+          linux: "The folder is hidden. In the dialog, Ctrl + H shows hidden folders. Or press Ctrl + L and type the path.",
+        },
+        repeat: "Repeat this now and then so new days are added. Values that are already uploaded never go down.",
+      },
+      auto: {
+        title: "Auto-sync (optional)",
+        intro: "If you do not want to pick the folder every time, set up one command in the terminal once. After that the upload runs by itself.",
+        create: "Create token",
+        creating: "Creating …",
+        tokenNote: "The token is shown only once. A new one invalidates the old one. Paste the command into your terminal and never share the token.",
+        copy: "Copy command",
+        copied: "Copied",
+        whatTitle: "What the command does",
+        what: {
+          linux: [
+            "Downloads a small script from this site and runs it with Node.js.",
+            "Puts the program in ~/.config/lott and stores your access there (address, public key, token).",
+            "Adds a hook to ~/.claude/settings.json: when a Claude Code session ends, it syncs.",
+            "Adds a cron job that syncs every minute, so Codex and Antigravity are picked up too.",
+            "Uploads all your numbers so far right away. Only counters are sent, never prompts or paths.",
+          ],
+          mac: [
+            "Downloads a small script from this site and runs it with Node.js.",
+            "Puts the program in ~/.config/lott and stores your access there (address, public key, token).",
+            "Adds a hook to ~/.claude/settings.json: when a Claude Code session ends, it syncs.",
+            "Adds a LaunchAgent that syncs every minute, so Codex and Antigravity are picked up too.",
+            "Uploads all your numbers so far right away. Only counters are sent, never prompts or paths.",
+          ],
+          windows: [
+            "Downloads a small script with curl.exe and runs it with Node.js.",
+            "Puts the program in %USERPROFILE%\\.config\\lott and stores your access there.",
+            "Adds the Claude Code hook to %USERPROFILE%\\.claude\\settings.json and uploads all your numbers so far.",
+            "On Windows the command sets up no schedule, and auto-sync is untested there. The folder upload is more reliable.",
+          ],
+        },
+        laterTitle: "Run later (there is no global “lott” command, the program lives in your home folder):",
+        laterReport: "Report in the terminal",
+        laterDry: "Shows what would be sent beforehand",
+        laterStatus: "Checks access, hook and last error",
+      },
+      issues: {
+        title: "Common problems",
+        items: [
+          { q: "“curl: command not found” or “curl is not recognized”", a: "Linux: install curl, for example with sudo apt install curl (Debian, Ubuntu) or sudo dnf install curl (Fedora). macOS: curl is preinstalled, open the “Terminal” app. Windows: use PowerShell. There “curl” is only an alias for something else, which is why the command uses curl.exe. It ships with Windows 10 and later." },
+          { q: "“node: command not found” or “node is not recognized”", a: "Install Node.js version 18 or newer from nodejs.org, open a new terminal afterwards and check with node -v." },
+          { q: "“lott: command not found”", a: "That is expected. There is no global “lott” command. Use the calls above, for example node ~/.config/lott/lott.mjs report." },
+          { q: "I cannot see the .claude folder", a: "Folders starting with a dot are hidden (Linux and macOS). The shortcuts are in the “Upload your data” step. You can also just type the path into the dialog." },
+          { q: "The “Choose folder” button does nothing", a: "Use a browser on a computer (Chrome, Edge, Firefox, Safari). Phones have no folder picker. Pick the folder itself, not a single file inside it." },
+          { q: "The token is gone or the command no longer works", a: "The token is shown only once. Create a new one, which invalidates the old one." },
+          { q: "Days or tools are missing in the chart", a: "The chart shows the last 30 days. Upload the folder of every tool you use, one at a time. Older days count on the leaderboard under “All time” after the upload." },
+        ],
+      },
+    },
+    cacheExplainTitle: "What is cache?",
+    cacheExplainText: [
+      "With every request your tool sends the whole conversation so far: instructions, files, the earlier chat. So the provider does not have to process all of it from scratch each time, it remembers those parts for a short while. That is the cache.",
+      "Cache tokens therefore count how often the same context was read again, not how much you asked or received. The longer a session, the more of it there is. That is why it is usually around 90% of all tokens.",
+      "We store it per day, tool and model, but we cannot see which request produced it. We do not score it because it mostly measures the length of a session and the tool’s caching strategy, and because tools do not count it the same way. The score is therefore input + output.",
+    ],
     privacySections: [
       { heading: "Controller and contact", paragraphs: [
         "The controller of this website is the operator of the project “Lord of the Tokens” (GitHub profile: github.com/AndrasMarro). Send requests about your data and access through the public repository github.com/AndrasMarro/lord-of-the-tokens (issue) or the operator’s GitHub profile.",

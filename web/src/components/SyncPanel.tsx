@@ -1,5 +1,6 @@
 import { useState, type ChangeEvent } from "react";
 import { translations, type Lang } from "../i18n";
+import type { OS } from "../os";
 
 type SyncPanelProps = {
   lang: Lang;
@@ -8,6 +9,8 @@ type SyncPanelProps = {
   syncToken: string | null;
   creatingToken: boolean;
   loginCommand: string;
+  os: OS;
+  onChangeOs: (os: OS) => void;
   copied: boolean;
   importing: boolean;
   importStatus: string | null;
@@ -23,6 +26,8 @@ export function SyncPanel({
   syncToken,
   creatingToken,
   loginCommand,
+  os,
+  onChangeOs,
   copied,
   importing,
   importStatus,
@@ -109,6 +114,20 @@ export function SyncPanel({
               {syncToken && (
                 <div className="token-reveal" role="status">
                   <p className="token-warning">{t.tokenOneTimeWarning}</p>
+                  <div className="segmented" role="radiogroup" aria-label={t.tutorial.osLabel}>
+                    {(["linux", "mac", "windows"] as const).map((o) => (
+                      <button
+                        key={o}
+                        type="button"
+                        role="radio"
+                        aria-checked={os === o}
+                        className={`seg-btn ${os === o ? "seg-btn-active" : ""}`}
+                        onClick={() => onChangeOs(o)}
+                      >
+                        {t.tutorial.osNames[o]}
+                      </button>
+                    ))}
+                  </div>
                   <pre className="code-block">{loginCommand}</pre>
                   <button className="btn btn-secondary" onClick={onCopyCommand}>
                     {copied ? t.copiedCommand : t.copyCommand}

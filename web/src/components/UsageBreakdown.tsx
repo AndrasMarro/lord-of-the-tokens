@@ -48,6 +48,10 @@ export function UsageBreakdown({ rows, lang }: Props) {
       <ShareList title={t.breakdownByTool} shares={b.byTool} lang={lang} />
       <ShareList title={t.breakdownByType} shares={typeShares} lang={lang} />
       <ShareList title={t.breakdownTopModels} shares={b.topModels} lang={lang} />
+      <details className="cache-explain">
+        <summary>{t.cacheExplainTitle}</summary>
+        {t.cacheExplainText.map((x) => <p key={x}>{x}</p>)}
+      </details>
     </section>
   );
 }

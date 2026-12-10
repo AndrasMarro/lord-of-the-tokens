@@ -26,6 +26,8 @@ import { formatExactTokens, UsageBarChart } from "./components/UsageChart";
 import { SyncPanel } from "./components/SyncPanel";
 import { AccountSettings, type ConnectionsStatus } from "./components/AccountSettings";
 import { ProfileModal } from "./components/ProfileModal";
+import { Tutorial } from "./components/Tutorial";
+import { buildLoginCommand, detectOS, type OS } from "./os";
 import { DayDetail } from "./components/DayDetail";
 import { PrivacyPage } from "./components/PrivacyPage";
 import { ToolFilter } from "./components/ToolFilter";
@@ -277,6 +279,9 @@ export default function App() {
   const [accountDeleted, setAccountDeleted] = useState(false);
   const [savingVisibility, setSavingVisibility] = useState(false);
   const [selectedProfile, setSelectedProfile] = useState<LeaderboardEntry | null>(null);
+  const detectedOS = useMemo(() => detectOS(), []);
+  const [os, setOs] = useState<OS>(detectedOS);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
   const [connections, setConnections] = useState<ConnectionsStatus>({ state: "idle", count: null });
 
   const gridGlowRef = useRef<HTMLDivElement | null>(null);
@@ -719,8 +724,27 @@ export default function App() {
   ).toString();
 
   const loginCommand = syncToken
-    ? `curl -fsSL ${setupScriptUrl} | node - --url ${supabaseUrl || "https://example.supabase.co"} --key ${supabaseAnonKey || "anon-key"} --token ${syncToken}`
+    ? buildLoginCommand(os, setupScriptUrl, supabaseUrl || "https://example.supabase.co", supabaseAnonKey || "anon-key", syncToken)
     : "";
+
+  // First visit with an empty dashboard: open the guide once. Closing or skipping it remembers that.
+  const TUTORIAL_KEY = "lott_tutorial_seen";
+  useEffect(() => {
+    if (!authReady || !isAuthenticated || loadingData || rows.length > 0) return;
+    try {
+      if (!localStorage.getItem(TUTORIAL_KEY)) setTutorialOpen(true);
+    } catch {
+      /* storage blocked: the header button still opens the guide */
+    }
+  }, [authReady, isAuthenticated, loadingData, rows.length]);
+  function closeTutorial() {
+    setTutorialOpen(false);
+    try {
+      localStorage.setItem(TUTORIAL_KEY, "1");
+    } catch {
+      /* ignore */
+    }
+  }
 
   async function handleCopyCommand() {
     if (!loginCommand) return;
@@ -816,6 +840,12 @@ export default function App() {
                 EN
               </button>
             </div>
+
+            {isAuthenticated && (
+              <button type="button" className="btn btn-secondary btn-xs" onClick={() => setTutorialOpen(true)}>
+                {t.tutorial.open}
+              </button>
+            )}
 
             {isAuthenticated && (
               <div className="user-pill">
@@ -994,6 +1024,8 @@ export default function App() {
                   syncToken={syncToken}
                   creatingToken={creatingToken}
                   loginCommand={loginCommand}
+                  os={os}
+                  onChangeOs={setOs}
                   copied={copied}
                   importing={importing}
                   importStatus={importStatus}
@@ -1029,6 +1061,23 @@ export default function App() {
           <>
             <DayDetail lang={lang} date={selectedDay} rows={rows} loadHours={loadHours} onClose={() => setSelectedDay(null)} />
             <ProfileModal lang={lang} entry={selectedProfile} loadUsage={loadProfileUsage} onClose={() => setSelectedProfile(null)} />
+            <Tutorial
+              lang={lang}
+              open={tutorialOpen}
+              onClose={closeTutorial}
+              os={os}
+              detectedOS={detectedOS}
+              onChangeOs={setOs}
+              importing={importing}
+              importStatus={importStatus}
+              onFolderPicked={handleFolderPicked}
+              syncToken={syncToken}
+              creatingToken={creatingToken}
+              onCreateToken={handleCreateToken}
+              loginCommand={loginCommand}
+              copied={copied}
+              onCopyCommand={handleCopyCommand}
+            />
             <AccountSettings
               lang={lang}
               open={settingsOpen}
