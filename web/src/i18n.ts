@@ -64,6 +64,8 @@ export type Translations = {
   chartAriaLabel: string;
   chartHoverHint: string;
   chartPointLabel: (date: string, formattedTokens: string) => string;
+  peakLabel: string;
+  chartDeltaVsAvg: (pct: number) => string;
   syncTitle: string;
   syncSubtitle: string;
   syncBarActionOpen: string;
@@ -140,6 +142,8 @@ export const translations: Record<Lang, Translations> = {
     chartAriaLabel: "Tägliche Token-Nutzung der letzten 30 Tage",
     chartHoverHint: "Balken für Details berühren",
     chartPointLabel: (date, formattedTokens) => `${date} · ${formattedTokens} Tokens`,
+    peakLabel: "Peak",
+    chartDeltaVsAvg: (pct) => `${pct >= 0 ? "+" : ""}${pct}% vs Ø`,
     syncTitle: "Sync",
     syncSubtitle: "claude-code · antigravity · codex",
     syncBarActionOpen: "Einrichten",
@@ -216,6 +220,8 @@ export const translations: Record<Lang, Translations> = {
     chartAriaLabel: "Daily token usage over the last 30 days",
     chartHoverHint: "Hover over bars for details",
     chartPointLabel: (date, formattedTokens) => `${date} · ${formattedTokens} tokens`,
+    peakLabel: "Peak",
+    chartDeltaVsAvg: (pct) => `${pct >= 0 ? "+" : ""}${pct}% vs Ø`,
     syncTitle: "Sync",
     syncSubtitle: "claude-code · antigravity · codex",
     syncBarActionOpen: "Configure",

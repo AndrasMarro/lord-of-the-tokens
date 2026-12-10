@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { toSeries, type DailyRow } from "./series";
+import { niceCeiling } from "./components/UsageChart";
 
 describe("toSeries", () => {
   it("sums models per day and fills missing days ascending", () => {
@@ -49,5 +50,13 @@ describe("toSeries", () => {
       { date: "2026-12-02", tokens: 0 },
       { date: "2026-12-03", tokens: 0 },
     ]);
+  });
+});
+
+describe("niceCeiling", () => {
+  it("rounds chart ceilings up to clean quartile-divisible values", () => {
+    expect(niceCeiling(0)).toBe(4);
+    expect(niceCeiling(1_890_000)).toBe(2_000_000);
+    expect(niceCeiling(900)).toBe(1_000);
   });
 });

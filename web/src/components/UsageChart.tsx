@@ -31,6 +31,20 @@ export function formatExactTokens(value: number, lang: Lang = "de"): string {
   return value.toLocaleString(numberLocale(lang));
 }
 
+const NICE_STEPS = [1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
+
+/**
+ * Computes a clean round Y-axis ceiling divisible by 4 so every quartile tick is tidy.
+ */
+export function niceCeiling(rawMax: number): number {
+  if (!Number.isFinite(rawMax) || rawMax <= 0) return 4;
+  const rawStep = rawMax / 4;
+  const mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+  const norm = rawStep / mag;
+  const step = NICE_STEPS.find((candidate) => candidate >= norm - 1e-9) ?? 10;
+  return Math.round(step * mag * 4);
+}
+
 type SpringBar = {
   value: number;
   velocity: number;
@@ -42,24 +56,23 @@ type SpringCrosshair = {
   opacity: number;
 };
 
-const LOGICAL_HEIGHT = 252;
-const PAD = { top: 20, right: 14, bottom: 30, left: 48 };
+const LOGICAL_HEIGHT = 264;
+const PAD = { top: 30, right: 14, bottom: 32, left: 50 };
 
-function drawRoundedTopBar(
+function drawSharpTopBar(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
   w: number,
-  h: number,
-  r: number
+  h: number
 ) {
-  const radius = Math.min(r, w / 2, h);
+  const r = Math.min(1, w / 2, h);
   ctx.beginPath();
   ctx.moveTo(x, y + h);
-  ctx.lineTo(x, y + radius);
-  ctx.quadraticCurveTo(x, y, x + radius, y);
-  ctx.lineTo(x + w - radius, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
   ctx.lineTo(x + w, y + h);
   ctx.closePath();
 }
@@ -84,7 +97,7 @@ export function UsageBarChart({
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   const barsRef = useRef<SpringBar[]>([]);
-  const maxScaleRef = useRef<SpringBar>({ value: 1, velocity: 0 });
+  const maxScaleRef = useRef<SpringBar>({ value: 4, velocity: 0 });
   const crosshairRef = useRef<SpringCrosshair>({ x: 0, vx: 0, opacity: 0 });
   const mountedAtRef = useRef<number>(0);
   const hasMountedRef = useRef<boolean>(false);
@@ -96,10 +109,25 @@ export function UsageBarChart({
   const sizeRef = useRef(size);
   sizeRef.current = size;
 
-  const maxTokens = useMemo(
-    () => Math.max(1, ...series.map((p) => p.tokens)),
+  const rawMax = useMemo(
+    () => Math.max(0, ...series.map((p) => p.tokens)),
     [series]
   );
+  const targetCeiling = useMemo(() => niceCeiling(rawMax), [rawMax]);
+
+  const peakIndex = useMemo(() => {
+    let bestIdx = -1;
+    let bestVal = 0;
+    for (let i = 0; i < series.length; i++) {
+      if (series[i].tokens > bestVal) {
+        bestVal = series[i].tokens;
+        bestIdx = i;
+      }
+    }
+    return bestIdx;
+  }, [series]);
+  const peakIndexRef = useRef<number>(peakIndex);
+  peakIndexRef.current = peakIndex;
 
   const activeAvg = useMemo(() => {
     const active = series.filter((p) => p.tokens > 0);
@@ -130,7 +158,6 @@ export function UsageBarChart({
   }, []);
 
   const rafIdRef = useRef<number>(0);
-
   const triggerDrawRef = useRef<() => void>(() => {});
 
   useEffect(() => {
@@ -146,8 +173,8 @@ export function UsageBarChart({
       barsRef.current.length = series.length;
     }
 
-    if (maxScaleRef.current.value <= 1 && maxTokens > 1) {
-      maxScaleRef.current.value = maxTokens;
+    if (maxScaleRef.current.value <= 4 && targetCeiling > 4) {
+      maxScaleRef.current.value = targetCeiling;
     }
 
     const reduced = prefersReducedMotion();
@@ -155,7 +182,7 @@ export function UsageBarChart({
       for (let i = 0; i < series.length; i++) {
         barsRef.current[i] = { value: series[i].tokens, velocity: 0 };
       }
-      maxScaleRef.current = { value: maxTokens, velocity: 0 };
+      maxScaleRef.current = { value: targetCeiling, velocity: 0 };
     }
 
     let lastFrame = performance.now();
@@ -180,35 +207,33 @@ export function UsageBarChart({
       lastFrame = now;
 
       const curSeries = seriesRef.current;
-      const targetMax = Math.max(1, ...curSeries.map((p) => p.tokens));
+      const goalMax = niceCeiling(Math.max(0, ...curSeries.map((p) => p.tokens)));
       const isReduced = prefersReducedMotion();
 
       const plotW = Math.max(10, width - PAD.left - PAD.right);
       const plotH = Math.max(10, height - PAD.top - PAD.bottom);
       const stepX = plotW / Math.max(1, curSeries.length);
-      const barW = Math.max(4, Math.min(18, stepX - 5));
+      const barW = Math.max(4, Math.min(18, Math.floor(stepX - 5)));
 
       let needsNextFrame = false;
 
-      // Update max scale spring
       if (isReduced) {
-        maxScaleRef.current = { value: targetMax, velocity: 0 };
+        maxScaleRef.current = { value: goalMax, velocity: 0 };
       } else {
         const ms = maxScaleRef.current;
-        const f = 220 * (targetMax - ms.value) - 24 * ms.velocity;
+        const f = 240 * (goalMax - ms.value) - 26 * ms.velocity;
         ms.velocity += f * dt;
         ms.value += ms.velocity * dt;
-        if (Math.abs(targetMax - ms.value) > 0.5 || Math.abs(ms.velocity) > 0.5) {
+        if (Math.abs(goalMax - ms.value) > 0.5 || Math.abs(ms.velocity) > 0.5) {
           needsNextFrame = true;
         } else {
-          ms.value = targetMax;
+          ms.value = goalMax;
           ms.velocity = 0;
         }
       }
 
-      const currentMax = Math.max(1, maxScaleRef.current.value);
+      const currentMax = Math.max(4, maxScaleRef.current.value);
 
-      // Update per-bar springs
       const elapsedSinceMount = now - mountedAtRef.current;
       for (let i = 0; i < curSeries.length; i++) {
         const bar = barsRef.current[i];
@@ -223,9 +248,7 @@ export function UsageBarChart({
           needsNextFrame = true;
           continue;
         }
-        const stiffness = 240;
-        const damping = 22;
-        const force = stiffness * (target - bar.value) - damping * bar.velocity;
+        const force = 250 * (target - bar.value) - 23 * bar.velocity;
         bar.velocity += force * dt;
         bar.value = Math.max(0, bar.value + bar.velocity * dt);
         if (
@@ -239,7 +262,6 @@ export function UsageBarChart({
         }
       }
 
-      // Update crosshair spring
       const hoverIdx = activeIndexRef.current;
       const ch = crosshairRef.current;
       if (hoverIdx !== null && hoverIdx >= 0 && hoverIdx < curSeries.length) {
@@ -268,32 +290,30 @@ export function UsageBarChart({
         ch.opacity = 0;
       }
 
-      // Render
       ctx.save();
       ctx.scale(dpr, dpr);
       ctx.clearRect(0, 0, width, height);
 
-      const fontSans =
-        '"IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, sans-serif';
       const fontMono =
         '"IBM Plex Mono", ui-monospace, SFMono-Regular, monospace';
 
-      // Horizontal grid & Y-axis ticks
+      // Horizontal grid & crisp tabular Y-axis ticks
       const yTicks = [0, 0.25, 0.5, 0.75, 1];
-      ctx.font = `500 11px ${fontMono}`;
+      ctx.font = `500 10.5px ${fontMono}`;
       ctx.textAlign = "right";
       ctx.textBaseline = "middle";
 
       for (const ratio of yTicks) {
         const y = Math.round(PAD.top + plotH * (1 - ratio)) + 0.5;
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.06)";
+        ctx.strokeStyle =
+          ratio === 0 ? "rgba(255, 255, 255, 0.14)" : "rgba(255, 255, 255, 0.06)";
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(PAD.left, y);
         ctx.lineTo(width - PAD.right, y);
         ctx.stroke();
 
-        ctx.fillStyle = "#71717a";
+        ctx.fillStyle = ratio === 0 ? "#a1a1aa" : "#71717a";
         ctx.fillText(
           formatCompactTokens(Math.round(currentMax * ratio)),
           PAD.left - 10,
@@ -301,14 +321,14 @@ export function UsageBarChart({
         );
       }
 
-      // Average active-day reference line (label lives in chart header so it never collides with bars)
+      // Active-day average dashed reference line
       const avgVal = activeAvgRef.current;
       if (avgVal > 0 && avgVal < currentMax) {
         const avgY =
           Math.round(PAD.top + plotH * (1 - avgVal / currentMax)) + 0.5;
         ctx.save();
-        ctx.setLineDash([4, 4]);
-        ctx.strokeStyle = "rgba(52, 211, 153, 0.42)";
+        ctx.setLineDash([3, 4]);
+        ctx.strokeStyle = "rgba(52, 211, 153, 0.44)";
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(PAD.left, avgY);
@@ -317,10 +337,17 @@ export function UsageBarChart({
         ctx.restore();
       }
 
-      // Crosshair hairline behind active bar
+      // Active column spotlight band & hairline crosshair
+      if (hoverIdx !== null && hoverIdx >= 0 && hoverIdx < curSeries.length) {
+        const colX = Math.round(PAD.left + hoverIdx * stepX);
+        const colW = Math.max(4, Math.round(stepX));
+        ctx.fillStyle = `rgba(245, 158, 11, ${0.065 * Math.max(0.25, ch.opacity)})`;
+        ctx.fillRect(colX, PAD.top, colW, plotH);
+      }
+
       if (ch.opacity > 0.01) {
         ctx.save();
-        ctx.strokeStyle = `rgba(251, 191, 36, ${0.42 * ch.opacity})`;
+        ctx.strokeStyle = `rgba(251, 191, 36, ${0.5 * ch.opacity})`;
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(Math.round(ch.x) + 0.5, PAD.top);
@@ -329,67 +356,132 @@ export function UsageBarChart({
         ctx.restore();
       }
 
-      // Bars
+      const curPeakIdx = peakIndexRef.current;
+      let peakGeometry: { cx: number; topY: number; val: number } | null = null;
+
+      // Crisp pixel-snapped molten-gold bars
       for (let i = 0; i < curSeries.length; i++) {
         const val = barsRef.current[i]?.value ?? 0;
         const target = curSeries[i].tokens;
-        const x = PAD.left + i * stepX + (stepX - barW) / 2;
+        const rawX = PAD.left + i * stepX + (stepX - barW) / 2;
+        const x = Math.round(rawX);
+        const w = Math.max(4, Math.round(barW));
         const isZero = target === 0 && val < 0.5;
         const barH = isZero
           ? 2
-          : Math.max(4, Math.min(plotH, (val / currentMax) * plotH));
-        const y = PAD.top + plotH - barH;
+          : Math.max(4, Math.min(plotH, Math.round((val / currentMax) * plotH)));
+        const y = Math.round(PAD.top + plotH - barH);
         const isFocused = hoverIdx === i;
         const isDimmed = hoverIdx !== null && !isFocused;
+        const isPeak = i === curPeakIdx && target > 0;
+
+        if (isPeak) {
+          peakGeometry = { cx: x + w / 2, topY: y, val: target };
+        }
 
         if (isZero) {
           ctx.fillStyle = isFocused
-            ? "rgba(251, 191, 36, 0.5)"
+            ? "rgba(251, 191, 36, 0.55)"
             : "rgba(255, 255, 255, 0.08)";
-          ctx.fillRect(x, y, barW, 2);
+          ctx.fillRect(x, PAD.top + plotH - 2, w, 2);
         } else {
           const grad = ctx.createLinearGradient(0, y, 0, PAD.top + plotH);
           if (isFocused) {
             grad.addColorStop(0, "#fef3c7");
-            grad.addColorStop(0.35, "#fbbf24");
+            grad.addColorStop(0.3, "#fbbf24");
             grad.addColorStop(1, "#92400e");
           } else if (isDimmed) {
-            grad.addColorStop(0, "rgba(245, 158, 11, 0.3)");
-            grad.addColorStop(1, "rgba(120, 53, 15, 0.22)");
+            grad.addColorStop(0, "rgba(245, 158, 11, 0.28)");
+            grad.addColorStop(1, "rgba(120, 53, 15, 0.2)");
           } else {
             grad.addColorStop(0, "#fde68a");
-            grad.addColorStop(0.28, "#f59e0b");
+            grad.addColorStop(0.24, "#f59e0b");
             grad.addColorStop(1, "#78350f");
           }
           ctx.fillStyle = grad;
-          drawRoundedTopBar(ctx, x, y, barW, barH, 2);
+          drawSharpTopBar(ctx, x, y, w, barH);
           ctx.fill();
 
           if (isFocused) {
             ctx.fillStyle = "#fffbeb";
-            ctx.fillRect(x, y, barW, Math.min(2.5, barH));
+            ctx.fillRect(x, y, w, Math.min(2, barH));
+
+            ctx.strokeStyle = "rgba(254, 243, 199, 0.55)";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(x + 0.5, y + 0.5, Math.max(1, w - 1), Math.max(1, barH - 1));
+          } else if (isPeak && !isDimmed) {
+            ctx.fillStyle = "#fef3c7";
+            ctx.fillRect(x, y, w, Math.min(1.5, barH));
           }
         }
       }
 
-      // X-axis date ticks
-      if (curSeries.length > 0) {
-        ctx.fillStyle = "#71717a";
-        ctx.font = `500 11px ${fontSans}`;
-        ctx.textBaseline = "bottom";
+      // Peak-day on-canvas callout (pointer + crisp mono figure)
+      if (peakGeometry) {
+        const peakAlpha =
+          hoverIdx !== null && hoverIdx !== curPeakIdx ? 0.28 : 0.96;
+        const label = formatCompactTokens(peakGeometry.val);
+        ctx.save();
+        ctx.font = `600 10px ${fontMono}`;
+        const labelW = ctx.measureText(label).width;
+        const labelX = Math.max(
+          PAD.left + labelW / 2 + 2,
+          Math.min(width - PAD.right - labelW / 2 - 2, peakGeometry.cx)
+        );
+        const triTipY = Math.max(13, peakGeometry.topY - 3);
 
-        const first = curSeries[0].date.slice(5);
-        const mid = curSeries[Math.floor(curSeries.length / 2)].date.slice(5);
-        const last = curSeries[curSeries.length - 1].date.slice(5);
+        ctx.fillStyle = `rgba(251, 191, 36, ${peakAlpha})`;
+        ctx.beginPath();
+        ctx.moveTo(peakGeometry.cx, triTipY);
+        ctx.lineTo(peakGeometry.cx - 3.5, triTipY - 4.5);
+        ctx.lineTo(peakGeometry.cx + 3.5, triTipY - 4.5);
+        ctx.closePath();
+        ctx.fill();
 
-        ctx.textAlign = "left";
-        ctx.fillText(first, PAD.left, height - 4);
-
+        ctx.fillStyle = `rgba(254, 243, 199, ${peakAlpha})`;
         ctx.textAlign = "center";
-        ctx.fillText(mid, PAD.left + plotW / 2, height - 4);
+        ctx.textBaseline = "bottom";
+        ctx.fillText(label, labelX, triTipY - 6);
+        ctx.restore();
+      }
 
-        ctx.textAlign = "right";
-        ctx.fillText(last, width - PAD.right, height - 4);
+      // X-axis date ticks + small baseline notches
+      if (curSeries.length > 0) {
+        ctx.font = `500 10.5px ${fontMono}`;
+        ctx.textBaseline = "top";
+        const baselineY = Math.round(PAD.top + plotH) + 0.5;
+        const indices =
+          width >= 520 && curSeries.length >= 20
+            ? [
+                0,
+                Math.floor((curSeries.length - 1) * 0.25),
+                Math.floor((curSeries.length - 1) * 0.5),
+                Math.floor((curSeries.length - 1) * 0.75),
+                curSeries.length - 1,
+              ]
+            : [0, Math.floor((curSeries.length - 1) / 2), curSeries.length - 1];
+
+        for (let k = 0; k < indices.length; k++) {
+          const idx = indices[k];
+          const cx = Math.round(PAD.left + idx * stepX + stepX / 2) + 0.5;
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(cx, baselineY);
+          ctx.lineTo(cx, baselineY + 4);
+          ctx.stroke();
+
+          ctx.fillStyle = k === indices.length - 1 ? "#a1a1aa" : "#71717a";
+          ctx.textAlign =
+            k === 0 ? "left" : k === indices.length - 1 ? "right" : "center";
+          const textX =
+            k === 0
+              ? PAD.left
+              : k === indices.length - 1
+                ? width - PAD.right
+                : cx;
+          ctx.fillText(curSeries[idx].date.slice(5), textX, baselineY + 7);
+        }
       }
 
       ctx.restore();
@@ -414,11 +506,11 @@ export function UsageBarChart({
         rafIdRef.current = 0;
       }
     };
-  }, [series, maxTokens, size]);
+  }, [series, targetCeiling, size]);
 
   useEffect(() => {
     triggerDrawRef.current();
-  }, [activeIndex, activeAvg]);
+  }, [activeIndex, activeAvg, peakIndex]);
 
   function indexFromClientX(clientX: number): number | null {
     const canvas = canvasRef.current;
@@ -468,12 +560,19 @@ export function UsageBarChart({
     activeIndex !== null && activeIndex >= 0 && activeIndex < series.length
       ? series[activeIndex]
       : null;
+  const peakPoint =
+    peakIndex >= 0 && peakIndex < series.length ? series[peakIndex] : null;
+
+  const deltaPct =
+    activePoint && activeAvg > 0 && activePoint.tokens > 0
+      ? Math.round(((activePoint.tokens - activeAvg) / activeAvg) * 100)
+      : null;
 
   const plotW = Math.max(10, size.width - PAD.left - PAD.right);
   const stepX = plotW / Math.max(1, series.length);
   const tooltipCenter =
     activeIndex !== null ? PAD.left + activeIndex * stepX + stepX / 2 : 0;
-  const clampedTooltipX = Math.max(76, Math.min(size.width - 76, tooltipCenter));
+  const clampedTooltipX = Math.max(96, Math.min(size.width - 96, tooltipCenter));
 
   return (
     <div className="chart-wrap">
@@ -483,6 +582,12 @@ export function UsageBarChart({
           {activeAvg > 0 && (
             <span className="chart-avg-pill">
               Ø {formatCompactTokens(activeAvg)}
+            </span>
+          )}
+          {peakPoint && (
+            <span className="chart-peak-pill">
+              {t.peakLabel} · {peakPoint.date.slice(5)} ·{" "}
+              {formatCompactTokens(peakPoint.tokens)}
             </span>
           )}
         </div>
@@ -524,6 +629,13 @@ export function UsageBarChart({
             <span className="chart-tooltip-val">
               {formatExactTokens(activePoint.tokens, lang)}
             </span>
+            {deltaPct !== null && (
+              <span
+                className={`chart-tooltip-delta ${deltaPct >= 0 ? "chart-tooltip-delta-pos" : "chart-tooltip-delta-neg"}`}
+              >
+                {t.chartDeltaVsAvg(deltaPct)}
+              </span>
+            )}
           </div>
         )}
       </div>
