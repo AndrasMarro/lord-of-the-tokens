@@ -258,7 +258,7 @@ export default function App() {
     setError(null);
     const { error: loginErr } = await supabase.auth.signInWithOAuth({
       provider: "github",
-      options: { redirectTo: window.location.origin },
+      options: { redirectTo: window.location.origin + import.meta.env.BASE_URL },
     });
     if (loginErr) setError(loginErr.message);
   }
