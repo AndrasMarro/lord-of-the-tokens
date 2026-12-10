@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { summarizeSeries, toBreakdown, toSeries, type DailyRow, rangeDays, rowsInRange } from "./series";
+import { bucketSeries, summarizeSeries, toBreakdown, toSeries, type DailyRow, rangeDays, rowsInRange } from "./series";
 import { formatCompactTokens, niceCeiling } from "./components/UsageChart";
 
 describe("toSeries", () => {
@@ -160,5 +160,35 @@ describe("ranges of the overview", () => {
     expect(rowsInRange(rows, "7d", "2026-12-10").map((r) => r.date)).toEqual(["2026-12-10"]);
     expect(rowsInRange(rows, "30d", "2026-12-10").map((r) => r.date)).toEqual(["2026-11-20", "2026-12-03", "2026-12-10"]);
     expect(rowsInRange(rows, "all", "2026-12-10")).toHaveLength(4);
+  });
+});
+
+describe("bucketSeries", () => {
+  // 2026-11-29 is a Sunday, 2026-12-07 a Monday.
+  const days = ["2026-11-29", "2026-11-30", "2026-12-01", "2026-12-06", "2026-12-07", "2026-12-08"].map((date, i) => ({ date, tokens: (i + 1) * 10 }));
+
+  it("keeps days as they are", () => {
+    expect(bucketSeries(days, "day")).toEqual(days);
+  });
+
+  it("sums weeks that start on Monday and names them by their Monday", () => {
+    expect(bucketSeries(days, "week")).toEqual([
+      { date: "2026-11-23", tokens: 10 }, // Sunday 29 Nov belongs to the week of 23 Nov
+      { date: "2026-11-30", tokens: 20 + 30 + 40 }, // Mon 30 Nov .. Sun 6 Dec
+      { date: "2026-12-07", tokens: 50 + 60 },
+    ]);
+  });
+
+  it("sums calendar months and names them by their first day", () => {
+    expect(bucketSeries(days, "month")).toEqual([
+      { date: "2026-11-01", tokens: 30 },
+      { date: "2026-12-01", tokens: 30 + 40 + 50 + 60 + 0 },
+    ]);
+  });
+
+  it("does not change the total", () => {
+    const total = (s: { tokens: number }[]) => s.reduce((n, p) => n + p.tokens, 0);
+    expect(total(bucketSeries(days, "week"))).toBe(total(days));
+    expect(total(bucketSeries(days, "month"))).toBe(total(days));
   });
 });

@@ -55,7 +55,7 @@ Lord of the Tokens reads them for you, in your browser, and turns them into a da
 
 ### A dashboard that explains itself
 
-Pick **Today, 7 days, 30 days or All time** and see the total, the history (for *Today*: the hours of today), and the split by tool, token type and model. Click a day and a modal shows the models you used and a 24-hour chart of when you were busiest (Zurich time). Filter it by tool or model, and open the hour list for the models per hour. Under the total sits **what your usage is worth at API prices**. Click it for the cost per model, the prices used and how they were derived.
+Pick **Today, 7 days, 30 days or All time** and see the total, the history (for *Today*: the hours of today), and the split by tool, token type and model. For 30 days and All time you can group the bars **daily, weekly or monthly**. Click a day and a modal shows the models you used and a 24-hour chart of when you were busiest (Zurich time). Filter it by tool or model, and open the hour list for the models per hour. Under the total sits **what your usage is worth at API prices**. Click it for the cost per model, the prices used and how they were derived.
 
 <p align="center">
   <img src="web/public/img/dashboard-light.jpg" width="49%" alt="Dashboard with a 30-day history of token usage, split by tool">

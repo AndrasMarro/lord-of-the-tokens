@@ -78,7 +78,7 @@ export function MostUsed({ lang, days, rangeName, loadCommunity }: Props) {
   }));
 
   return (
-    <section className="most-used" data-tour="most-used" aria-label={t.title}>
+    <section className="card most-used" data-tour="most-used" aria-label={t.title}>
       <h2 className="most-used-title">{t.title}</h2>
       <div className="most-used-grid">
         <div>

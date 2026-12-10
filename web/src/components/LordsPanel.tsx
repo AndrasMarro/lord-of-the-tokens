@@ -16,7 +16,7 @@ type Props = {
 export function LordsPanel({ lang, lords, currentUserId, saving, onEquip }: Props) {
   const t = translations[lang];
   return (
-    <section className="lords" data-tour="lords" aria-label={t.awardsTitle}>
+    <section className="card lords" data-tour="lords" aria-label={t.awardsTitle}>
       <h2 className="lords-title">{t.topLordsTitle}</h2>
       <p className="muted lords-help">{t.awardsHelp}</p>
       <ul className="lords-grid">

@@ -16,7 +16,7 @@ import {
   type Lang,
 } from "../i18n";
 import { prefersReducedMotion } from "../motion";
-import type { SeriesPoint } from "../series";
+import type { Granularity, SeriesPoint } from "../series";
 import type { Theme } from "../theme";
 
 export const TOOL_LABELS: Record<string, string> = {
@@ -105,12 +105,20 @@ function drawSharpTopBar(
   ctx.closePath();
 }
 
+/** "10 Dec" for a day, "Week of 8 Dec" for a week, "Dec 2026" for a month (long = the form used in tooltips). */
+export function formatBucket(date: string, unit: Granularity, lang: Lang, long: boolean): string {
+  if (unit === "month") return formatLongDate(date, lang).replace(/^\d+\.?\s*/, ""); // drop the day of month
+  if (unit === "week") return long ? translations[lang].weekOf(formatShortDate(date, lang)) : formatShortDate(date, lang);
+  return long ? formatLongDate(date, lang) : formatShortDate(date, lang);
+}
+
 export function UsageBarChart({
   series,
   lang,
   theme = "light",
   headerRight,
   onSelectDay,
+  unit = "day",
 }: {
   series: SeriesPoint[];
   lang: Lang;
@@ -118,6 +126,8 @@ export function UsageBarChart({
   headerRight?: ReactNode;
   /** Called with the ISO date when a bar is clicked, or Enter is pressed on a focused bar. */
   onSelectDay?: (date: string) => void;
+  /** What one bar stands for: a day (default), a week or a month. Its date is the first day of the bucket. */
+  unit?: Granularity;
 }) {
   const t = translations[lang];
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -140,6 +150,8 @@ export function UsageBarChart({
   themeRef.current = theme;
   const langRef = useRef<Lang>(lang);
   langRef.current = lang;
+  const unitRef = useRef<Granularity>(unit);
+  unitRef.current = unit;
 
   const seriesRef = useRef<SeriesPoint[]>(series);
   seriesRef.current = series;
@@ -255,7 +267,7 @@ export function UsageBarChart({
       const plotH = Math.max(10, height - pad.top - pad.bottom);
       const stepX = plotW / Math.max(1, curSeries.length);
       // Long histories ("All time") get thin bars instead of overlapping ones.
-      const barW = Math.max(Math.min(4, Math.max(1, Math.floor(stepX))), Math.min(18, Math.floor(stepX - (width < 460 ? 3 : 5))));
+      const barW = Math.max(Math.min(4, Math.max(1, Math.floor(stepX))), Math.min(unitRef.current === "day" ? 18 : 44, Math.floor(stepX - (width < 460 ? 3 : 5))));
 
       let needsNextFrame = false;
 
@@ -546,7 +558,8 @@ export function UsageBarChart({
         ctx.font = `500 10.5px ${fontMono}`;
         ctx.textBaseline = "top";
         const baselineY = Math.round(pad.top + plotH) + 0.5;
-        const indices =
+        // A Set: with one or two bars the middle tick would repeat the first one's label.
+        const indices = Array.from(new Set(
           width >= 520 && curSeries.length >= 20
             ? [
                 0,
@@ -555,7 +568,8 @@ export function UsageBarChart({
                 Math.floor((curSeries.length - 1) * 0.75),
                 curSeries.length - 1,
               ]
-            : [0, Math.floor((curSeries.length - 1) / 2), curSeries.length - 1];
+            : [0, Math.floor((curSeries.length - 1) / 2), curSeries.length - 1],
+        ));
 
         for (let k = 0; k < indices.length; k++) {
           const idx = indices[k];
@@ -577,7 +591,7 @@ export function UsageBarChart({
                 ? width - pad.right
                 : cx;
           ctx.fillText(
-            formatShortDate(curSeries[idx].date, langRef.current),
+            formatBucket(curSeries[idx].date, unitRef.current, langRef.current, false),
             textX,
             baselineY + 7
           );
@@ -700,7 +714,7 @@ export function UsageBarChart({
           )}
           {peakPoint && (
             <span className="chart-peak-pill">
-              {t.peakLabel} · {formatShortDate(peakPoint.date, lang)} ·{" "}
+              {t.peakLabel} · {formatBucket(peakPoint.date, unit, lang, false)} ·{" "}
               {formatCompactTokens(peakPoint.tokens)}
             </span>
           )}
@@ -709,10 +723,10 @@ export function UsageBarChart({
           <span className={`chart-hover ${activePoint ? "" : "chart-hover-idle"}`}>
             {activePoint
               ? t.chartPointLabel(
-                  formatLongDate(activePoint.date, lang),
+                  formatBucket(activePoint.date, unit, lang, true),
                   formatExactTokens(activePoint.tokens, lang)
                 )
-              : t.chartHoverHint}
+              : unit === "day" ? t.chartHoverHint : t.chartHoverHintPeriod}
           </span>
           {headerRight}
         </div>
@@ -741,7 +755,7 @@ export function UsageBarChart({
             role="status"
           >
             <span className="chart-tooltip-date">
-              {formatLongDate(activePoint.date, lang)}
+              {formatBucket(activePoint.date, unit, lang, true)}
             </span>
             <span className="chart-tooltip-val">
               {formatExactTokens(activePoint.tokens, lang)}

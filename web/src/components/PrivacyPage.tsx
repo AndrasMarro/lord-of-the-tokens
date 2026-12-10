@@ -1,4 +1,6 @@
 import { translations, type Lang } from "../i18n";
+import { imprintReady } from "../imprint";
+import { ContactBlock } from "./ImprintPage";
 import "./PrivacyPage.css";
 
 const LAWS = [
@@ -23,6 +25,15 @@ export function PrivacyPage({ lang }: { lang: Lang }) {
           ))}
         </div>
       ))}
+      {imprintReady() && (
+        <div className="privacy-section">
+          <h2>{t.imprint.contactHeading}</h2>
+          <ContactBlock lang={lang} />
+          <p>
+            <a href="#/imprint">{t.imprint.link}</a>
+          </p>
+        </div>
+      )}
       <p className="privacy-laws">
         {LAWS.map((l, i) => (
           <span key={l.href}>

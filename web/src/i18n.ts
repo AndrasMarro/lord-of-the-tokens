@@ -186,6 +186,12 @@ export type Translations = {
   chartTitle: string;
   chartAriaLabel: string;
   chartHoverHint: string;
+  chartHoverHintPeriod: string;
+  granDay: string;
+  granWeek: string;
+  granMonth: string;
+  granAria: string;
+  weekOf: (date: string) => string;
   chartPointLabel: (date: string, formattedTokens: string) => string;
   dayHoursTitle: string;
   dayHoursPeak: (hour: number) => string;
@@ -236,6 +242,10 @@ export type Translations = {
   uploadingProgress: (done: number, total: number) => string;
   uploadDone: (count: number) => string;
   leaderboardTitle: string;
+  lbFirstPlace: string;
+  lbYourRank: string;
+  lbParticipants: string;
+  visibilityShort: string;
   leaderboardSubtitle: string;
   leaderboardSubtitleCache: string;
   includeCache: string;
@@ -384,6 +394,16 @@ export type Translations = {
   gdprLabel: string;
   fadpLabel: string;
   privacyLink: string;
+  imprint: {
+    link: string;
+    title: string;
+    back: string;
+    contactHeading: string;
+    emailLabel: string;
+    sections: Array<{ heading: string; paragraphs: string[] }>;
+    licenseLink: string;
+    privacyLink: string;
+  };
   modalClose: string;
   dayScoreLabel: string;
   dayByTool: string;
@@ -462,6 +482,12 @@ export const translations: Record<Lang, Translations> = {
     chartTitle: "Verlauf",
     chartAriaLabel: "Tägliche Token-Nutzung im gewählten Zeitraum",
     chartHoverHint: "Balken anklicken für Details",
+    chartHoverHintPeriod: "Balken überfahren für die Summe",
+    granDay: "Täglich",
+    granWeek: "Wöchentlich",
+    granMonth: "Monatlich",
+    granAria: "Balken gruppieren nach",
+    weekOf: (date) => `Woche ab ${date}`,
     chartPointLabel: (date, formattedTokens) => `${date} · ${formattedTokens} Tokens`,
     dayHoursTitle: "Aktivität nach Stunde",
     dayHoursPeak: (hour) => `Meiste Nutzung: ${String(hour).padStart(2, "0")}–${String((hour + 1) % 24).padStart(2, "0")} Uhr`,
@@ -515,6 +541,10 @@ export const translations: Record<Lang, Translations> = {
     uploadingProgress: (done, total) => `Lade hoch… ${done} / ${total}`,
     uploadDone: (count) => `${count} Tageswerte synchronisiert.`,
     leaderboardTitle: "Rangliste",
+    lbFirstPlace: "Platz 1",
+    lbYourRank: "Dein Rang",
+    lbParticipants: "Teilnehmer",
+    visibilityShort: "Sichtbarkeit",
     leaderboardSubtitle: "Alle angemeldeten Teilnehmenden · Wertung: Eingabe + Ausgabe, ohne Cache",
     leaderboardSubtitleCache: "Alle angemeldeten Teilnehmenden · Ansicht: Eingabe + Ausgabe + Cache",
     includeCache: "Inkl. Cache",
@@ -693,6 +723,26 @@ export const translations: Record<Lang, Translations> = {
     gdprLabel: "DSGVO (EU)",
     fadpLabel: "DSG (CH)",
     privacyLink: "Datenschutz",
+    imprint: {
+      link: "Impressum",
+      title: "Impressum",
+      back: "Zurück",
+      contactHeading: "Anbieter und Kontakt",
+      emailLabel: "E-Mail",
+      sections: [
+        { heading: "Haftung für Inhalte", paragraphs: [
+          "Die Inhalte dieser Website werden mit Sorgfalt erstellt. Für Richtigkeit, Vollständigkeit und Aktualität wird keine Gewähr übernommen. Kosten-, Strom-, Wasser- und CO₂-Werte sind Schätzungen, keine Abrechnung.",
+        ] },
+        { heading: "Haftung für Links", paragraphs: [
+          "Diese Website verlinkt auf externe Seiten, zum Beispiel GitHub und OpenRouter. Auf deren Inhalte hat der Betreiber keinen Einfluss und übernimmt dafür keine Verantwortung.",
+        ] },
+        { heading: "Quellcode", paragraphs: [
+          "Lord of the Tokens ist Open Source und steht unter der MIT-Lizenz.",
+        ] },
+      ],
+      licenseLink: "Lizenz (MIT)",
+      privacyLink: "Datenschutzerklärung",
+    },
     modalClose: "Schließen",
     dayScoreLabel: "Tokens (Eingabe + Ausgabe)",
     dayByTool: "Nach Tool",
@@ -926,6 +976,12 @@ export const translations: Record<Lang, Translations> = {
     chartTitle: "History",
     chartAriaLabel: "Daily token usage in the chosen time range",
     chartHoverHint: "Click a bar for details",
+    chartHoverHintPeriod: "Hover a bar for the total",
+    granDay: "Daily",
+    granWeek: "Weekly",
+    granMonth: "Monthly",
+    granAria: "Group bars by",
+    weekOf: (date) => `Week of ${date}`,
     chartPointLabel: (date, formattedTokens) => `${date} · ${formattedTokens} tokens`,
     dayHoursTitle: "Activity by hour",
     dayHoursPeak: (hour) => `Busiest: ${String(hour).padStart(2, "0")}:00–${String((hour + 1) % 24).padStart(2, "0")}:00`,
@@ -979,6 +1035,10 @@ export const translations: Record<Lang, Translations> = {
     uploadingProgress: (done, total) => `Uploading… ${done} / ${total}`,
     uploadDone: (count) => `Synced ${count} daily rows.`,
     leaderboardTitle: "Leaderboard",
+    lbFirstPlace: "First place",
+    lbYourRank: "Your rank",
+    lbParticipants: "Participants",
+    visibilityShort: "Visibility",
     leaderboardSubtitle: "All signed-up participants · Score: input + output, cache excluded",
     leaderboardSubtitleCache: "All signed-up participants · View: input + output + cache",
     includeCache: "Incl. cache",
@@ -1157,6 +1217,26 @@ export const translations: Record<Lang, Translations> = {
     gdprLabel: "GDPR (EU)",
     fadpLabel: "FADP (CH)",
     privacyLink: "Privacy",
+    imprint: {
+      link: "Imprint",
+      title: "Imprint",
+      back: "Back",
+      contactHeading: "Operator and contact",
+      emailLabel: "Email",
+      sections: [
+        { heading: "Liability for content", paragraphs: [
+          "The content of this website is written with care. No guarantee is given for accuracy, completeness or timeliness. Cost, power, water and CO₂ figures are estimates, not a bill.",
+        ] },
+        { heading: "Liability for links", paragraphs: [
+          "This website links to external sites, for example GitHub and OpenRouter. The operator has no influence on their content and takes no responsibility for it.",
+        ] },
+        { heading: "Source code", paragraphs: [
+          "Lord of the Tokens is open source under the MIT license.",
+        ] },
+      ],
+      licenseLink: "License (MIT)",
+      privacyLink: "Privacy notice",
+    },
     modalClose: "Close",
     dayScoreLabel: "tokens (input + output)",
     dayByTool: "By tool",

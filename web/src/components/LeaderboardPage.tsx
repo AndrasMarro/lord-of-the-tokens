@@ -178,17 +178,21 @@ export function LeaderboardPage({
     ...entries.map((entry) => scoreOf(entry, includeCache))
   );
 
+  const rangeName = timeframes.find((x) => x.days === days)?.label ?? "";
+  const first = entries[0];
+  const firstHeld = first ? titlesOf(lords, first.user_id) : [];
+  const myIdx = entries.findIndex((e) => e.user_id === currentUserId);
+
   return (
-    <section className="card lb-card">
-      <div className="lb-header">
-        <div className="lb-title-group">
-          <div className="lb-title-row">
-            <h2>{t.leaderboardTitle}</h2>
+    <div className="lb-page">
+      <section className="card telemetry-hero lb-hero">
+        <div className="telemetry-primary lb-hero-main">
+          <div className="telemetry-head">
+            <span className="telemetry-label">
+              {rangeName} · {contactsOnly ? t.scopeContacts : t.scopeEveryone}
+            </span>
             <div className="live-status">
-              <span
-                className={`live-dot ${realtimeLive ? "live-dot-on" : ""}`}
-                aria-hidden="true"
-              />
+              <span className={`live-dot ${realtimeLive ? "live-dot-on" : ""}`} aria-hidden="true" />
               <span>{realtimeLive ? t.liveLabel : t.autoRefreshLabel}</span>
               {lastSynced && (
                 <span className="live-time">
@@ -197,23 +201,42 @@ export function LeaderboardPage({
               )}
             </div>
           </div>
-          <p className="muted">{includeCache ? t.leaderboardSubtitleCache : t.leaderboardSubtitle}</p>
+          <div className="lb-hero-text">
+            <h2 className="lb-hero-title">{t.leaderboardTitle}</h2>
+            <p className="muted lb-hero-sub">{includeCache ? t.leaderboardSubtitleCache : t.leaderboardSubtitle}</p>
+          </div>
         </div>
+        <div className="telemetry-side lb-hero-side">
+          <div className="telemetry-cell">
+            <span className="telemetry-label">{t.lbFirstPlace}</span>
+            <span className="telemetry-sub-value lb-hero-name">
+              {first ? (first.username || t.unknownUser) : "–"}
+              {firstHeld.length > 0 && <LordMark title={firstHeld[0].title} label={t.lordTitles[firstHeld[0].title]} />}
+            </span>
+            {first && <span className="muted lb-hero-score">{formatExactTokens(scoreOf(first, includeCache), lang)}</span>}
+          </div>
+          <div className="telemetry-cell">
+            <span className="telemetry-label">{t.lbYourRank}</span>
+            <span className="telemetry-sub-value">
+              {myIdx >= 0 ? `#${myIdx + 1}` : "–"}
+              {myIdx >= 0 && <span className="telemetry-active-denom"> / {entries.length}</span>}
+            </span>
+            {myIdx >= 0 && <span className="muted lb-hero-score">{formatExactTokens(scoreOf(entries[myIdx], includeCache), lang)}</span>}
+          </div>
+          <div className="telemetry-cell">
+            <span className="telemetry-label">{t.lbParticipants}</span>
+            <span className="telemetry-sub-value">{entries.length}</span>
+          </div>
+        </div>
+      </section>
 
-        <div className="lb-controls">
+      <div className="lb-toolbar">
+        <div className="lb-toolbar-group">
           <div className="segmented" role="group" aria-label={t.scopeAria}>
-            <button
-              type="button"
-              className={`seg-btn ${!contactsOnly ? "seg-btn-active" : ""}`}
-              onClick={() => setContactsOnly(false)}
-            >
+            <button type="button" className={`seg-btn ${!contactsOnly ? "seg-btn-active" : ""}`} onClick={() => setContactsOnly(false)}>
               {t.scopeEveryone}
             </button>
-            <button
-              type="button"
-              className={`seg-btn ${contactsOnly ? "seg-btn-active" : ""}`}
-              onClick={() => setContactsOnly(true)}
-            >
+            <button type="button" className={`seg-btn ${contactsOnly ? "seg-btn-active" : ""}`} onClick={() => setContactsOnly(true)}>
               {t.scopeContacts}
             </button>
           </div>
@@ -224,13 +247,11 @@ export function LeaderboardPage({
             allLabel={t.toolAll}
             ariaLabel={t.toolFilterAria}
           />
+        </div>
+        <div className="lb-toolbar-group">
           <div className="segmented" role="group" aria-label={t.timeframeAriaLabel}>
             {timeframes.map((tf) => (
-              <button
-                key={tf.label}
-                className={`seg-btn ${days === tf.days ? "seg-btn-active" : ""}`}
-                onClick={() => onChangeDays(tf.days)}
-              >
+              <button key={tf.label} className={`seg-btn ${days === tf.days ? "seg-btn-active" : ""}`} onClick={() => onChangeDays(tf.days)}>
                 {tf.label}
               </button>
             ))}
@@ -247,17 +268,14 @@ export function LeaderboardPage({
             </button>
           </div>
           <button className="btn btn-secondary btn-xs" onClick={onOpenSettings} title={t.visibilityTitle}>
-            {visibility === "private"
-              ? t.visibilityPrivate
-              : visibility === "connections"
-                ? t.visibilityConnections
-                : t.visibilityPublic}
+            {t.visibilityShort} · {visibility === "private" ? t.visibilityPrivate : visibility === "connections" ? t.visibilityConnections : t.visibilityPublic}
           </button>
         </div>
       </div>
 
       <LordsPanel lang={lang} lords={lords} currentUserId={currentUserId} saving={savingTitle} onEquip={onEquip} />
 
+      <section className="card lb-ranking">
       {contactsOnly && contactsState !== "idle" && (
         <p className="muted" role="status">
           {contactsState === "loading"
@@ -357,7 +375,9 @@ export function LeaderboardPage({
         <p className="muted">{t.contactsOnlyYou}</p>
       )}
 
-      <MostUsed lang={lang} days={days} rangeName={timeframes.find((x) => x.days === days)?.label ?? ""} loadCommunity={loadCommunity} />
-    </section>
+      </section>
+
+      <MostUsed lang={lang} days={days} rangeName={rangeName} loadCommunity={loadCommunity} />
+    </div>
   );
 }

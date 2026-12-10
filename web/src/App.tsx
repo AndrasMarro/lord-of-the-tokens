@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { buildDemoHours, type HourRow } from "./dayDetail";
-import { RANGES, rangeDays, rowsInRange, toSeries, type DailyRow, type Range } from "./series";
+import { RANGES, bucketSeries, rangeDays, rowsInRange, toSeries, type DailyRow, type Granularity, type Range } from "./series";
 import { TodayHours } from "./components/TodayHours";
 import { parseCommunity, type CommunityUsage } from "./community";
 import {
@@ -38,6 +38,8 @@ import { costOf, formatUsd } from "./cost";
 import { Tour } from "./components/Tour";
 import { TOUR_STEPS, type StepId } from "./tour";
 import { PrivacyPage } from "./components/PrivacyPage";
+import { ImprintPage } from "./components/ImprintPage";
+import { imprintReady } from "./imprint";
 import { ToolFilter } from "./components/ToolFilter";
 import { clearGitHubConnectionsCache, getGitHubConnections, GitHubRateLimitError } from "./githubGraph";
 import { UsageBreakdown } from "./components/UsageBreakdown";
@@ -57,11 +59,12 @@ type Profile = {
   visibility?: Visibility;
 };
 
-type Route = "overview" | "leaderboard" | "privacy";
+type Route = "overview" | "leaderboard" | "privacy" | "imprint";
 
 function readHashRoute(): Route {
   const hash = window.location.hash;
   if (hash.startsWith("#/privacy")) return "privacy";
+  if (hash.startsWith("#/imprint") && imprintReady()) return "imprint";
   return hash.startsWith("#/leaderboard") ? "leaderboard" : "overview";
 }
 
@@ -339,6 +342,11 @@ export default function App() {
   const [range, setRange] = useState<Range>(() => {
     const saved = localStorage.getItem("lott_range");
     return RANGES.includes(saved as Range) ? (saved as Range) : "30d";
+  });
+  // How many days one bar of the history chart stands for. Only offered where it makes sense (see granOptions).
+  const [gran, setGran] = useState<Granularity>(() => {
+    const saved = localStorage.getItem("lott_gran");
+    return saved === "week" || saved === "month" ? saved : "day";
   });
   // 30 days are always loaded (the flame needs them); "All time" reads the whole history.
   const loadAll = range === "all";
@@ -632,6 +640,11 @@ export default function App() {
       ),
     [rows, rangeRows, range, todayZurich, activeTool]
   );
+
+  const granOptions: Granularity[] = range === "all" ? ["day", "week", "month"] : range === "30d" ? ["day", "week"] : [];
+  const unit: Granularity = granOptions.includes(gran) ? gran : "day";
+  const chartSeries = useMemo(() => bucketSeries(series, unit), [series, unit]);
+  const granNames: Record<Granularity, string> = { day: t.granDay, week: t.granWeek, month: t.granMonth };
 
   const totalTokens = useMemo(
     () => series.reduce((sum, p) => sum + p.tokens, 0),
@@ -1139,8 +1152,9 @@ export default function App() {
           )}
 
           {route === "privacy" && <PrivacyPage lang={lang} />}
+          {route === "imprint" && <ImprintPage lang={lang} />}
 
-          {accountDeleted && !isAuthenticated && route !== "privacy" && (
+          {accountDeleted && !isAuthenticated && route !== "privacy" && route !== "imprint" && (
             <section className="card" role="status">
               <p>{t.deleteDone}</p>
             </section>
@@ -1149,7 +1163,8 @@ export default function App() {
           {(demoMode || isSupabaseConfigured) &&
             authReady &&
             !isAuthenticated &&
-            route !== "privacy" && (
+            route !== "privacy" &&
+            route !== "imprint" && (
             <Landing lang={lang} onLogin={handleGitHubLogin} />
           )}
 
@@ -1273,7 +1288,33 @@ export default function App() {
                   ) : range === "today" ? (
                     <TodayHours lang={lang} date={todayZurich} loadHours={loadHours} tool={activeTool} refreshKey={reloadKey} />
                   ) : (
-                    <UsageBarChart series={series} lang={lang} theme={theme} onSelectDay={setSelectedDay} />
+                    <UsageBarChart
+                      series={chartSeries}
+                      unit={unit}
+                      lang={lang}
+                      theme={theme}
+                      onSelectDay={unit === "day" ? setSelectedDay : undefined}
+                      headerRight={
+                        granOptions.length > 0 ? (
+                          <div className="segmented" role="group" aria-label={t.granAria}>
+                            {granOptions.map((g) => (
+                              <button
+                                key={g}
+                                type="button"
+                                className={`seg-btn ${unit === g ? "seg-btn-active" : ""}`}
+                                aria-pressed={unit === g}
+                                onClick={() => {
+                                  setGran(g);
+                                  localStorage.setItem("lott_gran", g);
+                                }}
+                              >
+                                {granNames[g]}
+                              </button>
+                            ))}
+                          </div>
+                        ) : undefined
+                      }
+                    />
                   )}
                 </section>
 
@@ -1397,6 +1438,7 @@ export default function App() {
           <span>{t.footerPrivacyNote}</span>
           <nav className="footer-links" aria-label={t.privacyNavAriaLabel}>
             <a href="#/privacy">{t.privacyLink}</a>
+            {imprintReady() && <a href="#/imprint">{t.imprint.link}</a>}
             <a
               href="https://eur-lex.europa.eu/eli/reg/2016/679/oj"
               target="_blank"

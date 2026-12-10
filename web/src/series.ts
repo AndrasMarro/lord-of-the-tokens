@@ -133,3 +133,24 @@ export function rowsInRange(rows: DailyRow[], range: Range, today: string): Dail
   const start = toSeries([], rangeDays(range, rows, today), today)[0].date;
   return rows.filter((r) => r.date >= start);
 }
+
+export type Granularity = "day" | "week" | "month";
+export const GRANULARITIES: readonly Granularity[] = ["day", "week", "month"];
+
+/**
+ * Sums a daily series into weeks (Monday first) or calendar months. A bucket carries the date of its first day.
+ * The first and the last bucket can be partial: the series may start mid-week and today is still running.
+ */
+export function bucketSeries(series: SeriesPoint[], unit: Granularity): SeriesPoint[] {
+  if (unit === "day") return series;
+  const out: SeriesPoint[] = [];
+  for (const p of series) {
+    const d = parseUtcDate(p.date);
+    const start =
+      unit === "month" ? `${p.date.slice(0, 7)}-01` : formatUtcDate(new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 86_400_000));
+    const last = out[out.length - 1];
+    if (last && last.date === start) last.tokens += p.tokens;
+    else out.push({ date: start, tokens: p.tokens });
+  }
+  return out;
+}
