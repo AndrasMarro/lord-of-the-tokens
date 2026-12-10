@@ -11,6 +11,10 @@ declare
   v_input bigint;
   v_has_email boolean;
   v_username text;
+  v_output bigint;
+  v_cache bigint;
+  v_rows jsonb;
+  v_visibility text;
 begin
   -- Seed two test users in auth.users
   insert into auth.users (id, aud, role, email, raw_user_meta_data)
@@ -86,6 +90,83 @@ begin
   select count(*) into v_count from public.daily_usage;
   assert v_count = 1, 'failed negative upload must not write rows';
 
+  -- 6. Smaller numbers never lower a total; unchanged numbers touch no row
+  v_uploaded := public.upload_usage(
+    v_token,
+    '[{"date":"2026-12-02","tool":"claude-code","model":"m","input_tokens":5,"output_tokens":5,"cache_tokens":5}]'::jsonb
+  );
+  assert v_uploaded = 0, format('smaller upload should touch 0 rows, touched %s', v_uploaded);
+
+  v_uploaded := public.upload_usage(
+    v_token,
+    '[{"date":"2026-12-02","tool":"claude-code","model":"m","input_tokens":10,"output_tokens":20,"cache_tokens":30}]'::jsonb
+  );
+  assert v_uploaded = 0, format('unchanged upload should touch 0 rows, touched %s', v_uploaded);
+
+  v_uploaded := public.upload_usage(
+    v_token,
+    '[{"date":"2026-12-02","tool":"claude-code","model":"m","input_tokens":1,"output_tokens":25,"cache_tokens":1}]'::jsonb
+  );
+  assert v_uploaded = 1, format('one larger field should touch 1 row, touched %s', v_uploaded);
+
+  select input_tokens, output_tokens, cache_tokens
+    into v_input, v_output, v_cache
+    from public.daily_usage
+   where date = '2026-12-02';
+  assert (v_input, v_output, v_cache) = (10::bigint, 25::bigint, 30::bigint),
+    format('expected 10/25/30 after greatest(), got %s/%s/%s', v_input, v_output, v_cache);
+
+  -- 7. upload_my_usage writes for the logged-in user and rejects > 5000 rows
+  v_uploaded := public.upload_my_usage(
+    '[{"date":"2026-12-04","tool":"codex","model":"m","input_tokens":1,"output_tokens":1,"cache_tokens":1}]'::jsonb
+  );
+  assert v_uploaded = 1, format('upload_my_usage expected 1 row, got %s', v_uploaded);
+
+  select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+           'date', '2026-11-01', 'tool', 'claude-code', 'model', 'm' || g,
+           'input_tokens', 1, 'output_tokens', 1, 'cache_tokens', 1))
+    into v_rows
+    from pg_catalog.generate_series(1, 5001) as g;
+  begin
+    perform public.upload_my_usage(v_rows);
+    assert false, 'upload_my_usage with 5001 rows should have raised';
+  exception
+    when raise_exception then
+      assert position('too many rows' in sqlerrm) > 0,
+        format('unexpected error message: %s', sqlerrm);
+  end;
+
+  -- 8. The internal upsert helper is not callable directly
+  begin
+    perform public._upsert_usage(v_user_b, '[]'::jsonb);
+    assert false, '_upsert_usage must not be executable by authenticated';
+  exception
+    when insufficient_privilege then
+      null;
+  end;
+
+  -- 9. Profiles: only visibility is writable
+  begin
+    update public.profiles set username = 'mallory' where id = v_user_a;
+    assert false, 'updating username should be denied';
+  exception
+    when insufficient_privilege then
+      null;
+  end;
+
+  begin
+    update public.profiles set avatar_url = 'https://evil.example/p.gif' where id = v_user_a;
+    assert false, 'updating avatar_url should be denied';
+  exception
+    when insufficient_privilege then
+      null;
+  end;
+
+  update public.profiles set visibility = 'private' where id = v_user_a;
+  select visibility into v_visibility from public.profiles where id = v_user_a;
+  assert v_visibility = 'private', 'user should be able to update own visibility';
+  update public.profiles set visibility = 'public' where id = v_user_a;
+
   -- 2. As user B: cannot see A's rows and cannot insert directly into daily_usage
   perform set_config(
     'request.jwt.claims',
@@ -104,6 +185,21 @@ begin
     when insufficient_privilege then
       null;
   end;
+
+  -- 10. B goes private: A's leaderboard no longer lists B, but still lists A
+  update public.profiles set visibility = 'private' where id = v_user_b;
+
+  perform set_config(
+    'request.jwt.claims',
+    json_build_object('sub', v_user_a::text, 'role', 'authenticated')::text,
+    true
+  );
+
+  select count(*) into v_count from public.get_leaderboard(null) where user_id = v_user_b;
+  assert v_count = 0, 'private user B must not appear on A''s leaderboard';
+
+  select count(*) into v_count from public.get_leaderboard(null) where user_id = v_user_a;
+  assert v_count = 1, 'user A must appear on own leaderboard';
 
   -- 3. As anon: invalid token raises 'invalid token', sync_tokens is inaccessible
   execute 'set local role anon';
