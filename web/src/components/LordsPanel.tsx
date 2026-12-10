@@ -1,5 +1,5 @@
 import { translations, type Lang } from "../i18n";
-import { LORD_TITLES, type Lord, type LordTitle } from "../lords";
+import { LORD_RANK, type Lord, type LordTitle } from "../lords";
 import { LordBadge } from "./LordBadge";
 import { formatExactTokens } from "./UsageChart";
 
@@ -16,10 +16,10 @@ type Props = {
 export function LordsPanel({ lang, lords, currentUserId, saving, onEquip }: Props) {
   const t = translations[lang];
   return (
-    <section className="lords" aria-label={t.awardsTitle}>
+    <section className="lords" data-tour="lords" aria-label={t.awardsTitle}>
       <p className="muted lords-help">{t.awardsHelp}</p>
       <ul className="lords-grid">
-        {LORD_TITLES.map((title) => {
+        {LORD_RANK.map((title) => {
           const lord = lords.find((l) => l.title === title);
           const mine = lord?.user_id === currentUserId;
           return (

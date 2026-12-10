@@ -1,5 +1,8 @@
 import { translations, type Lang } from "../i18n";
+import { formatExactTokens } from "./UsageChart";
+import type { Lord } from "../lords";
 import { DeleteAccount } from "./DeleteAccount";
+import { LordBadge, LordCrown } from "./LordBadge";
 import type { Visibility } from "./LeaderboardPage";
 import { Modal } from "./Modal";
 
@@ -15,6 +18,8 @@ type Props = {
   savingVisibility: boolean;
   onChangeVisibility: (v: Visibility) => void;
   connections: ConnectionsStatus;
+  /** Titles this user holds right now, the highest first. */
+  titles: Lord[];
   deleting: boolean;
   onDelete: () => void;
 };
@@ -46,7 +51,24 @@ export function AccountSettings(p: Props) {
           <span className="avatar avatar-fallback" aria-hidden="true">{p.displayName[0]?.toUpperCase()}</span>
         )}
         <span>{t.settingsSignedInAs} <strong>{p.displayName}</strong></span>
+        {p.titles.length > 0 && <LordCrown label={t.crownAria} />}
       </div>
+
+      <h3 className="day-h">{t.settingsTitlesTitle}</h3>
+      {p.titles.length === 0 ? (
+        <p className="muted settings-help">{t.settingsNoTitle}</p>
+      ) : (
+        <>
+          <ul className="settings-titles">
+            {p.titles.map((l) => (
+              <li key={l.title}>
+                <LordBadge title={l.title} lang={p.lang} worn={l.equipped} amount={formatExactTokens(l.total_tokens, p.lang)} />
+              </li>
+            ))}
+          </ul>
+          <p className="muted settings-help">{t.settingsTitlesHelp}</p>
+        </>
+      )}
 
       <h3 className="day-h">{t.settingsVisibilityTitle}</h3>
       <div className="segmented" role="radiogroup" aria-label={t.settingsVisibilityTitle}>

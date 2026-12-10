@@ -85,7 +85,7 @@ function HourList({ lang, details }: { lang: Lang; details: HourDetail[] }) {
   const t = translations[lang];
   if (details.length === 0) return null;
   return (
-    <details className="hour-detail">
+    <details className="hour-detail" open>
       <summary>{t.dayHoursListTitle(details.length)}</summary>
       <ul className="day-list">
         {details.map((d) => (

@@ -87,6 +87,9 @@ export type TutorialTexts = {
   back: string;
   done: string;
   stepOf: (n: number, total: number) => string;
+  play: string;
+  pause: string;
+  replay: string;
   osLabel: string;
   osDetected: string;
   osNames: { windows: string; mac: string; linux: string };
@@ -154,6 +157,8 @@ export type Translations = {
   signInWithGitHub: string;
   kpi30Days: string;
   kpiToday: string;
+  kpiValue: string;
+  kpiFootprint: string;
   kpiActiveDays: string;
   tokensUnit: string;
   breakdownAriaLabel: string;
@@ -232,6 +237,21 @@ export type Translations = {
   includeCache: string;
   includeCacheTitle: string;
   lordTitles: Record<LordTitle, string>;
+  crownAria: string;
+  streak: {
+    title: string;
+    days: (n: number) => string;
+    best: (n: number) => string;
+    todayOn: string;
+    atRisk: string;
+    none: string;
+    stripAria: string;
+    noUsage: string;
+  };
+  profileStreak: string;
+  settingsTitlesTitle: string;
+  settingsNoTitle: string;
+  settingsTitlesHelp: string;
   tour: {
     start: string;
     startHint: string;
@@ -396,6 +416,8 @@ export const translations: Record<Lang, Translations> = {
     signInWithGitHub: "Mit GitHub anmelden",
     kpi30Days: "30 Tage · ohne Cache",
     kpiToday: "Heute",
+    kpiValue: "Wert zu API-Preisen",
+    kpiFootprint: "Fußabdruck (geschätzt)",
     kpiActiveDays: "Aktive Tage",
     tokensUnit: "Tokens",
     breakdownAriaLabel: "Aufschlüsselung der letzten 30 Tage",
@@ -409,7 +431,7 @@ export const translations: Record<Lang, Translations> = {
     checkedLabel: "geprüft",
     freshLastUpload: (when) => `Letzter Upload aus diesem Browser: ${when}.`,
     freshNewestDay: (day) => `Neuester Tag in deinen Daten: ${day}.`,
-    freshHint: "Neue Nutzung erscheint erst nach einem Upload (Ordner wählen oder lott sync). Die Uhrzeit oben zeigt nur, wann zuletzt abgefragt wurde.",
+    freshHint: "Neue Nutzung erscheint erst nach einem Upload.",
     autoRefreshLabel: "Auto-Refresh",
     loadingUsage: "Lade Nutzungsdaten…",
     emptyUsageBefore: "Noch keine Daten. Richte unten",
@@ -477,14 +499,16 @@ export const translations: Record<Lang, Translations> = {
     includeCache: "Inkl. Cache",
     includeCacheTitle: "Cache in die Reihenfolge dieser Ansicht einrechnen. Die Titel zählen weiterhin ohne Cache.",
     tour: {
-      start: "Zeig es mir auf der Seite",
-      startHint: "Lieber ansehen als lesen? Die Tour hebt auf der echten Seite hervor, wo du klickst, und zeigt, was in deinem Systemfenster passiert.",
+      start: "Tour als Video ansehen",
+      startHint: "Lieber ansehen als lesen? Die Tour läuft von allein wie ein kurzes Video: Die Seite wird abgedunkelt, ein Mauszeiger zeigt, wo du klickst, und das Systemfenster wird nachgespielt. Du kannst jederzeit pausieren, zurückspringen oder überspringen.",
       steps: {
         folder: { title: "Hier startest du", text: "Klick auf „Ordner auswählen“. Dann öffnet sich das Fenster deines Systems, in dem du den Log-Ordner deines Tools wählst. Wir haben die Karte für dich aufgeklappt." },
         dialog: { title: "Im Fenster deines Systems", text: "So läuft es ab: den Pfad eintippen, Enter drücken, bestätigen. Wähle dein System und dein Tool, dann siehst du den passenden Pfad." },
         chart: { title: "Danach: dein Verlauf", text: "Nach dem Upload erscheinen hier deine letzten 30 Tage. Ein Klick auf einen Balken öffnet die Tagesansicht mit Modellen und der ungefähren Uhrzeit." },
         tools: { title: "Tools getrennt ansehen", text: "Nutzt du mehrere Tools, erscheint über dem Diagramm ein Filter: Alle, Claude Code, Codex, Antigravity, Grok. So siehst du jedes Tool für sich." },
-        leaderboard: { title: "Die Rangliste", text: "Hier vergleichst du dich mit anderen. Du kannst auf deine GitHub-Kontakte filtern und den Cache zuschalten. Wer vorne liegt, trägt den Titel Lord des Tages, der Woche, des Monats oder Lord of the Tokens. Deinen Titel rüstest du oben in der Rangliste aus." },
+        streak: { title: "Deine tägliche Flamme", text: "Jeder Tag mit Nutzung zündet eine Flamme. Die Zahl links ist deine Serie: wie viele Tage du in Folge etwas vibegecodet hast. Heute noch nichts? Dann geht sie um Mitternacht aus." },
+        leaderboard: { title: "Die Rangliste", text: "Ein Klick auf „Rangliste“ bringt dich zum Vergleich mit allen anderen. Du kannst auf deine GitHub-Kontakte filtern und den Cache zuschalten." },
+        titles: { title: "Titel und Krone", text: "Wer in einem Zeitraum vorne liegt, trägt den Titel Lord des Tages, der Woche, des Monats oder Lord of the Tokens. Die Titel stehen mit Krone neben dem Namen. Deinen Titel rüstest du hier oben aus." },
         account: { title: "Deine Einstellungen", text: "Ein Klick auf deinen Namen öffnet die Konto-Einstellungen: Sichtbarkeit (öffentlich, nur Kontakte oder privat) und Konto löschen." },
         done: { title: "Das war es schon", text: "Die Tour kannst du jederzeit über „Guide“ wiederholen. Prompts, Antworten und Pfade verlassen deinen Rechner nie, hochgeladen werden nur Zähler." },
       },
@@ -561,6 +585,21 @@ export const translations: Record<Lang, Translations> = {
       disclaimer: "Alles wird im Browser aus deinen Tageszahlen gerechnet, es wird nichts gespeichert oder gesendet. Das ist keine Klimabilanz.",
     },
     lordTitles: { day: "Lord des Tages", week: "Lord der Woche", month: "Lord des Monats", tokens: "Lord of the Tokens" },
+    crownAria: "Trägt mindestens einen Titel",
+    streak: {
+      title: "Tägliche Flamme",
+      days: (n) => (n === 1 ? "Tag in Folge" : "Tage in Folge"),
+      best: (n) => `Rekord in den letzten 30 Tagen: ${n}`,
+      todayOn: "Heute brennt die Flamme. Bis morgen!",
+      atRisk: "Heute noch nichts. Vibecode noch etwas, sonst geht die Flamme um Mitternacht (Zürcher Zeit) aus.",
+      none: "Die Flamme ist aus. Vibecode heute etwas und fang eine neue Serie an.",
+      stripAria: "Die letzten 30 Tage, eine Flamme pro Tag mit Nutzung",
+      noUsage: "keine Nutzung",
+    },
+    profileStreak: "Aktuelle Serie",
+    settingsTitlesTitle: "Deine Titel",
+    settingsNoTitle: "Noch kein Titel. Wer in einem Zeitraum auf Platz 1 der Rangliste steht, trägt ihn.",
+    settingsTitlesHelp: "Alle Titel, die du hältst, sehen die anderen neben deinem Namen. Der mit dem Ring ist der, den du trägst. Ausrüsten kannst du ihn oben in der Rangliste.",
     lordRanges: {
       day: "Platz 1 heute",
       week: "Platz 1 der letzten 7 Tage",
@@ -680,6 +719,9 @@ export const translations: Record<Lang, Translations> = {
       back: "Zurück",
       done: "Fertig",
       stepOf: (n, total) => `Schritt ${n} von ${total}`,
+      play: "Abspielen",
+      pause: "Pause",
+      replay: "Nochmal ansehen",
       osLabel: "Dein System",
       osDetected: "automatisch erkannt",
       osNames: { windows: "Windows", mac: "macOS", linux: "Linux" },
@@ -819,6 +861,8 @@ export const translations: Record<Lang, Translations> = {
     signInWithGitHub: "Sign in with GitHub",
     kpi30Days: "30 days · excl. cache",
     kpiToday: "Today",
+    kpiValue: "Value at API prices",
+    kpiFootprint: "Footprint (estimated)",
     kpiActiveDays: "Active days",
     tokensUnit: "tokens",
     breakdownAriaLabel: "30-day breakdown",
@@ -832,7 +876,7 @@ export const translations: Record<Lang, Translations> = {
     checkedLabel: "checked",
     freshLastUpload: (when) => `Last upload from this browser: ${when}.`,
     freshNewestDay: (day) => `Newest day in your data: ${day}.`,
-    freshHint: "New usage only shows up after an upload (pick the folder or run lott sync). The time above only shows when the data was last checked.",
+    freshHint: "New usage only shows up after an upload.",
     autoRefreshLabel: "Auto-Refresh",
     loadingUsage: "Loading usage data…",
     emptyUsageBefore: "No data yet. Configure",
@@ -900,14 +944,16 @@ export const translations: Record<Lang, Translations> = {
     includeCache: "Incl. cache",
     includeCacheTitle: "Count cache in the order of this view. Titles still count without cache.",
     tour: {
-      start: "Show me on the page",
-      startHint: "Would you rather watch than read? The tour highlights where to click on the real page and shows what happens in your system window.",
+      start: "Watch the tour",
+      startHint: "Would you rather watch than read? The tour plays by itself like a short video: the page dims, a cursor shows where to click and your system window is replayed. You can pause, jump back or skip at any time.",
       steps: {
         folder: { title: "Start here", text: "Click \"Choose folder\". Your system's file window opens, where you pick your tool's log folder. We opened the card for you." },
         dialog: { title: "In your system window", text: "This is how it goes: type the path, press Enter, confirm. Pick your system and your tool to see the matching path." },
         chart: { title: "Afterwards: your history", text: "After the upload your last 30 days appear here. A click on a bar opens the day view with models and roughly when you worked." },
         tools: { title: "See each tool on its own", text: "If you use several tools, a filter appears above the chart: All, Claude Code, Codex, Antigravity, Grok. That shows each tool by itself." },
-        leaderboard: { title: "The leaderboard", text: "This is where you compare with others. You can filter to your GitHub contacts and switch the cache on. Whoever leads holds the title Lord of the Day, Week, Month or Lord of the Tokens. You equip your title at the top of the leaderboard." },
+        streak: { title: "Your daily flame", text: "Every day with usage lights a flame. The number on the left is your streak: how many days in a row you vibecoded something. Nothing yet today? Then it goes out at midnight." },
+        leaderboard: { title: "The leaderboard", text: "A click on \"Leaderboard\" takes you to the comparison with everyone else. You can filter to your GitHub contacts and switch the cache on." },
+        titles: { title: "Titles and crown", text: "Whoever leads a range holds the title Lord of the Day, Week, Month or Lord of the Tokens. Titles show up next to the name with a crown. You equip yours up here." },
         account: { title: "Your settings", text: "A click on your name opens the account settings: visibility (public, contacts only or private) and delete your account." },
         done: { title: "That is all", text: "You can repeat the tour any time via \"Guide\". Prompts, answers and paths never leave your computer, only counters are uploaded." },
       },
@@ -984,6 +1030,21 @@ export const translations: Record<Lang, Translations> = {
       disclaimer: "Everything is computed in your browser from your daily counters, nothing is stored or sent. This is not a carbon footprint.",
     },
     lordTitles: { day: "Lord of the Day", week: "Lord of the Week", month: "Lord of the Month", tokens: "Lord of the Tokens" },
+    crownAria: "Holds at least one title",
+    streak: {
+      title: "Daily flame",
+      days: (n) => (n === 1 ? "day in a row" : "days in a row"),
+      best: (n) => `Best in the last 30 days: ${n}`,
+      todayOn: "The flame is lit today. See you tomorrow!",
+      atRisk: "Nothing yet today. Vibecode something, or the flame goes out at midnight (Zurich time).",
+      none: "The flame is out. Vibecode something today and start a new streak.",
+      stripAria: "The last 30 days, one flame per day with usage",
+      noUsage: "no usage",
+    },
+    profileStreak: "Current streak",
+    settingsTitlesTitle: "Your titles",
+    settingsNoTitle: "No title yet. Whoever is first on the leaderboard in a range holds it.",
+    settingsTitlesHelp: "Everyone sees every title you hold next to your name. The one with a ring is the one you wear. You equip it at the top of the leaderboard.",
     lordRanges: {
       day: "First place today",
       week: "First place over the last 7 days",
@@ -1103,6 +1164,9 @@ export const translations: Record<Lang, Translations> = {
       back: "Back",
       done: "Done",
       stepOf: (n, total) => `Step ${n} of ${total}`,
+      play: "Play",
+      pause: "Pause",
+      replay: "Watch again",
       osLabel: "Your system",
       osDetected: "detected automatically",
       osNames: { windows: "Windows", mac: "macOS", linux: "Linux" },

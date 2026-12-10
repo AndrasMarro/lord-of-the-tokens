@@ -1,0 +1,32 @@
+/* The daily flame */
+.flame { width: 100%; height: 100%; display: block; }
+.flame-outer { fill: currentColor; }
+.flame-inner { fill: #fde68a; opacity: 0; }
+.flame-on { color: #f97316; }
+.flame-on .flame-inner { opacity: 0.9; }
+.flame-off { color: var(--text-muted); opacity: 0.32; }
+.flame-off .flame-outer { fill: none; stroke: currentColor; stroke-width: 1.4; }
+
+.streak-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: center; gap: 1.2rem 2rem; padding: 1rem 1.4rem; }
+.streak-main { display: flex; align-items: center; gap: 0.9rem; }
+.flame-big { width: 3rem; height: 3rem; flex: none; filter: drop-shadow(0 0 10px color-mix(in srgb, #f97316 55%, transparent)); }
+.flame-big.flame-off { filter: none; }
+.flame-flicker { transform-origin: 50% 100%; animation: flame-flicker 2.6s ease-in-out infinite; }
+.streak-count { margin: 0; display: flex; align-items: baseline; gap: 0.5rem; }
+.streak-num { font-family: var(--font-mono); font-size: 2rem; font-weight: 700; line-height: 1; color: var(--text-primary); }
+.streak-unit { font-weight: 600; color: var(--text-secondary); }
+.streak-msg { margin: 0.2rem 0 0; font-size: 0.82rem; line-height: 1.4; }
+.streak-side { min-width: 0; }
+.streak-strip { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); gap: 3px; }
+.streak-day { aspect-ratio: 3 / 4; padding: 1px; border-radius: 4px; }
+.streak-day-on { filter: drop-shadow(0 0 4px color-mix(in srgb, #f97316 50%, transparent)); }
+.streak-day-today { outline: 1.5px solid var(--gold-accent); outline-offset: 1px; }
+.streak-best { margin: 0.4rem 0 0; font-size: 0.76rem; text-align: right; }
+
+@keyframes flame-flicker { 0%, 100% { transform: scale(1) rotate(0); } 30% { transform: scale(1.06, 1.1) rotate(-2deg); } 60% { transform: scale(0.97, 1.03) rotate(2deg); } }
+
+@media (max-width: 720px) {
+  .streak-card { grid-template-columns: 1fr; padding: 0.9rem 1rem; }
+  .streak-strip { grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 4px 3px; }
+}
+@media (prefers-reduced-motion: reduce) { .flame-flicker { animation: none; } }

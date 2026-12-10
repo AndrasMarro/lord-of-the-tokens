@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { placeCard, TOUR_STEPS } from "./tour";
+import { cursorSpot, placeCard, TOUR_STEPS } from "./tour";
 
 const vp = { w: 1280, h: 800 };
 const card = { w: 360, h: 200 };
@@ -27,5 +27,21 @@ describe("placeCard", () => {
 describe("TOUR_STEPS", () => {
   it("has unique ids", () => {
     expect(new Set(TOUR_STEPS.map((s) => s.id)).size).toBe(TOUR_STEPS.length);
+  });
+  it("plays every step for a while, except the closing card that waits", () => {
+    for (const s of TOUR_STEPS.slice(0, -1)) expect(s.ms).toBeGreaterThan(0);
+    const last = TOUR_STEPS[TOUR_STEPS.length - 1];
+    expect(last.id).toBe("done");
+    expect(last.ms).toBe(0);
+  });
+  it("only asks for the two pages the app has", () => {
+    expect(new Set(TOUR_STEPS.map((s) => s.route))).toEqual(new Set(["overview", "leaderboard"]));
+  });
+});
+
+describe("cursorSpot", () => {
+  it("points near the top left of a big element and at the middle of a small one", () => {
+    expect(cursorSpot({ top: 100, left: 50, width: 900, height: 500 })).toEqual({ left: 170, top: 136 });
+    expect(cursorSpot({ top: 10, left: 10, width: 40, height: 20 })).toEqual({ left: 30, top: 20 });
   });
 });

@@ -3,6 +3,9 @@ export type LordTitle = "day" | "week" | "month" | "tokens";
 
 export const LORD_TITLES: readonly LordTitle[] = ["day", "week", "month", "tokens"];
 
+/** Highest title first: this is the order they are shown in, left to right. */
+export const LORD_RANK: readonly LordTitle[] = ["tokens", "month", "week", "day"];
+
 export type Lord = {
   title: LordTitle;
   user_id: string;
@@ -33,4 +36,9 @@ export function parseLords(data: unknown): Lord[] {
 /** The title this user shows next to their name, if they hold it. */
 export function equippedTitle(lords: Lord[], userId: string): LordTitle | null {
   return lords.find((l) => l.user_id === userId && l.equipped)?.title ?? null;
+}
+
+/** Every title this user holds right now, the highest first. */
+export function titlesOf(lords: Lord[], userId: string): Lord[] {
+  return lords.filter((l) => l.user_id === userId).sort((a, b) => LORD_RANK.indexOf(a.title) - LORD_RANK.indexOf(b.title));
 }

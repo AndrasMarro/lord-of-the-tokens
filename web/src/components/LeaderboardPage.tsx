@@ -6,9 +6,9 @@ import {
   useAnimatedNumber,
 } from "../motion";
 import { getGitHubConnections, GitHubRateLimitError } from "../githubGraph";
-import { equippedTitle, type Lord, type LordTitle } from "../lords";
+import { titlesOf, type Lord, type LordTitle } from "../lords";
 import { rankEntries, scoreOf } from "../ranking";
-import { LordBadge } from "./LordBadge";
+import { LordBadge, LordCrown } from "./LordBadge";
 import { LordsPanel } from "./LordsPanel";
 import { ToolFilter } from "./ToolFilter";
 import {
@@ -272,7 +272,7 @@ export function LeaderboardPage({
         <ol className="lb-list">
           {entries.map((entry, idx) => {
             const total = scoreOf(entry, includeCache);
-            const lord = equippedTitle(lords, entry.user_id);
+            const held = titlesOf(lords, entry.user_id);
             const pct = total > 0 ? Math.max(3, (total / maxTokens) * 100) : 0;
             const isMe = entry.user_id === currentUserId;
             const climbed = overtakenIds.has(entry.user_id);
@@ -314,7 +314,7 @@ export function LeaderboardPage({
                       >
                         {entry.username || t.unknownUser}
                       </button>
-                      {lord && <LordBadge title={lord} lang={lang} />}
+                      {held.length > 0 && <LordCrown label={t.crownAria} />}
                       {isMe && <span className="lb-badge">{t.youBadge}</span>}
                       {entry.tools?.map((tool) => (
                         <span key={tool} className="lb-tool-pill">
@@ -322,6 +322,13 @@ export function LeaderboardPage({
                         </span>
                       ))}
                     </div>
+                    {held.length > 0 && (
+                      <div className="lb-titles">
+                        {held.map((l) => (
+                          <LordBadge key={l.title} title={l.title} lang={lang} worn={l.equipped} />
+                        ))}
+                      </div>
+                    )}
                     <div className="lb-bar-track" aria-hidden="true">
                       <div className="lb-bar-fill" style={{ width: `${pct}%` }} />
                     </div>

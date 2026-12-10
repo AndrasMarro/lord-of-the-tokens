@@ -84,7 +84,7 @@ Click a name for a profile with the same interactive 30-day chart (click a bar f
 
 ### A tour that shows where, how and what
 
-Not sure where the log folder is, or what the file window of your system looks like? Open the guide and press **Show me on the page**. It dims the real page, rings the button to press, and shows an animated picture of the file window for **Linux, macOS or Windows** (detected for you, switchable), with the path to type for each tool. The guide also covers common problems such as a missing `curl` or Node.js.
+Not sure where the log folder is, or what the file window of your system looks like? Open the guide and press **Watch the tour**. It plays like a short video on the real page: the page dims, a cursor glides to the button and clicks it, every step moves on by itself (pause, jump back or skip any time), and it shows an animated picture of the file window for **Linux, macOS or Windows** (detected for you, switchable), with the path to type for each tool. The guide also covers common problems such as a missing `curl` or Node.js.
 
 <p align="center">
   <img src="web/public/img/tour-folder.jpg" width="49%" alt="Tour step: the Choose folder button is highlighted">
@@ -153,7 +153,11 @@ On Windows the hook syncs after each Claude Code session, but there is no backgr
 | Lord of the Month | first place over the last 30 days |
 | Lord of the Tokens | first place of all time |
 
-Score is input + output across all tools, as you see it on the leaderboard. Titles follow your visibility: someone who is *Private* or *Connections only* cannot win a title in the eyes of people who cannot see them. You can equip one title you currently hold (at the top of the leaderboard). It disappears again when you lose first place.
+Score is input + output across all tools, as you see it on the leaderboard. Titles follow your visibility: someone who is *Private* or *Connections only* cannot win a title in the eyes of people who cannot see them. You can equip one title you currently hold (at the top of the leaderboard). It disappears again when you lose first place. Everyone sees every title you hold next to your name, the highest on the left, with a crown, and the one you wear has a ring.
+
+## Daily flame
+
+Every day with usage lights a flame. The dashboard shows your streak (days in a row), the last 30 days as flames and your best run; it also appears in profiles. Nothing is stored for it, it is counted from the daily counters you already upload. Nothing yet today keeps the streak alive until midnight (Zurich time).
 
 ## Privacy by design
 
@@ -238,7 +242,9 @@ MIT. See [LICENSE](LICENSE).
 2. **Ordner auswählen** klicken und den Log-Ordner deines Tools wählen (Pfade in der Tabelle oben). Der Browser liest die Dateien lokal und lädt nur Zähler hoch.
 3. Dashboard und Rangliste anschauen. Für automatischen Sync gibt es in der App einen Ein-Zeilen-Befehl mit Erklärung, was er tut.
 
-**Tour:** Im Guide zeigt *Zeig es mir auf der Seite* direkt auf der echten Seite, wo du klickst, und wie das Fenster deines Systems (Linux, macOS, Windows) aussieht, samt Pfad für jedes Tool.
+**Tour:** Im Guide spielt *Tour als Video ansehen* ein kurzes Video direkt auf der echten Seite ab: Die Seite wird abgedunkelt, ein Mauszeiger zeigt, wo du klickst, und das Fenster deines Systems (Linux, macOS, Windows) wird samt Pfad für jedes Tool nachgespielt.
+
+**Flamme:** Jeder Tag mit Nutzung zündet eine Flamme. Das Dashboard zeigt deine Serie, die letzten 30 Tage und deinen Rekord. Dafür wird nichts gespeichert, es wird aus den Tageszahlen gezählt.
 
 **Wertung:** Eingabe + Ausgabe, **ohne Cache**. Mit dem Schalter *Inkl. Cache* in der Rangliste siehst du die Reihenfolge auch mit Cache, standardmäßig ist er aus. Cache ist der Kontext, den dein Tool bei jeder Anfrage mitschickt und den der Anbieter kurz zwischenspeichert. Er misst, wie lang deine Sitzungen sind, nicht wie viel du gefragt hast, und wird deshalb nur angezeigt.
 

@@ -1,15 +1,34 @@
-export type StepId = "folder" | "dialog" | "chart" | "tools" | "leaderboard" | "account" | "done";
+export type StepId = "folder" | "dialog" | "chart" | "tools" | "streak" | "leaderboard" | "titles" | "account" | "done";
 
-/** `target` is the value of the `data-tour` attribute of the element to highlight; null = centred card. */
-export const TOUR_STEPS: Array<{ id: StepId; target: string | null }> = [
-  { id: "folder", target: "folder" },
-  { id: "dialog", target: null },
-  { id: "chart", target: "chart" },
-  { id: "tools", target: "tools" },
-  { id: "leaderboard", target: "nav-leaderboard" },
-  { id: "account", target: "account" },
-  { id: "done", target: null },
+export type TourStep = {
+  id: StepId;
+  /** Value of the `data-tour` attribute of the element to highlight; null = centred card. */
+  target: string | null;
+  /** The page this step is shown on; the tour switches to it before the step starts. */
+  route: "overview" | "leaderboard";
+  /** How long the step plays on its own, in ms. 0 = it stays until the viewer moves on. */
+  ms: number;
+  /** The cursor clicks the element at the end of its way there. */
+  click?: boolean;
+};
+
+/** The tour plays like a short video: every step runs for `ms`, then the next one starts. */
+export const TOUR_STEPS: TourStep[] = [
+  { id: "folder", target: "folder", route: "overview", ms: 6500, click: true },
+  { id: "dialog", target: null, route: "overview", ms: 10000 },
+  { id: "chart", target: "chart", route: "overview", ms: 6500 },
+  { id: "tools", target: "tools", route: "overview", ms: 5500, click: true },
+  { id: "streak", target: "streak", route: "overview", ms: 6000 },
+  { id: "leaderboard", target: "nav-leaderboard", route: "overview", ms: 5500, click: true },
+  { id: "titles", target: "lords", route: "leaderboard", ms: 7500 },
+  { id: "account", target: "account", route: "leaderboard", ms: 6000, click: true },
+  { id: "done", target: null, route: "leaderboard", ms: 0 },
 ];
+
+/** Where the cursor's tip points: inside the element, near its top left so it never covers the middle. */
+export function cursorSpot(rect: Rect): { top: number; left: number } {
+  return { left: rect.left + Math.min(rect.width / 2, 120), top: rect.top + Math.min(rect.height / 2, 36) };
+}
 
 export type Rect = { top: number; left: number; width: number; height: number };
 

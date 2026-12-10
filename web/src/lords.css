@@ -22,3 +22,14 @@
 .lord-holder { font-size: 1rem; overflow-wrap: anywhere; }
 .lord-score { font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-secondary); }
 .lord-tile .btn { margin-top: 0.3rem; }
+
+/* Crown next to a name, ring around the worn title, amount inside a badge */
+.lord-crown { width: 1.05rem; height: 1.05rem; flex: none; fill: #f59e0b; filter: drop-shadow(0 1px 3px color-mix(in srgb, #f59e0b 55%, transparent)); }
+.lord-badge-worn { box-shadow: 0 0 0 2px var(--bg-panel), 0 0 0 3.5px currentColor; }
+.lord-badge-tokens.lord-badge-worn { box-shadow: 0 0 0 2px var(--bg-panel), 0 0 0 3.5px #b45309, 0 2px 10px color-mix(in srgb, #f59e0b 40%, transparent); }
+.lord-badge-amt { margin-left: 0.15rem; padding-left: 0.4rem; border-left: 1px solid currentColor; font-weight: 500; opacity: 0.85; }
+.lb-titles { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.15rem 0 0.35rem; }
+.settings-titles { list-style: none; margin: 0 0 0.4rem; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.settings-titles li { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem; }
+.settings-who .lord-crown { width: 1.2rem; height: 1.2rem; }
+.user-pill .lord-crown { width: 0.95rem; height: 0.95rem; }

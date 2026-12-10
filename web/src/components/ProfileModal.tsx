@@ -8,7 +8,9 @@ import type { Theme } from "../theme";
 import { GitHubIcon } from "./GitHubIcon";
 import type { LeaderboardEntry } from "./LeaderboardPage";
 import { LordBadge } from "./LordBadge";
+import { streakOf } from "../streak";
 import { DayDetail } from "./DayDetail";
+import { Flame } from "./StreakCard";
 import { Modal } from "./Modal";
 import { formatCompactTokens, formatExactTokens, TOOL_LABELS, UsageBarChart } from "./UsageChart";
 
@@ -17,8 +19,8 @@ type Props = {
   theme: Theme;
   /** The person to show, or null when closed. */
   entry: LeaderboardEntry | null;
-  /** The Lord title this person shows, if any. */
-  title: LordTitle | null;
+  /** Every Lord title this person holds, the highest first. */
+  titles: LordTitle[];
   /** Loads the last 30 days of one person's daily rows. Must be a stable function (useCallback). */
   loadUsage: (userId: string) => Promise<DailyRow[]>;
   onClose: () => void;
@@ -38,6 +40,7 @@ function Body({ lang, theme, rows }: { lang: Lang; theme: Theme; rows: DailyRow[
   const b = useMemo(() => toBreakdown(rows, 8), [rows]);
   const cost = useMemo(() => costOf(rows), [rows]);
   if (sum.score === 0) return <p className="muted">{t.profileEmpty}</p>;
+  const streak = streakOf(series);
   const avg = sum.activeDays > 0 ? Math.round(sum.score / sum.activeDays) : 0;
   const maxModel = b.topModels[0]?.tokens || 1;
 
@@ -49,6 +52,7 @@ function Body({ lang, theme, rows }: { lang: Lang; theme: Theme; rows: DailyRow[
       </p>
       <dl className="day-kpis profile-kpis">
         <div><dt>{t.profileActiveDays}</dt><dd>{sum.activeDays} / {DAYS}</dd></div>
+        <div><dt>{t.profileStreak}</dt><dd className="profile-streak"><Flame lit={streak.current > 0} />{streak.current}{streak.capped ? "+" : ""}</dd></div>
         <div><dt>{t.profileAvg}</dt><dd>{formatCompactTokens(avg)}</dd></div>
         <div>
           <dt>{t.profileBestDay}</dt>
@@ -101,7 +105,7 @@ function Body({ lang, theme, rows }: { lang: Lang; theme: Theme; rows: DailyRow[
   );
 }
 
-export function ProfileModal({ lang, theme, entry, title, loadUsage, onClose }: Props) {
+export function ProfileModal({ lang, theme, entry, titles, loadUsage, onClose }: Props) {
   const t = translations[lang];
   const [state, setState] = useState<State>({ status: "loading" });
   const userId = entry?.user_id;
@@ -134,7 +138,7 @@ export function ProfileModal({ lang, theme, entry, title, loadUsage, onClose }: 
           )}
           <div className="profile-head-meta">
             <div className="profile-tools">
-              {title && <LordBadge title={title} lang={lang} />}
+              {titles.map((x) => <LordBadge key={x} title={x} lang={lang} />)}
               {entry.tools?.map((x) => <span key={x} className="lb-tool-pill">{TOOL_LABELS[x] ?? x}</span>)}
             </div>
             {ghUrl && (

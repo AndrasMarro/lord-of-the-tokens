@@ -21,18 +21,20 @@ import { formatExactTokens, UsageBarChart } from "./components/UsageChart";
 import { SyncPanel } from "./components/SyncPanel";
 import { AccountSettings, type ConnectionsStatus } from "./components/AccountSettings";
 import { ProfileModal } from "./components/ProfileModal";
-import { equippedTitle, parseLords, type Lord, type LordTitle } from "./lords";
+import { LordCrown } from "./components/LordBadge";
+import { parseLords, titlesOf, type Lord, type LordTitle } from "./lords";
 import { Landing } from "./components/Landing";
 import { Tutorial } from "./components/Tutorial";
 import { buildLoginCommand, detectOS, type OS } from "./os";
 import { DayDetail } from "./components/DayDetail";
 import { EcoModal } from "./components/EcoModal";
 import { ecoFigures, ecoOf } from "./eco";
+import { StreakCard } from "./components/StreakCard";
 import { canRememberFolders, ensureRead, filesOf, forgetFolders, loadFolders, pickFolder, rememberFolder, type Dir } from "./folderMemory";
 import { CostModal } from "./components/CostModal";
 import { costOf, formatUsd } from "./cost";
 import { Tour } from "./components/Tour";
-import type { StepId } from "./tour";
+import { TOUR_STEPS, type StepId } from "./tour";
 import { PrivacyPage } from "./components/PrivacyPage";
 import { ToolFilter } from "./components/ToolFilter";
 import { clearGitHubConnectionsCache, getGitHubConnections, GitHubRateLimitError } from "./githubGraph";
@@ -327,6 +329,7 @@ export default function App() {
   const t = translations[lang];
   const isAuthenticated = demoMode || Boolean(session);
   const effectiveUserId = demoMode ? "demo-me" : (session?.user.id ?? "");
+  const myTitles = useMemo(() => titlesOf(lords, effectiveUserId), [lords, effectiveUserId]);
 
   useEffect(() => {
     persistLang(lang);
@@ -546,7 +549,7 @@ export default function App() {
       setLords(buildDemoLords(demoTitle));
       return;
     }
-    if (!supabase || !session?.user || (route !== "leaderboard" && !settingsOpen && !selectedProfile)) return;
+    if (!supabase || !session?.user) return;
     let mounted = true;
     supabase.rpc("get_lords").then(({ data }) => {
       if (mounted) setLords(parseLords(data));
@@ -554,7 +557,7 @@ export default function App() {
     return () => {
       mounted = false;
     };
-  }, [demoMode, session?.user?.id, route, settingsOpen, selectedProfile, leaderboardTick, demoTitle]);
+  }, [demoMode, session?.user?.id, route, leaderboardTick, demoTitle]);
 
   async function handleEquipTitle(next: LordTitle | null) {
     if (demoMode) {
@@ -582,6 +585,8 @@ export default function App() {
     [rows]
   );
   const activeTool = dashTool && toolsInRows.includes(dashTool) ? dashTool : null;
+  // The flame counts any tool, so it ignores the tool filter of the chart.
+  const streakSeries = useMemo(() => toSeries(rows, 30, todayZurich), [rows, todayZurich]);
   const series = useMemo(
     () =>
       toSeries(
@@ -1045,6 +1050,7 @@ export default function App() {
                     </span>
                   )}
                   <span className="username">{displayName}</span>
+                  {myTitles.length > 0 && <LordCrown label={t.crownAria} />}
                 </button>
                 <button className="btn-logout" onClick={handleLogout}>
                   {t.signOut}
@@ -1122,18 +1128,6 @@ export default function App() {
                       </span>
                       <span className="telemetry-unit">{t.tokensUnit}</span>
                     </div>
-                    {cost.pricedTokens > 0 && (
-                      <button type="button" className="telemetry-cost" onClick={() => setCostOpen(true)}>
-                        <strong>≈ {formatUsd(cost.usd, numberLocale(lang))}</strong>
-                        <span>{t.cost.kpiHint}</span>
-                      </button>
-                    )}
-                    {eco.lines.length > 0 && (
-                      <button type="button" className="telemetry-cost telemetry-eco" onClick={() => setEcoOpen(true)}>
-                        <strong>≈ {ecoFigures(eco, lang).energy} · {ecoFigures(eco, lang).water} · {ecoFigures(eco, lang).co2}</strong>
-                        <span>{t.eco.kpiHint}</span>
-                      </button>
-                    )}
                     {!demoMode && (
                       <p className="telemetry-fresh muted">
                         {lastUpload && `${t.freshLastUpload(formatAgo(lastUpload, lang))} `}
@@ -1167,8 +1161,24 @@ export default function App() {
                         />
                       </div>
                     </div>
+                    {cost.pricedTokens > 0 && (
+                      <button type="button" className="telemetry-cell telemetry-cell-btn" title={t.cost.kpiHint} onClick={() => setCostOpen(true)}>
+                        <span className="telemetry-label">{t.kpiValue}</span>
+                        <span className="telemetry-sub-value telemetry-sub-gold">≈ {formatUsd(cost.usd, numberLocale(lang))}</span>
+                      </button>
+                    )}
+                    {eco.lines.length > 0 && (
+                      <button type="button" className="telemetry-cell telemetry-cell-btn" title={t.eco.kpiHint} onClick={() => setEcoOpen(true)}>
+                        <span className="telemetry-label">{t.kpiFootprint}</span>
+                        <span className="telemetry-sub-value telemetry-sub-gold telemetry-sub-small">
+                          {ecoFigures(eco, lang).energy} · {ecoFigures(eco, lang).water} · {ecoFigures(eco, lang).co2}
+                        </span>
+                      </button>
+                    )}
                   </div>
                 </section>
+
+                <StreakCard series={streakSeries} lang={lang} />
 
                 <section className="card chart-card" data-tour="chart">
                   {!loadingData && toolsInRows.length > 1 && (
@@ -1265,6 +1275,8 @@ export default function App() {
               os={os}
               onChangeOs={setOs}
               onStep={(id: StepId) => {
+                const page = TOUR_STEPS.find((s) => s.id === id)?.route;
+                if (page && page !== route) navigate(page);
                 if (id === "folder" || id === "dialog") {
                   setSyncExpanded(true);
                   setSyncTab("manual");
@@ -1275,7 +1287,7 @@ export default function App() {
             <EcoModal lang={lang} open={ecoOpen} rows={rows} onClose={() => setEcoOpen(false)} />
             <CostModal lang={lang} open={costOpen} rows={shownRows} onClose={() => setCostOpen(false)} />
             <DayDetail lang={lang} date={selectedDay} rows={rows} loadHours={loadHours} onClose={() => setSelectedDay(null)} />
-            <ProfileModal lang={lang} theme={theme} entry={selectedProfile} title={selectedProfile ? equippedTitle(lords, selectedProfile.user_id) : null} loadUsage={loadProfileUsage} onClose={() => setSelectedProfile(null)} />
+            <ProfileModal lang={lang} theme={theme} entry={selectedProfile} titles={selectedProfile ? titlesOf(lords, selectedProfile.user_id).map((l) => l.title) : []} loadUsage={loadProfileUsage} onClose={() => setSelectedProfile(null)} />
             <Tutorial
               lang={lang}
               open={tutorialOpen}
@@ -1308,6 +1320,7 @@ export default function App() {
               savingVisibility={savingVisibility}
               onChangeVisibility={handleChangeVisibility}
               connections={connections}
+              titles={myTitles}
               deleting={deletingAccount}
               onDelete={handleDeleteAccount}
             />
