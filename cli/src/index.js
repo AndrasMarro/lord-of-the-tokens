@@ -15,6 +15,7 @@ import { hookCommand, hookInstalled, installHook, installScheduler } from "./ini
 import {
   defaultAntigravityRoot,
   defaultCodexRoot,
+  defaultGrokRoot,
   defaultLogRoot,
   parseAllLogs,
 } from "./parse.js";
@@ -50,6 +51,7 @@ async function collectUsageRows(cache) {
     antigravityRoot:
       process.env.LOTT_ANTIGRAVITY_ROOT || defaultAntigravityRoot(),
     codexRoot: process.env.LOTT_CODEX_ROOT || defaultCodexRoot(),
+    grokRoot: process.env.LOTT_GROK_ROOT || defaultGrokRoot(),
   });
 }
 

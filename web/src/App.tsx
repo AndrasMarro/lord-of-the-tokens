@@ -8,7 +8,8 @@ import {
   supabaseAnonKey,
   supabaseUrl,
 } from "./supabase";
-import { parseFiles, todayZurichDate } from "./parseLogs";
+import { parseUsageCsv } from "./importCsv";
+import { parseFiles, todayZurichDate, type UsageRow } from "./parseLogs";
 import {
   detectInitialLang,
   numberLocale,
@@ -587,6 +588,43 @@ export default function App() {
     if (loginErr) setError(loginErr.message);
   }
 
+  /** Sends parsed daily rows in chunks of 1000 and refreshes the charts. */
+  async function uploadRows(usage: UsageRow[]) {
+    if (!supabase) return;
+    for (let i = 0; i < usage.length; i += 1000) {
+      setImportStatus(
+        translations[langRef.current].uploadingProgress(Math.min(i + 1000, usage.length), usage.length)
+      );
+      const { error: rpcErr } = await supabase.rpc("upload_my_usage", { p_rows: usage.slice(i, i + 1000) });
+      if (rpcErr) throw new Error(rpcErr.message);
+    }
+    setReloadKey((k) => k + 1);
+  }
+
+  async function handleCsvPicked(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!supabase || !file) return;
+    const msgs = translations[langRef.current];
+    setError(null);
+    setImporting(true);
+    try {
+      const { rows, skipped } = parseUsageCsv(await file.text());
+      if (rows.length === 0) {
+        setImportStatus(null);
+        setError(msgs.csvImportInvalid);
+        return;
+      }
+      await uploadRows(rows);
+      setImportStatus(msgs.csvImportDone(rows.length, skipped));
+    } catch (err) {
+      setImportStatus(null);
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setImporting(false);
+    }
+  }
+
   async function handleFolderPicked(e: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []);
     e.target.value = "";
@@ -609,20 +647,8 @@ export default function App() {
         setImportStatus(translations[langRef.current].noUsageFoundInLogs);
         return;
       }
-      for (let i = 0; i < usage.length; i += 1000) {
-        setImportStatus(
-          translations[langRef.current].uploadingProgress(
-            Math.min(i + 1000, usage.length),
-            usage.length
-          )
-        );
-        const { error: rpcErr } = await supabase.rpc("upload_my_usage", {
-          p_rows: usage.slice(i, i + 1000),
-        });
-        if (rpcErr) throw new Error(rpcErr.message);
-      }
+      await uploadRows(usage);
       setImportStatus(translations[langRef.current].uploadDone(usage.length));
-      setReloadKey((k) => k + 1);
     } catch (err) {
       setImportStatus(null);
       setError(err instanceof Error ? err.message : String(err));
@@ -1078,6 +1104,7 @@ export default function App() {
                   onCreateToken={handleCreateToken}
                   onCopyCommand={handleCopyCommand}
                   onFolderPicked={handleFolderPicked}
+                  onCsvPicked={handleCsvPicked}
                 />
               </>
             )}

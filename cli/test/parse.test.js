@@ -9,6 +9,7 @@ import {
   parseAntigravityLogs,
   parseClaudeLogs,
   parseCodexLogs,
+  parseGrokLogs,
   toZurichHour,
 } from "../src/parse.js";
 
@@ -242,6 +243,7 @@ test("parseAllLogs combines claude-code, antigravity, and codex sorted by date, 
       claudeRoot: fixtureRoot,
       antigravityRoot: tmpAg,
       codexRoot: tmpCodex,
+      grokRoot: path.join(tmpAg, "no-grok"),
     });
 
     assert.equal(rows.length, 4);
@@ -337,4 +339,61 @@ test("toZurichHour handles winter time, summer time and bad input", () => {
   assert.equal(toZurichHour("2026-12-02"), null);
   assert.equal(toZurichHour("garbage-timestamp"), null);
   assert.equal(toZurichHour(undefined), null);
+});
+
+test("parseGrokLogs counts one record per finished turn, splits models, treats cached input as cache", async () => {
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "lott-grok-"));
+  try {
+    // 2026-12-02T09:30:00Z = 10:30 in Zurich
+    const ts = Date.UTC(2026, 11, 2, 9, 30) / 1000;
+    const turn = (eventId, modelUsage, extra = {}) =>
+      JSON.stringify({
+        timestamp: ts,
+        method: "session/update",
+        params: {
+          update: { sessionUpdate: "turn_completed", usage: { inputTokens: 0, ...extra, modelUsage } },
+          _meta: { eventId },
+        },
+      });
+    const dir = path.join(tmp, "%2Fhome%2Fx", "session-1");
+    await fs.mkdir(dir, { recursive: true });
+    await fs.writeFile(
+      path.join(dir, "updates.jsonl"),
+      [
+        turn("e1", {
+          "grok-4.6": { inputTokens: 1000, outputTokens: 50, cachedReadTokens: 800, cacheCreationTokens: 0 },
+          "grok-4.6-build": { inputTokens: 300, outputTokens: 20, cachedReadTokens: 0 },
+        }),
+        turn("e1", { "grok-4.6": { inputTokens: 1000, outputTokens: 50, cachedReadTokens: 800 } }), // replayed
+        JSON.stringify({ timestamp: ts, params: { update: { sessionUpdate: "agent_message_chunk" } } }),
+        "not json",
+      ].join("\n")
+    );
+    // Same file name elsewhere must not matter; other files are ignored.
+    await fs.writeFile(path.join(dir, "chat_history.jsonl"), turn("e9", { "grok-4.6": { inputTokens: 5, outputTokens: 5 } }));
+
+    const rows = await parseGrokLogs(tmp);
+    assert.deepEqual(rows, [
+      {
+        date: "2026-12-02",
+        tool: "grok",
+        model: "grok-4.6",
+        input_tokens: 200,
+        output_tokens: 50,
+        cache_tokens: 800,
+        hours: { 10: 250 },
+      },
+      {
+        date: "2026-12-02",
+        tool: "grok",
+        model: "grok-4.6-build",
+        input_tokens: 300,
+        output_tokens: 20,
+        cache_tokens: 0,
+        hours: { 10: 320 },
+      },
+    ]);
+  } finally {
+    await fs.rm(tmp, { recursive: true, force: true });
+  }
 });

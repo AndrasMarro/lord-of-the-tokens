@@ -29,6 +29,8 @@ export function Landing({ lang, onLogin }: Props) {
             <span className="hero-pill">Claude Code</span>
             <span className="hero-pill">Antigravity</span>
             <span className="hero-pill">Codex</span>
+            <span className="hero-pill">Grok</span>
+            <span className="hero-pill">Perplexity (CSV)</span>
           </div>
           <h1>{t.heroTitle}</h1>
           <p className="hero-tagline">{L.tagline}</p>

@@ -32,6 +32,17 @@ export function defaultCodexRoot() {
   );
 }
 
+/**
+ * Returns the default root directory where Grok Build stores its sessions.
+ * @returns {string}
+ */
+export function defaultGrokRoot() {
+  return (
+    process.env.LOTT_GROK_ROOT ||
+    path.join(process.env.GROK_HOME || path.join(os.homedir(), ".grok"), "sessions")
+  );
+}
+
 async function collectFiles(dir, predicate) {
   let entries;
   try {
@@ -460,13 +471,76 @@ export async function parseCodexLogs(root = defaultCodexRoot(), cache) {
 }
 
 /**
- * Parses Claude Code, Antigravity, and Codex logs and returns combined sorted rows.
+ * Parses Grok Build session logs (updates.jsonl) under `root` into daily Europe/Zurich usage rows per model.
+ * Every finished turn has its own `usage` (not cumulative), split per model; inputTokens includes the cached prefix.
+ * @param {string} [root]
+ * @param {object} [cache] see parseFilesCached
+ */
+export async function parseGrokLogs(root = defaultGrokRoot(), cache) {
+  const files = await collectFiles(root, (name) => name === "updates.jsonl");
+  if (files.length === 0) return [];
+
+  const perFile = await parseFilesCached(files, "grok", cache, async (filePath) => {
+    const deduped = new Map();
+    const lines = await readLinesSafe(filePath);
+    for (let i = 0; i < lines.length; i++) {
+      const raw = lines[i].trim();
+      if (!raw) continue;
+
+      let entry;
+      try {
+        entry = JSON.parse(raw);
+      } catch {
+        continue;
+      }
+
+      const update = entry?.params?.update;
+      if (update?.sessionUpdate !== "turn_completed" || !update.usage || typeof update.usage !== "object") {
+        continue;
+      }
+      const ts =
+        typeof entry.timestamp === "number" && Number.isFinite(entry.timestamp)
+          ? new Date(entry.timestamp * 1000).toISOString()
+          : null;
+      const date = toZurichDate(ts);
+      if (!date) continue;
+
+      const perModel = Object.entries(update.usage.modelUsage ?? {}).filter(
+        ([m, u]) => m && u && typeof u === "object"
+      );
+      const entries = perModel.length > 0 ? perModel : [["grok-unknown", update.usage]];
+      const eventId = entry.params?._meta?.eventId;
+      for (const [model, u] of entries) {
+        const cache = nonNegInt(u.cachedReadTokens) + nonNegInt(u.cacheCreationTokens);
+        const input = Math.max(0, nonNegInt(u.inputTokens) - cache);
+        const output = nonNegInt(u.outputTokens);
+        if (input === 0 && output === 0 && cache === 0) continue;
+        const key = eventId ? `${eventId}:${model}` : `line:${i}:${model}`;
+        const prev = deduped.get(key);
+        if (!prev) {
+          deduped.set(key, { date, hour: toZurichHour(ts), model, input, output, cache });
+        } else {
+          prev.input = Math.max(prev.input, input);
+          prev.output = Math.max(prev.output, output);
+          prev.cache = Math.max(prev.cache, cache);
+        }
+      }
+    }
+    return sumByDayAndModel([...deduped.values()]);
+  });
+
+  return aggregateByDayAndModel(perFile.flat(), "grok");
+}
+
+/**
+ * Parses Claude Code, Antigravity, Codex and Grok Build logs and returns combined sorted rows.
  */
 export async function parseAllLogs(opts = {}) {
-  const [claudeRows, agRows, codexRows] = await Promise.all([
+  const [claudeRows, agRows, codexRows, grokRows] = await Promise.all([
     parseClaudeLogs(opts.claudeRoot ?? defaultLogRoot(), opts.cache),
     parseAntigravityLogs(opts.antigravityRoot ?? defaultAntigravityRoot(), opts.cache),
     parseCodexLogs(opts.codexRoot ?? defaultCodexRoot(), opts.cache),
+    parseGrokLogs(opts.grokRoot ?? defaultGrokRoot(), opts.cache),
   ]);
-  return sortUsageRows([...claudeRows, ...agRows, ...codexRows]);
+  return sortUsageRows([...claudeRows, ...agRows, ...codexRows, ...grokRows]);
 }

@@ -17,6 +17,7 @@ type SyncPanelProps = {
   onCreateToken: () => void;
   onCopyCommand: () => void;
   onFolderPicked: (e: ChangeEvent<HTMLInputElement>) => void;
+  onCsvPicked: (e: ChangeEvent<HTMLInputElement>) => void;
 };
 
 export function SyncPanel({
@@ -34,6 +35,7 @@ export function SyncPanel({
   onCreateToken,
   onCopyCommand,
   onFolderPicked,
+  onCsvPicked,
 }: SyncPanelProps) {
   const [tab, setTab] = useState<"auto" | "manual">("auto");
   const t = translations[lang];
@@ -140,8 +142,8 @@ export function SyncPanel({
               <div className="sync-row">
                 <p className="muted">
                   {t.folderDescPrefix} <code>.claude/projects</code>,{" "}
-                  <code>.gemini/antigravity/brain</code> {t.folderDescOr}{" "}
-                  <code>.codex/sessions</code> {t.folderDescSuffix}
+                  <code>.gemini/antigravity/brain</code>, <code>.codex/sessions</code>{" "}
+                  {t.folderDescOr} <code>.grok/sessions</code> {t.folderDescSuffix}
                 </p>
                 <label
                   className={`btn btn-primary${importing ? " is-disabled" : ""}`}
@@ -169,6 +171,22 @@ export function SyncPanel({
                 <kbd>.</kbd> · Linux <kbd>Strg</kbd>+<kbd>H</kbd> · Windows{" "}
                 <code>%USERPROFILE%\.claude\projects</code>
               </p>
+
+              <details className="csv-import">
+                <summary>{t.csvImportTitle}</summary>
+                <p className="muted">{t.csvImportText}</p>
+                <pre className="code-block">{"date,model,input_tokens,output_tokens\n2026-12-01,sonar-pro,12000,800"}</pre>
+                <label className={`btn btn-secondary${importing ? " is-disabled" : ""}`}>
+                  {t.csvImportChoose}
+                  <input
+                    type="file"
+                    accept=".csv,text/csv"
+                    disabled={importing}
+                    onChange={onCsvPicked}
+                    style={{ display: "none" }}
+                  />
+                </label>
+              </details>
             </div>
           )}
         </div>

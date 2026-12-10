@@ -191,6 +191,11 @@ export type Translations = {
   readingLogs: string;
   hiddenFoldersPrefix: string;
   noJsonlFound: string;
+  csvImportTitle: string;
+  csvImportText: string;
+  csvImportChoose: string;
+  csvImportInvalid: string;
+  csvImportDone: (rows: number, skipped: number) => string;
   readingFilesCount: (count: number) => string;
   readingFileProgress: (done: number, total: number) => string;
   noUsageFoundInLogs: string;
@@ -330,7 +335,7 @@ export const translations: Record<Lang, Translations> = {
     peakLabel: "Peak",
     chartDeltaVsAvg: (pct) => `${pct >= 0 ? "+" : ""}${pct}% vs Ø`,
     syncTitle: "Sync",
-    syncSubtitle: "claude-code · antigravity · codex",
+    syncSubtitle: "claude-code · antigravity · codex · grok",
     syncBarActionOpen: "Einrichten",
     syncBarActionClose: "Schließen",
     syncMethodAriaLabel: "Sync-Methode",
@@ -352,7 +357,12 @@ export const translations: Record<Lang, Translations> = {
     readingLogs: "Lese Logs…",
     hiddenFoldersPrefix: "Versteckte Ordner anzeigen:",
     noJsonlFound:
-      "Keine .jsonl-Logs gefunden. Wähle .claude/projects, .gemini/antigravity/brain oder .codex/sessions.",
+      "Keine .jsonl-Logs gefunden. Wähle .claude/projects, .gemini/antigravity/brain, .codex/sessions oder .grok/sessions.",
+    csvImportTitle: "Kein lokales Log? CSV importieren (z. B. Perplexity)",
+    csvImportText: "Perplexity, ChatGPT und andere Apps speichern keine Token-Zähler auf deinem Rechner. Hast du eine Tabelle, etwa den Export der Perplexity-API, kannst du sie als CSV importieren. Sie muss eine Kopfzeile mit date, model, input_tokens und output_tokens haben. Optional sind tool (sonst Perplexity) und cache_tokens. Die Datei wird im Browser gelesen, hochgeladen werden nur Tageszahlen.",
+    csvImportChoose: "CSV-Datei wählen",
+    csvImportInvalid: "In dieser CSV fehlt die Kopfzeile oder keine Zeile war brauchbar. Nötig sind date, model, input_tokens und output_tokens.",
+    csvImportDone: (rows, skipped) => `${rows} Tageszeilen aus der CSV hochgeladen${skipped > 0 ? `, ${skipped} unbrauchbare Zeilen übersprungen` : ""}.`,
     readingFilesCount: (count) => `Lese ${count} Dateien…`,
     readingFileProgress: (done, total) => `Lese Datei ${done} von ${total}…`,
     noUsageFoundInLogs: "Keine Nutzungsdaten in den Logs gefunden.",
@@ -454,7 +464,7 @@ export const translations: Record<Lang, Translations> = {
       stepsTitle: "In drei Schritten startklar",
       steps: [
         { title: "Mit GitHub anmelden", text: "Ein Klick, kein Passwort. Wir speichern nur deinen GitHub-Namen und dein Bild." },
-        { title: "Log-Ordner auswählen", text: "Wähle im Browser den Ordner von Claude Code, Codex oder Antigravity. Lieber automatisch? Ein Terminal-Befehl richtet den Auto-Sync ein." },
+        { title: "Log-Ordner auswählen", text: "Wähle im Browser den Ordner von Claude Code, Codex, Antigravity oder Grok. Lieber automatisch? Ein Terminal-Befehl richtet den Auto-Sync ein." },
         { title: "Zuschauen und aufsteigen", text: "Dein Dashboard füllt sich sofort. Lade Freunde ein und kämpfe um Platz 1." },
       ],
       shotsTitle: "So sieht es aus",
@@ -521,14 +531,14 @@ export const translations: Record<Lang, Translations> = {
             "Lädt ein kleines Skript von dieser Seite herunter und führt es mit Node.js aus.",
             "Legt das Programm unter ~/.config/lott ab und speichert dort deinen Zugang (Adresse, öffentlicher Schlüssel, Token).",
             "Trägt in ~/.claude/settings.json einen Hook ein: Endet eine Claude-Code-Sitzung, wird synchronisiert.",
-            "Legt einen Cron-Job an, der jede Minute synchronisiert, damit auch Codex und Antigravity nachziehen.",
+            "Legt einen Cron-Job an, der jede Minute synchronisiert, damit auch Codex, Antigravity und Grok nachziehen.",
             "Lädt sofort alle bisherigen Zahlen hoch. Es werden nur Zähler gesendet, nie Prompts oder Pfade.",
           ],
           mac: [
             "Lädt ein kleines Skript von dieser Seite herunter und führt es mit Node.js aus.",
             "Legt das Programm unter ~/.config/lott ab und speichert dort deinen Zugang (Adresse, öffentlicher Schlüssel, Token).",
             "Trägt in ~/.claude/settings.json einen Hook ein: Endet eine Claude-Code-Sitzung, wird synchronisiert.",
-            "Legt einen LaunchAgent an, der jede Minute synchronisiert, damit auch Codex und Antigravity nachziehen.",
+            "Legt einen LaunchAgent an, der jede Minute synchronisiert, damit auch Codex, Antigravity und Grok nachziehen.",
             "Lädt sofort alle bisherigen Zahlen hoch. Es werden nur Zähler gesendet, nie Prompts oder Pfade.",
           ],
           windows: [
@@ -551,6 +561,7 @@ export const translations: Record<Lang, Translations> = {
           { q: "„lott: command not found“", a: "Das ist normal. Es gibt keinen globalen Befehl „lott“. Nutze die Aufrufe oben, zum Beispiel node ~/.config/lott/lott.mjs report." },
           { q: "Ich sehe den Ordner .claude nicht", a: "Ordner mit Punkt sind versteckt (Linux und macOS). Die Tastenkürzel dafür stehen im Schritt „Daten hochladen“. Du kannst auch einfach den Pfad in den Dialog tippen." },
           { q: "Der Button „Ordner auswählen“ tut nichts", a: "Nutze einen Browser am Computer (Chrome, Edge, Firefox, Safari). Auf Handys gibt es keine Ordnerauswahl. Wähle den Ordner selbst aus, nicht eine einzelne Datei darin." },
+          { q: "Und Perplexity, ChatGPT oder Grok im Browser?", a: "Diese Web-Apps speichern keine Token-Zähler auf deinem Rechner, deshalb können wir sie nicht auslesen. Unterstützt wird Grok Build, das Terminal-Programm (Ordner .grok/sessions). Für Perplexity gibt es nur den Weg über eine CSV, zum Beispiel aus dem API-Export: Karte „Daten hochladen“, dann „CSV importieren“." },
           { q: "Das Token ist weg oder der Befehl geht nicht mehr", a: "Das Token wird nur einmal angezeigt. Erzeuge ein neues, das alte wird dabei ungültig." },
           { q: "Im Diagramm fehlen Tage oder Tools", a: "Das Diagramm zeigt die letzten 30 Tage. Lade die Ordner aller Tools hoch, die du nutzt, jeden einzeln. Ältere Tage zählen nach dem Upload in der Rangliste unter „Gesamt“." },
         ],
@@ -568,7 +579,7 @@ export const translations: Record<Lang, Translations> = {
       ] },
       { heading: "Was gespeichert wird", paragraphs: [
         "Bei der Anmeldung mit GitHub speichern wir deine GitHub-ID, deinen GitHub-Benutzernamen und die Adresse deines Profilbilds sowie deine Sichtbarkeits-Einstellung.",
-        "Wenn du Nutzungsdaten hochlädst, speichern wir pro Tag, Tool (Claude Code, Codex, Antigravity) und Modell nur drei Zahlen: Eingabe-, Ausgabe- und Cache-Tokens. Zusätzlich speichern wir pro Stunde (Schweizer Zeit) einen Zähler mit Eingabe plus Ausgabe, damit dir die Tagesansicht zeigt, wann ungefähr du ein Tool genutzt hast. Genaue Uhrzeiten werden nicht gespeichert.",
+        "Wenn du Nutzungsdaten hochlädst, speichern wir pro Tag, Tool (Claude Code, Codex, Antigravity, Grok, Perplexity) und Modell nur drei Zahlen: Eingabe-, Ausgabe- und Cache-Tokens. Zusätzlich speichern wir pro Stunde (Schweizer Zeit) einen Zähler mit Eingabe plus Ausgabe, damit dir die Tagesansicht zeigt, wann ungefähr du ein Tool genutzt hast. Genaue Uhrzeiten werden nicht gespeichert.",
         "Nicht gespeichert werden Prompts, Antworten, Dateinamen, Projektpfade oder Quellcode.",
         "Deine E-Mail-Adresse übermittelt GitHub bei der Anmeldung an unseren Anmeldedienst (Supabase). Sie wird dort intern geführt. Wir verwenden sie nicht und zeigen sie nirgends an.",
       ] },
@@ -646,7 +657,7 @@ export const translations: Record<Lang, Translations> = {
     peakLabel: "Peak",
     chartDeltaVsAvg: (pct) => `${pct >= 0 ? "+" : ""}${pct}% vs Ø`,
     syncTitle: "Sync",
-    syncSubtitle: "claude-code · antigravity · codex",
+    syncSubtitle: "claude-code · antigravity · codex · grok",
     syncBarActionOpen: "Configure",
     syncBarActionClose: "Close",
     syncMethodAriaLabel: "Sync method",
@@ -668,7 +679,12 @@ export const translations: Record<Lang, Translations> = {
     readingLogs: "Reading logs…",
     hiddenFoldersPrefix: "Show hidden folders:",
     noJsonlFound:
-      "No .jsonl logs found. Choose .claude/projects, .gemini/antigravity/brain, or .codex/sessions.",
+      "No .jsonl logs found. Choose .claude/projects, .gemini/antigravity/brain, .codex/sessions or .grok/sessions.",
+    csvImportTitle: "No local log? Import a CSV (e.g. Perplexity)",
+    csvImportText: "Perplexity, ChatGPT and other apps do not keep token counters on your computer. If you have a table, for example an export of the Perplexity API, you can import it as CSV. It needs a header row with date, model, input_tokens and output_tokens. tool (default Perplexity) and cache_tokens are optional. The file is read in your browser, only daily counters are uploaded.",
+    csvImportChoose: "Choose CSV file",
+    csvImportInvalid: "This CSV has no usable header or no usable row. It needs date, model, input_tokens and output_tokens.",
+    csvImportDone: (rows, skipped) => `Uploaded ${rows} daily rows from the CSV${skipped > 0 ? `, skipped ${skipped} unusable rows` : ""}.`,
     readingFilesCount: (count) => `Reading ${count} files…`,
     readingFileProgress: (done, total) => `Reading file ${done} of ${total}…`,
     noUsageFoundInLogs: "No usage data found in the selected logs.",
@@ -770,7 +786,7 @@ export const translations: Record<Lang, Translations> = {
       stepsTitle: "Ready in three steps",
       steps: [
         { title: "Sign in with GitHub", text: "One click, no password. We store only your GitHub name and picture." },
-        { title: "Pick your log folder", text: "Choose the folder of Claude Code, Codex or Antigravity in your browser. Prefer automation? One terminal command sets up auto-sync." },
+        { title: "Pick your log folder", text: "Choose the folder of Claude Code, Codex, Antigravity or Grok in your browser. Prefer automation? One terminal command sets up auto-sync." },
         { title: "Watch and climb", text: "Your dashboard fills instantly. Invite friends and fight for first place." },
       ],
       shotsTitle: "See it in action",
@@ -837,14 +853,14 @@ export const translations: Record<Lang, Translations> = {
             "Downloads a small script from this site and runs it with Node.js.",
             "Puts the program in ~/.config/lott and stores your access there (address, public key, token).",
             "Adds a hook to ~/.claude/settings.json: when a Claude Code session ends, it syncs.",
-            "Adds a cron job that syncs every minute, so Codex and Antigravity are picked up too.",
+            "Adds a cron job that syncs every minute, so Codex, Antigravity and Grok are picked up too.",
             "Uploads all your numbers so far right away. Only counters are sent, never prompts or paths.",
           ],
           mac: [
             "Downloads a small script from this site and runs it with Node.js.",
             "Puts the program in ~/.config/lott and stores your access there (address, public key, token).",
             "Adds a hook to ~/.claude/settings.json: when a Claude Code session ends, it syncs.",
-            "Adds a LaunchAgent that syncs every minute, so Codex and Antigravity are picked up too.",
+            "Adds a LaunchAgent that syncs every minute, so Codex, Antigravity and Grok are picked up too.",
             "Uploads all your numbers so far right away. Only counters are sent, never prompts or paths.",
           ],
           windows: [
@@ -867,6 +883,7 @@ export const translations: Record<Lang, Translations> = {
           { q: "“lott: command not found”", a: "That is expected. There is no global “lott” command. Use the calls above, for example node ~/.config/lott/lott.mjs report." },
           { q: "I cannot see the .claude folder", a: "Folders starting with a dot are hidden (Linux and macOS). The shortcuts are in the “Upload your data” step. You can also just type the path into the dialog." },
           { q: "The “Choose folder” button does nothing", a: "Use a browser on a computer (Chrome, Edge, Firefox, Safari). Phones have no folder picker. Pick the folder itself, not a single file inside it." },
+          { q: "What about Perplexity, ChatGPT or Grok in the browser?", a: "These web apps keep no token counters on your computer, so we cannot read them. Grok Build, the terminal program, is supported (folder .grok/sessions). For Perplexity the only route is a CSV, for example from the API export: the upload card, then \"Import CSV\"." },
           { q: "The token is gone or the command no longer works", a: "The token is shown only once. Create a new one, which invalidates the old one." },
           { q: "Days or tools are missing in the chart", a: "The chart shows the last 30 days. Upload the folder of every tool you use, one at a time. Older days count on the leaderboard under “All time” after the upload." },
         ],
@@ -884,7 +901,7 @@ export const translations: Record<Lang, Translations> = {
       ] },
       { heading: "What is stored", paragraphs: [
         "When you sign in with GitHub we store your GitHub ID, your GitHub username, the address of your profile picture and your visibility setting.",
-        "When you upload usage data we store, per day, tool (Claude Code, Codex, Antigravity) and model, only three numbers: input, output and cache tokens. In addition we store, per hour (Swiss time), one counter with input plus output, so the day view can show roughly when you used a tool. Exact times are not stored.",
+        "When you upload usage data we store, per day, tool (Claude Code, Codex, Antigravity, Grok, Perplexity) and model, only three numbers: input, output and cache tokens. In addition we store, per hour (Swiss time), one counter with input plus output, so the day view can show roughly when you used a tool. Exact times are not stored.",
         "We do not store prompts, replies, file names, project paths or source code.",
         "GitHub passes your email address to our sign-in service (Supabase) when you sign in. It is held there internally. We do not use it and never display it.",
       ] },

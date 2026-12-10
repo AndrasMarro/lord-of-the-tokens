@@ -1,4 +1,4 @@
-export type UsageTool = "claude-code" | "antigravity" | "codex";
+export type UsageTool = "claude-code" | "antigravity" | "codex" | "grok" | "perplexity";
 
 export type UsageRow = {
   date: string;
@@ -76,7 +76,7 @@ function dirName(fileKey: string): string {
   return idx === -1 ? "." : fileKey.slice(0, idx);
 }
 
-/** Parses Claude Code, Antigravity, and Codex JSONL lines locally in the browser. */
+/** Parses Claude Code, Antigravity, Codex and Grok Build JSONL lines locally in the browser. */
 export class UsageAggregator {
   private seen = new Map<string, Counts>();
   private codexFiles = new Map<string, CodexState>();
@@ -167,7 +167,41 @@ export class UsageAggregator {
       return;
     }
 
-    // 3. Codex CLI session metadata / token_count events
+    // 3. Grok Build: one `turn_completed` update per turn with its own usage (not cumulative),
+    //    split per model. inputTokens includes the cached prefix, like Codex.
+    const gu = e.params?.update;
+    if (gu?.sessionUpdate === "turn_completed" && gu.usage && typeof gu.usage === "object") {
+      const ts = typeof e.timestamp === "number" && Number.isFinite(e.timestamp)
+        ? new Date(e.timestamp * 1000).toISOString()
+        : null;
+      const date = toZurichDate(ts);
+      if (!date) return;
+      const perModel = Object.entries(gu.usage.modelUsage ?? {}).filter(
+        ([m, u]) => m && u && typeof u === "object",
+      );
+      const entries = perModel.length > 0 ? perModel : [["grok-unknown", gu.usage]];
+      const eventId = e.params?._meta?.eventId;
+      for (const [model, u] of entries as Array<[string, any]>) {
+        const cache = nonNeg(u.cachedReadTokens) + nonNeg(u.cacheCreationTokens);
+        const input = Math.max(0, nonNeg(u.inputTokens) - cache);
+        const output = nonNeg(u.outputTokens);
+        if (input === 0 && output === 0 && cache === 0) continue;
+        const key = eventId
+          ? `grok:${eventId}:${model}`
+          : `grok:line:${fileKey}:${lineIndex}:${model}`;
+        const prev = this.seen.get(key);
+        if (!prev) {
+          this.seen.set(key, { date, hour: toZurichHour(ts), tool: "grok", model, input, output, cache });
+        } else {
+          prev.input = Math.max(prev.input, input);
+          prev.output = Math.max(prev.output, output);
+          prev.cache = Math.max(prev.cache, cache);
+        }
+      }
+      return;
+    }
+
+    // 4. Codex CLI session metadata / token_count events
     if (
       (e.type === "turn_context" || e.type === "session_meta") &&
       typeof e.payload?.model === "string" &&

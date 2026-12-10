@@ -1,4 +1,4 @@
-const TOOL_LABELS = { "claude-code": "Claude Code", codex: "Codex", antigravity: "Antigravity" };
+const TOOL_LABELS = { "claude-code": "Claude Code", codex: "Codex", antigravity: "Antigravity", grok: "Grok", perplexity: "Perplexity" };
 
 // Own grouping instead of toLocaleString: some Node builds ship without German locale data.
 const num = (v) => String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ".");

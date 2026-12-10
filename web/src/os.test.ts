@@ -17,12 +17,13 @@ describe("detectOS", () => {
 
 describe("logPaths", () => {
   it("uses ~/ and slashes on mac and linux, %USERPROFILE% and backslashes on windows", () => {
-    expect(logPaths("linux").map((p) => p.path)).toEqual(["~/.claude/projects", "~/.codex/sessions", "~/.gemini/antigravity/brain"]);
+    expect(logPaths("linux").map((p) => p.path)).toEqual(["~/.claude/projects", "~/.codex/sessions", "~/.gemini/antigravity/brain", "~/.grok/sessions"]);
     expect(logPaths("mac")[0].path).toBe("~/.claude/projects");
     expect(logPaths("windows").map((p) => p.path)).toEqual([
       "%USERPROFILE%\\.claude\\projects",
       "%USERPROFILE%\\.codex\\sessions",
       "%USERPROFILE%\\.gemini\\antigravity\\brain",
+      "%USERPROFILE%\\.grok\\sessions",
     ]);
   });
 });

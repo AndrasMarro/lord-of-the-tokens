@@ -19,6 +19,7 @@ export function logPaths(os: OS): Array<{ tool: string; path: string }> {
     { tool: "claude-code", path: at(".claude", "projects") },
     { tool: "codex", path: at(".codex", "sessions") },
     { tool: "antigravity", path: at(".gemini", "antigravity", "brain") },
+    { tool: "grok", path: at(".grok", "sessions") },
   ];
 }
 

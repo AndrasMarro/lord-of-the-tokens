@@ -41,6 +41,7 @@ async function setupRoots() {
     claudeRoot: path.join(tmp, "claude"),
     antigravityRoot: path.join(tmp, "ag"),
     codexRoot: path.join(tmp, "codex"),
+    grokRoot: path.join(tmp, "grok"),
   };
   await fs.mkdir(roots.claudeRoot, { recursive: true });
   await fs.mkdir(path.join(roots.codexRoot, "2026", "12", "05"), { recursive: true });
@@ -169,6 +170,7 @@ test("CLI sync uploads only touched dates; --full re-uploads everything", async 
       LOTT_LOG_ROOT: roots.claudeRoot,
       LOTT_ANTIGRAVITY_ROOT: roots.antigravityRoot,
       LOTT_CODEX_ROOT: roots.codexRoot,
+      LOTT_GROK_ROOT: roots.grokRoot,
     };
     const sync = (...args) => promisify(execFile)(process.execPath, [cliEntry, "sync", ...args], { env });
     const dates = (rows) => rows.map((r) => r.date).sort();

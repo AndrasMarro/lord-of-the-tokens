@@ -66,6 +66,7 @@ test("setup.js piped to node - installs lott.mjs (3 tools), 0600 config, and a S
       LOTT_LOG_ROOT: fixtureRoot,
       LOTT_ANTIGRAVITY_ROOT: path.join(tmpHome, "ag-brain"),
       LOTT_CODEX_ROOT: path.join(tmpHome, "codex-sessions"),
+      LOTT_GROK_ROOT: path.join(tmpHome, "grok-sessions"),
     };
     delete env.LOTT_CONFIG;
 

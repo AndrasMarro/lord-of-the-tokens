@@ -23,6 +23,8 @@ export const TOOL_LABELS: Record<string, string> = {
   "claude-code": "Claude Code",
   antigravity: "Antigravity",
   codex: "Codex",
+  grok: "Grok",
+  perplexity: "Perplexity",
 };
 
 // [size, suffix, max decimals]
