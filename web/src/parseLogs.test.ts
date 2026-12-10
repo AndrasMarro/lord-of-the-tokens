@@ -5,9 +5,9 @@ const rec = (o: object) => JSON.stringify(o);
 const asst = (id: string, req: string, ts: string, usage: object, model = "claude-opus-5-5") =>
   rec({ type: "assistant", timestamp: ts, requestId: req, message: { id, model, usage } });
 
-function run(lines: string[]) {
+function run(lines: string[], fileKey = "f") {
   const a = new UsageAggregator();
-  lines.forEach((l, i) => a.addLine(l, "f", i));
+  lines.forEach((l, i) => a.addLine(l, fileKey, i));
   return a.rows();
 }
 
@@ -40,5 +40,54 @@ describe("UsageAggregator", () => {
 
   it("returns [] for no input", () => {
     expect(run([])).toEqual([]);
+  });
+
+  it("parses Antigravity PLANNER_RESPONSE DONE entries", () => {
+    const agLines = [
+      rec({ step_index: 1, type: "PLANNER_RESPONSE", status: "RUNNING", created_at: "2026-12-10T10:00:00Z", model: "gemini-4-neon", input_tokens: 999 }),
+      rec({ step_index: 1, type: "PLANNER_RESPONSE", status: "DONE", created_at: "2026-12-10T10:00:02Z", model: "gemini-4-neon", input_tokens: 12, output_tokens: 8, cache_read_tokens: 40 }),
+    ];
+    expect(run(agLines, "conv-1/.system_generated/logs/transcript.jsonl")).toEqual([
+      {
+        date: "2026-12-10",
+        tool: "antigravity",
+        model: "gemini-4-neon",
+        input_tokens: 12,
+        output_tokens: 8,
+        cache_tokens: 40,
+      },
+    ]);
+  });
+
+  it("parses Codex token_count deltas and splits cached_input_tokens", () => {
+    const codexLines = [
+      rec({ type: "turn_context", payload: { model: "gpt-5-codex" } }),
+      rec({
+        timestamp: "2026-12-10T11:00:00Z",
+        type: "event_msg",
+        payload: {
+          type: "token_count",
+          info: { total_token_usage: { input_tokens: 100, cached_input_tokens: 40, output_tokens: 10 } },
+        },
+      }),
+      rec({
+        timestamp: "2026-12-10T11:01:00Z",
+        type: "event_msg",
+        payload: {
+          type: "token_count",
+          info: { total_token_usage: { input_tokens: 150, cached_input_tokens: 60, output_tokens: 25 } },
+        },
+      }),
+    ];
+    expect(run(codexLines, "sessions/2026/12/10/rollout.jsonl")).toEqual([
+      {
+        date: "2026-12-10",
+        tool: "codex",
+        model: "gpt-5-codex",
+        input_tokens: 90,
+        output_tokens: 25,
+        cache_tokens: 60,
+      },
+    ]);
   });
 });

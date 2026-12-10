@@ -1,89 +1,219 @@
+export type UsageTool = "claude-code" | "antigravity" | "codex";
+
 export type UsageRow = {
   date: string;
-  tool: "claude-code";
+  tool: UsageTool;
   model: string;
   input_tokens: number;
   output_tokens: number;
   cache_tokens: number;
 };
 
-type Counts = { date: string; model: string; input: number; output: number; cacheCreate: number; cacheRead: number };
+type Counts = {
+  date: string;
+  tool: UsageTool;
+  model: string;
+  input: number;
+  output: number;
+  cache: number;
+};
+
+type CodexState = {
+  model: string;
+  prevTotal: { input: number; output: number; cached: number };
+};
 
 const nonNeg = (v: unknown): number =>
   typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.trunc(v) : 0;
 
-/** Same rules as cli/src/parse.js: dedupe streaming snapshots (max per field), UTC days, skip synthetic. */
+function validUtcDate(ts: unknown): string | null {
+  if (typeof ts !== "string" || ts.length < 10) return null;
+  const date = ts.slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null;
+}
+
+function dateFromPath(fileKey: string): string | null {
+  const match = fileKey.match(/(\d{4})[\\/](\d{2})[\\/](\d{2})/);
+  return match ? `${match[1]}-${match[2]}-${match[3]}` : null;
+}
+
+function dirName(fileKey: string): string {
+  const idx = Math.max(fileKey.lastIndexOf("/"), fileKey.lastIndexOf("\\"));
+  return idx === -1 ? "." : fileKey.slice(0, idx);
+}
+
+/** Parses Claude Code, Antigravity, and Codex JSONL lines locally in the browser. */
 export class UsageAggregator {
   private seen = new Map<string, Counts>();
+  private codexFiles = new Map<string, CodexState>();
+  private codexItems: Counts[] = [];
+
+  private getCodexState(fileKey: string): CodexState {
+    let state = this.codexFiles.get(fileKey);
+    if (!state) {
+      state = {
+        model: "codex-unknown",
+        prevTotal: { input: 0, output: 0, cached: 0 },
+      };
+      this.codexFiles.set(fileKey, state);
+    }
+    return state;
+  }
 
   addLine(raw: string, fileKey: string, lineIndex: number): void {
     const line = raw.trim();
     if (!line) return;
+
     let e: any;
     try {
       e = JSON.parse(line);
     } catch {
       return; // half-written or broken line
     }
-    if (!e || e.type !== "assistant") return;
-    if (typeof e.timestamp !== "string" || e.timestamp.length < 10) return;
-    const model = e.message?.model;
-    if (typeof model !== "string" || !model || model === "<synthetic>") return;
-    const usage = e.message?.usage;
-    if (!usage || typeof usage !== "object") return;
-    const date = e.timestamp.slice(0, 10);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+    if (!e || typeof e !== "object") return;
 
-    const msgId = e.message?.id;
-    const reqId = e.requestId;
-    const key =
-      msgId || reqId
-        ? `${msgId ?? ""}:${reqId ?? ""}`
-        : e.uuid
-          ? `uuid:${e.uuid}`
-          : `line:${fileKey}:${lineIndex}`;
+    // 1. Claude Code assistant messages
+    if (e.type === "assistant") {
+      const date = validUtcDate(e.timestamp);
+      const model = e.message?.model;
+      const usage = e.message?.usage;
+      if (!date || typeof model !== "string" || !model || model === "<synthetic>") return;
+      if (!usage || typeof usage !== "object") return;
 
-    const next = {
-      input: nonNeg(usage.input_tokens),
-      output: nonNeg(usage.output_tokens),
-      cacheCreate: nonNeg(usage.cache_creation_input_tokens),
-      cacheRead: nonNeg(usage.cache_read_input_tokens),
-    };
-    const prev = this.seen.get(key);
-    if (!prev) {
-      this.seen.set(key, { date, model, ...next });
-    } else {
-      prev.input = Math.max(prev.input, next.input);
-      prev.output = Math.max(prev.output, next.output);
-      prev.cacheCreate = Math.max(prev.cacheCreate, next.cacheCreate);
-      prev.cacheRead = Math.max(prev.cacheRead, next.cacheRead);
+      const msgId = e.message?.id;
+      const reqId = e.requestId;
+      const key =
+        msgId || reqId
+          ? `claude:${msgId ?? ""}:${reqId ?? ""}`
+          : e.uuid
+            ? `claude:uuid:${e.uuid}`
+            : `claude:line:${fileKey}:${lineIndex}`;
+
+      const input = nonNeg(usage.input_tokens);
+      const output = nonNeg(usage.output_tokens);
+      const cache =
+        nonNeg(usage.cache_creation_input_tokens) +
+        nonNeg(usage.cache_read_input_tokens);
+
+      const prev = this.seen.get(key);
+      if (!prev) {
+        this.seen.set(key, { date, tool: "claude-code", model, input, output, cache });
+      } else {
+        prev.input = Math.max(prev.input, input);
+        prev.output = Math.max(prev.output, output);
+        prev.cache = Math.max(prev.cache, cache);
+      }
+      return;
+    }
+
+    // 2. Antigravity PLANNER_RESPONSE (DONE)
+    if (e.type === "PLANNER_RESPONSE" && e.status === "DONE") {
+      const date = validUtcDate(e.created_at);
+      const model = e.model;
+      if (!date || typeof model !== "string" || !model || model === "<synthetic>") return;
+
+      const input = nonNeg(e.input_tokens);
+      const output = nonNeg(e.output_tokens);
+      const cache = nonNeg(e.cache_read_tokens);
+      if (input === 0 && output === 0 && cache === 0) return;
+
+      const key =
+        e.step_index !== undefined && e.step_index !== null
+          ? `ag:${dirName(fileKey)}:${e.step_index}`
+          : `ag:line:${fileKey}:${lineIndex}`;
+
+      const prev = this.seen.get(key);
+      if (!prev) {
+        this.seen.set(key, { date, tool: "antigravity", model, input, output, cache });
+      } else {
+        prev.input = Math.max(prev.input, input);
+        prev.output = Math.max(prev.output, output);
+        prev.cache = Math.max(prev.cache, cache);
+      }
+      return;
+    }
+
+    // 3. Codex CLI session metadata / token_count events
+    if (
+      (e.type === "turn_context" || e.type === "session_meta") &&
+      typeof e.payload?.model === "string" &&
+      e.payload.model
+    ) {
+      this.getCodexState(fileKey).model = e.payload.model;
+      return;
+    }
+
+    if (e.type === "event_msg" && e.payload?.type === "token_count") {
+      const date = validUtcDate(e.timestamp) || dateFromPath(fileKey);
+      const info = e.payload?.info;
+      if (!date || !info || typeof info !== "object") return;
+
+      const state = this.getCodexState(fileKey);
+      let rawInput = 0;
+      let output = 0;
+      let cached = 0;
+
+      if (info.total_token_usage && typeof info.total_token_usage === "object") {
+        const curInput = nonNeg(info.total_token_usage.input_tokens);
+        const curOutput = nonNeg(info.total_token_usage.output_tokens);
+        const curCached = nonNeg(info.total_token_usage.cached_input_tokens);
+
+        rawInput = Math.max(0, curInput - state.prevTotal.input);
+        output = Math.max(0, curOutput - state.prevTotal.output);
+        cached = Math.max(0, curCached - state.prevTotal.cached);
+
+        state.prevTotal.input = Math.max(state.prevTotal.input, curInput);
+        state.prevTotal.output = Math.max(state.prevTotal.output, curOutput);
+        state.prevTotal.cached = Math.max(state.prevTotal.cached, curCached);
+      } else if (info.last_token_usage && typeof info.last_token_usage === "object") {
+        rawInput = nonNeg(info.last_token_usage.input_tokens);
+        output = nonNeg(info.last_token_usage.output_tokens);
+        cached = nonNeg(info.last_token_usage.cached_input_tokens);
+      } else {
+        return;
+      }
+
+      const input = Math.max(0, rawInput - cached);
+      const cache = cached;
+      if (input === 0 && output === 0 && cache === 0) return;
+
+      this.codexItems.push({
+        date,
+        tool: "codex",
+        model: state.model,
+        input,
+        output,
+        cache,
+      });
     }
   }
 
   rows(): UsageRow[] {
     const buckets = new Map<string, UsageRow>();
-    for (const c of this.seen.values()) {
-      const k = `${c.date}\0${c.model}`;
-      const cache = c.cacheCreate + c.cacheRead;
+    for (const c of [...this.seen.values(), ...this.codexItems]) {
+      const k = `${c.date}\0${c.tool}\0${c.model}`;
       const b = buckets.get(k);
       if (!b) {
         buckets.set(k, {
           date: c.date,
-          tool: "claude-code",
+          tool: c.tool,
           model: c.model,
           input_tokens: c.input,
           output_tokens: c.output,
-          cache_tokens: cache,
+          cache_tokens: c.cache,
         });
       } else {
         b.input_tokens += c.input;
         b.output_tokens += c.output;
-        b.cache_tokens += cache;
+        b.cache_tokens += c.cache;
       }
     }
-    return [...buckets.values()].sort((a, b) =>
-      a.date !== b.date ? (a.date < b.date ? -1 : 1) : a.model < b.model ? -1 : a.model > b.model ? 1 : 0,
-    );
+    return [...buckets.values()].sort((a, b) => {
+      if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+      if (a.tool !== b.tool) return a.tool < b.tool ? -1 : 1;
+      if (a.model !== b.model) return a.model < b.model ? -1 : 1;
+      return 0;
+    });
   }
 }
 
@@ -92,11 +222,15 @@ export async function parseFiles(
   files: File[],
   onProgress?: (done: number, total: number) => void,
 ): Promise<UsageRow[]> {
-  const jsonl = files.filter((f) => f.name.endsWith(".jsonl"));
+  const jsonl = files.filter(
+    (f) => f.name.endsWith(".jsonl") && f.name !== "transcript_full.jsonl",
+  );
   const agg = new UsageAggregator();
   for (let i = 0; i < jsonl.length; i++) {
     const text = await jsonl[i].text();
-    const key = (jsonl[i] as File & { webkitRelativePath?: string }).webkitRelativePath || jsonl[i].name;
+    const key =
+      (jsonl[i] as File & { webkitRelativePath?: string }).webkitRelativePath ||
+      jsonl[i].name;
     const lines = text.split("\n");
     for (let n = 0; n < lines.length; n++) agg.addLine(lines[n], key, n);
     onProgress?.(i + 1, jsonl.length);

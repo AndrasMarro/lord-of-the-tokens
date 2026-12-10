@@ -332,3 +332,191 @@ h2 {
 .footer-links a:hover {
   text-decoration: underline;
 }
+
+.token-card summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.95rem;
+  margin-bottom: 0.75rem;
+}
+
+.lb-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.lb-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.timeframe-pills {
+  display: inline-flex;
+  background: #0d1117;
+  border: 1px solid #30363d;
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.pill-btn {
+  background: transparent;
+  border: none;
+  color: #8b949e;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.3rem 0.6rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.pill-btn:hover {
+  color: #e6edf3;
+}
+
+.pill-btn-active {
+  background: #21262d;
+  color: #e6edf3;
+}
+
+.btn-xs {
+  padding: 0.32rem 0.65rem;
+  font-size: 0.78rem;
+}
+
+.lb-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.lb-row {
+  display: grid;
+  grid-template-columns: 2.2rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 10px;
+  background: #0d1117;
+  border: 1px solid #21262d;
+}
+
+.lb-row-me {
+  border-color: rgba(88, 166, 255, 0.55);
+  background: rgba(56, 139, 253, 0.08);
+}
+
+.lb-rank {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #8b949e;
+}
+
+.lb-rank-1 {
+  color: #e3b341;
+}
+
+.lb-rank-2 {
+  color: #c9d1d9;
+}
+
+.lb-rank-3 {
+  color: #d29922;
+}
+
+.lb-user {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.avatar-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #21262d;
+  color: #e6edf3;
+  font-size: 0.8rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.lb-user-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.lb-name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.lb-name {
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.lb-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.08rem 0.42rem;
+  border-radius: 999px;
+  background: rgba(56, 139, 253, 0.2);
+  color: #79c0ff;
+}
+
+.lb-tool-pill {
+  font-size: 0.68rem;
+  padding: 0.08rem 0.42rem;
+  border-radius: 999px;
+  background: #21262d;
+  color: #8b949e;
+  border: 1px solid #30363d;
+}
+
+.lb-bar-track {
+  height: 5px;
+  width: 100%;
+  border-radius: 999px;
+  background: #161b22;
+  overflow: hidden;
+}
+
+.lb-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #388bfd, #58a6ff);
+}
+
+.lb-score {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.lb-total {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.lb-breakdown {
+  font-size: 0.74rem;
+  color: #8b949e;
+}
