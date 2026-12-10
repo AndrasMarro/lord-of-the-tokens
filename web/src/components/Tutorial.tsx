@@ -23,7 +23,7 @@ type Props = {
   onStartTour: () => void;
 };
 
-const STEPS = 4;
+const STEPS = 5;
 const OSES: OS[] = ["linux", "mac", "windows"];
 
 function Body(p: Props) {
@@ -47,7 +47,7 @@ function Body(p: Props) {
         <span className="muted tut-count">{t.stepOf(step + 1, STEPS)}</span>
       </div>
 
-      {(step === 1 || step === 2) && (
+      {(step === 2 || step === 3) && (
         <div className="tut-os">
           <span className="muted">{t.osLabel}:</span>
           <div className="segmented" role="radiogroup" aria-label={t.osLabel}>
@@ -69,6 +69,20 @@ function Body(p: Props) {
       )}
 
       {step === 0 && (
+        <section className="tut-video-slide">
+          <h3 className="day-h">{t.videoTitle}</h3>
+          <button type="button" className="tut-video" onClick={p.onStartTour}>
+            <span className="tut-video-play" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" /></svg>
+            </span>
+            <span className="tut-video-name">{translations[p.lang].tour.start}</span>
+            <span className="tut-video-meta">{t.videoMeta}</span>
+          </button>
+          <p className="muted">{translations[p.lang].tour.startHint}</p>
+        </section>
+      )}
+
+      {step === 1 && (
         <section>
           <h3 className="day-h">{t.intro.title}</h3>
           <ol className="tut-points">
@@ -76,16 +90,10 @@ function Body(p: Props) {
           </ol>
           <h3 className="day-h">{t.intro.scoreTitle}</h3>
           <p>{t.intro.scoreText}</p>
-          <div className="tut-tour">
-            <p className="muted">{translations[p.lang].tour.startHint}</p>
-            <button type="button" className="btn btn-secondary" onClick={p.onStartTour}>
-              {translations[p.lang].tour.start}
-            </button>
-          </div>
         </section>
       )}
 
-      {step === 1 && (
+      {step === 2 && (
         <section>
           <h3 className="day-h">{t.upload.title}</h3>
           <p>{t.upload.intro}</p>
@@ -115,7 +123,7 @@ function Body(p: Props) {
         </section>
       )}
 
-      {step === 2 && (
+      {step === 3 && (
         <section>
           <h3 className="day-h">{t.auto.title}</h3>
           <p>{t.auto.intro}</p>
@@ -147,7 +155,7 @@ function Body(p: Props) {
         </section>
       )}
 
-      {step === 3 && (
+      {step === 4 && (
         <section>
           <h3 className="day-h">{t.issues.title}</h3>
           {t.issues.items.map((it) => (

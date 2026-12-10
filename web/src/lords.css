@@ -14,9 +14,11 @@
 
 /* Title tiles at the top of the leaderboard */
 .lords { margin: 1.1rem 0 1.3rem; }
-.lords-help { margin: 0 0 0.6rem; font-size: 0.82rem; }
+.lords { text-align: center; }
+.lords-title { margin: 0 0 0.3rem; font-family: var(--font-display); font-size: 1.25rem; }
+.lords-help { margin: 0 auto 0.8rem; max-width: 62ch; font-size: 0.82rem; }
 .lords-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.6rem; }
-.lord-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; padding: 0.7rem 0.8rem; border: 1px solid var(--border-divider); border-radius: 8px; background: var(--bg-elevated); font-size: 0.85rem; }
+.lord-tile { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.25rem; padding: 0.8rem 0.8rem; border: 1px solid var(--border-divider); border-radius: 8px; background: var(--bg-elevated); font-size: 0.85rem; }
 .lord-tile-equipped { border-color: var(--border-gold); background: var(--gold-tint); }
 .lord-range { font-size: 0.76rem; }
 .lord-holder { font-size: 1rem; overflow-wrap: anywhere; }
@@ -24,12 +26,19 @@
 .lord-tile .btn { margin-top: 0.3rem; }
 
 /* Crown next to a name, ring around the worn title, amount inside a badge */
-.lord-crown { width: 1.05rem; height: 1.05rem; flex: none; fill: #f59e0b; filter: drop-shadow(0 1px 3px color-mix(in srgb, #f59e0b 55%, transparent)); }
+.lord-mark { width: 1.05rem; height: 1.05rem; flex: none; fill: currentColor; }
+.lord-mark-day { color: #059669; }
+.lord-mark-week { color: #2563eb; }
+.lord-mark-month { color: #7c3aed; }
+.lord-mark-tokens { color: #f59e0b; filter: drop-shadow(0 1px 3px color-mix(in srgb, #f59e0b 55%, transparent)); }
+:root[data-theme="dark"] .lord-mark-day { color: #34d399; }
+:root[data-theme="dark"] .lord-mark-week { color: #60a5fa; }
+:root[data-theme="dark"] .lord-mark-month { color: #a78bfa; }
 .lord-badge-worn { box-shadow: 0 0 0 2px var(--bg-panel), 0 0 0 3.5px currentColor; }
 .lord-badge-tokens.lord-badge-worn { box-shadow: 0 0 0 2px var(--bg-panel), 0 0 0 3.5px #b45309, 0 2px 10px color-mix(in srgb, #f59e0b 40%, transparent); }
 .lord-badge-amt { margin-left: 0.15rem; padding-left: 0.4rem; border-left: 1px solid currentColor; font-weight: 500; opacity: 0.85; }
 .lb-titles { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.15rem 0 0.35rem; }
 .settings-titles { list-style: none; margin: 0 0 0.4rem; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
 .settings-titles li { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem; }
-.settings-who .lord-crown { width: 1.2rem; height: 1.2rem; }
-.user-pill .lord-crown { width: 0.95rem; height: 0.95rem; }
+.settings-who .lord-mark { width: 1.2rem; height: 1.2rem; }
+.user-pill .lord-mark { width: 0.95rem; height: 0.95rem; }

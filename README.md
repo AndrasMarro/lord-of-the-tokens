@@ -55,7 +55,7 @@ Lord of the Tokens reads them for you, in your browser, and turns them into a da
 
 ### A dashboard that explains itself
 
-Today's tokens, 30 days of history, split by tool, token type and model. Click a day and a modal shows the models you used and a 24-hour chart of when you were busiest (Zurich time). Filter it by tool or model, and open the hour list for the models per hour. Under the total sits **what your usage is worth at API prices**. Click it for the cost per model, the prices used and how they were derived.
+Pick **Today, 7 days, 30 days or All time** and see the total, the history (for *Today*: the hours of today), and the split by tool, token type and model. Click a day and a modal shows the models you used and a 24-hour chart of when you were busiest (Zurich time). Filter it by tool or model, and open the hour list for the models per hour. Under the total sits **what your usage is worth at API prices**. Click it for the cost per model, the prices used and how they were derived.
 
 <p align="center">
   <img src="web/public/img/dashboard-light.jpg" width="49%" alt="Dashboard with a 30-day history of token usage, split by tool">
@@ -72,6 +72,8 @@ Rank against everyone, or only against your GitHub followers and following who a
 </p>
 
 An *Incl. cache* switch (off by default) re-ranks the view with cache counted. It only changes that view, never the titles.
+
+**Most used** sits under the list: the most used tools and models among the people you may see (counted in the database, respecting visibility), next to the world's most used models. The world side is OpenRouter's public ranking for one day. It only covers API traffic routed through OpenRouter, so it is a hint, not the whole world. `node scripts/update-world-usage.mjs` refreshes it.
 
 ### Profiles and awards
 

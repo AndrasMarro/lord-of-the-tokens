@@ -6,12 +6,12 @@ import { Modal } from "./Modal";
 import { TOOL_LABELS } from "./UsageChart";
 import "../eco.css";
 
-type Props = { lang: Lang; open: boolean; rows: DailyRow[]; onClose: () => void };
+type Props = { lang: Lang; open: boolean; rows: DailyRow[]; rangeName: string; onClose: () => void };
 
 const today = () => new Date().toISOString().slice(0, 10);
 
 /** The value of the shown usage at API list prices, per model, with the prices used and how they were derived. */
-export function CostModal({ lang, open, rows, onClose }: Props) {
+export function CostModal({ lang, open, rows, rangeName, onClose }: Props) {
   const t = translations[lang];
   const locale = numberLocale(lang);
   const c = useMemo(() => costOf(rows), [rows]);
@@ -31,7 +31,7 @@ export function CostModal({ lang, open, rows, onClose }: Props) {
         <>
           <p className="day-total">
             <span className="day-total-num">≈ {formatUsd(c.usd, locale)}</span>
-            <span className="muted">{t.cost.period}</span>
+            <span className="muted">{t.cost.period(rangeName)}</span>
           </p>
           {pct < 100 && <p className="muted eco-period">{t.cost.coverage(pct)}</p>}
 

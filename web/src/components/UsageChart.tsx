@@ -254,7 +254,8 @@ export function UsageBarChart({
       const plotW = Math.max(10, width - pad.left - pad.right);
       const plotH = Math.max(10, height - pad.top - pad.bottom);
       const stepX = plotW / Math.max(1, curSeries.length);
-      const barW = Math.max(4, Math.min(18, Math.floor(stepX - (width < 460 ? 3 : 5))));
+      // Long histories ("All time") get thin bars instead of overlapping ones.
+      const barW = Math.max(Math.min(4, Math.max(1, Math.floor(stepX))), Math.min(18, Math.floor(stepX - (width < 460 ? 3 : 5))));
 
       let needsNextFrame = false;
 

@@ -90,6 +90,8 @@ export type TutorialTexts = {
   play: string;
   pause: string;
   replay: string;
+  videoTitle: string;
+  videoMeta: string;
   osLabel: string;
   osDetected: string;
   osNames: { windows: string; mac: string; linux: string };
@@ -155,7 +157,9 @@ export type Translations = {
   heroTitle: string;
   heroCopy: string;
   signInWithGitHub: string;
-  kpi30Days: string;
+  kpiRange: (range: string) => string;
+  rangeAria: string;
+  todayHoursTitle: string;
   kpiToday: string;
   kpiValue: string;
   kpiFootprint: string;
@@ -237,7 +241,6 @@ export type Translations = {
   includeCache: string;
   includeCacheTitle: string;
   lordTitles: Record<LordTitle, string>;
-  crownAria: string;
   streak: {
     title: string;
     days: (n: number) => string;
@@ -270,7 +273,7 @@ export type Translations = {
     title: string;
     lead: string;
     kpiHint: string;
-    period: string;
+    period: (range: string) => string;
     coverage: (pct: number) => string;
     modelsTitle: string;
     unpricedTitle: string;
@@ -292,7 +295,7 @@ export type Translations = {
     kpiHint: string;
     lead: string;
     empty: string;
-    period: string;
+    period: (range: string) => string;
     energy: string;
     water: string;
     co2: string;
@@ -317,6 +320,22 @@ export type Translations = {
   lordRanges: Record<LordTitle, string>;
   awardsTitle: string;
   awardsHelp: string;
+  topLordsTitle: string;
+  mostUsed: {
+    title: string;
+    communityTitle: string;
+    communityNote: (range: string) => string;
+    worldTitle: string;
+    worldNote: (date: string) => string;
+    worldCaveat: string;
+    source: string;
+    tools: string;
+    models: string;
+    users: (n: number) => string;
+    empty: string;
+    loading: string;
+    error: string;
+  };
   awardYou: string;
   awardNobody: string;
   awardEquip: string;
@@ -414,13 +433,15 @@ export const translations: Record<Lang, Translations> = {
     heroCopy:
       "Verfolge deine tägliche Token-Nutzung in Echtzeit und vergleiche dich in der Rangliste – ohne Prompts oder Projektpfade hochzuladen. Dein Profil ist standardmäßig für andere angemeldete Nutzer sichtbar; du kannst es jederzeit auf „nur Kontakte“ oder privat stellen.",
     signInWithGitHub: "Mit GitHub anmelden",
-    kpi30Days: "30 Tage · ohne Cache",
+    kpiRange: (range) => `${range} · ohne Cache`,
+    rangeAria: "Zeitraum der Übersicht",
+    todayHoursTitle: "Heute nach Stunden",
     kpiToday: "Heute",
     kpiValue: "Wert zu API-Preisen",
     kpiFootprint: "Fußabdruck (geschätzt)",
     kpiActiveDays: "Aktive Tage",
     tokensUnit: "Tokens",
-    breakdownAriaLabel: "Aufschlüsselung der letzten 30 Tage",
+    breakdownAriaLabel: "Aufschlüsselung des gewählten Zeitraums",
     breakdownByTool: "Nach Tool",
     breakdownByType: "Nach Token-Art",
     breakdownTopModels: "Top-Modelle",
@@ -438,8 +459,8 @@ export const translations: Record<Lang, Translations> = {
     emptyUsageStrong: "Auto-Sync",
     emptyUsageAfter: "ein oder lade einen Log-Ordner hoch.",
     emptyOpenSyncCta: "Sync einrichten",
-    chartTitle: "Verlauf (30 Tage)",
-    chartAriaLabel: "Tägliche Token-Nutzung der letzten 30 Tage",
+    chartTitle: "Verlauf",
+    chartAriaLabel: "Tägliche Token-Nutzung im gewählten Zeitraum",
     chartHoverHint: "Balken anklicken für Details",
     chartPointLabel: (date, formattedTokens) => `${date} · ${formattedTokens} Tokens`,
     dayHoursTitle: "Aktivität nach Stunde",
@@ -499,12 +520,12 @@ export const translations: Record<Lang, Translations> = {
     includeCache: "Inkl. Cache",
     includeCacheTitle: "Cache in die Reihenfolge dieser Ansicht einrechnen. Die Titel zählen weiterhin ohne Cache.",
     tour: {
-      start: "Tour als Video ansehen",
+      start: "Video ansehen",
       startHint: "Lieber ansehen als lesen? Die Tour läuft von allein wie ein kurzes Video: Die Seite wird abgedunkelt, ein Mauszeiger zeigt, wo du klickst, und das Systemfenster wird nachgespielt. Du kannst jederzeit pausieren, zurückspringen oder überspringen.",
       steps: {
         folder: { title: "Hier startest du", text: "Klick auf „Ordner auswählen“. Dann öffnet sich das Fenster deines Systems, in dem du den Log-Ordner deines Tools wählst. Wir haben die Karte für dich aufgeklappt." },
         dialog: { title: "Im Fenster deines Systems", text: "So läuft es ab: den Pfad eintippen, Enter drücken, bestätigen. Wähle dein System und dein Tool, dann siehst du den passenden Pfad." },
-        chart: { title: "Danach: dein Verlauf", text: "Nach dem Upload erscheinen hier deine letzten 30 Tage. Ein Klick auf einen Balken öffnet die Tagesansicht mit Modellen und der ungefähren Uhrzeit." },
+        chart: { title: "Danach: dein Verlauf", text: "Nach dem Upload erscheint hier dein Verlauf. Oben stellst du Heute, 7 Tage, 30 Tage oder Gesamt ein. Ein Klick auf einen Balken öffnet die Tagesansicht mit Modellen und der ungefähren Uhrzeit." },
         tools: { title: "Tools getrennt ansehen", text: "Nutzt du mehrere Tools, erscheint über dem Diagramm ein Filter: Alle, Claude Code, Codex, Antigravity, Grok. So siehst du jedes Tool für sich." },
         streak: { title: "Deine tägliche Flamme", text: "Jeder Tag mit Nutzung zündet eine Flamme. Die Zahl links ist deine Serie: wie viele Tage du in Folge etwas vibegecodet hast. Heute noch nichts? Dann geht sie um Mitternacht aus." },
         leaderboard: { title: "Die Rangliste", text: "Ein Klick auf „Rangliste“ bringt dich zum Vergleich mit allen anderen. Du kannst auf deine GitHub-Kontakte filtern und den Cache zuschalten." },
@@ -530,7 +551,7 @@ export const translations: Record<Lang, Translations> = {
       title: "Geschätzte Kosten",
       lead: "Was deine Tokens zu API-Listenpreisen kosten würden. Das ist der Wert deiner Nutzung, nicht deine Rechnung: mit einem Abo (Claude Max, ChatGPT Plus …) zahlst du pauschal. Credits steht in keinem der Logs, deshalb rechnen wir in Dollar.",
       kpiHint: "Wert zu API-Preisen, Cache eingerechnet",
-      period: "Letzte 30 Tage",
+      period: (range) => range,
       coverage: (pct) => `Für ${pct} % der Tokens ist ein Preis hinterlegt, der Rest fehlt in der Summe.`,
       modelsTitle: "Nach Modell",
       unpricedTitle: "Kein Preis hinterlegt",
@@ -554,10 +575,10 @@ export const translations: Record<Lang, Translations> = {
     },
     eco: {
       title: "Strom, Wasser und CO₂ deiner Tokens",
-      kpiHint: "Strom, Wasser und CO₂ deiner 30 Tage, grob geschätzt",
+      kpiHint: "Strom, Wasser und CO₂ im gewählten Zeitraum, grob geschätzt",
       lead: "Eine grobe Schätzung, was deine Tokens in den Rechenzentren gekostet haben könnten. Ein Gedankenspiel, keine Messung.",
-      empty: "Noch keine Nutzung in den letzten 30 Tagen. Lade zuerst Logs hoch.",
-      period: "Deine letzten 30 Tage, alle Tools, inklusive Cache.",
+      empty: "Noch keine Nutzung im gewählten Zeitraum. Lade zuerst Logs hoch.",
+      period: (range) => `${range}, alle Tools, inklusive Cache.`,
       energy: "Strom",
       water: "Wasser",
       co2: "CO₂",
@@ -585,7 +606,6 @@ export const translations: Record<Lang, Translations> = {
       disclaimer: "Alles wird im Browser aus deinen Tageszahlen gerechnet, es wird nichts gespeichert oder gesendet. Das ist keine Klimabilanz.",
     },
     lordTitles: { day: "Lord des Tages", week: "Lord der Woche", month: "Lord des Monats", tokens: "Lord of the Tokens" },
-    crownAria: "Trägt mindestens einen Titel",
     streak: {
       title: "Tägliche Flamme",
       days: (n) => (n === 1 ? "Tag in Folge" : "Tage in Folge"),
@@ -607,6 +627,22 @@ export const translations: Record<Lang, Translations> = {
       tokens: "Platz 1 insgesamt",
     },
     awardsTitle: "Auszeichnungen",
+    topLordsTitle: "Top Lords",
+    mostUsed: {
+      title: "Meistgenutzt",
+      communityTitle: "In der Community",
+      communityNote: (range) => `${range} · alle Profile, die du sehen darfst · Eingabe + Ausgabe`,
+      worldTitle: "In der Welt",
+      worldNote: (date) => `OpenRouter, Tagesstand ${date} · Eingabe + Ausgabe`,
+      worldCaveat: "Das ist nur der über OpenRouter vermittelte API-Verkehr eines einzelnen Tages, also weder Chat-Apps wie ChatGPT noch die ganze Welt. Ein Tag schwankt stark.",
+      source: "Quelle: OpenRouter-Rangliste",
+      tools: "Tools",
+      models: "Modelle",
+      users: (n) => (n === 1 ? "1 Person" : `${n} Personen`),
+      empty: "In diesem Zeitraum gibt es noch keine sichtbare Nutzung.",
+      loading: "Lade…",
+      error: "Die Community-Zahlen konnten nicht geladen werden.",
+    },
     awardsHelp:
       "Wer in der Rangliste auf Platz 1 steht, trägt den Titel. Rüste einen davon aus, dann sehen ihn alle neben deinem Namen. Gewertet werden Eingabe + Ausgabe aller Tools, so wie du sie in der Rangliste siehst.",
     awardYou: "Du",
@@ -719,6 +755,8 @@ export const translations: Record<Lang, Translations> = {
       back: "Zurück",
       done: "Fertig",
       stepOf: (n, total) => `Schritt ${n} von ${total}`,
+      videoTitle: "Erst ansehen, dann loslegen",
+      videoMeta: "Läuft von allein · unter einer Minute · jederzeit pausieren oder überspringen",
       play: "Abspielen",
       pause: "Pause",
       replay: "Nochmal ansehen",
@@ -794,7 +832,7 @@ export const translations: Record<Lang, Translations> = {
           { q: "Der Button „Ordner auswählen“ tut nichts", a: "Nutze einen Browser am Computer (Chrome, Edge, Firefox, Safari). Auf Handys gibt es keine Ordnerauswahl. Wähle den Ordner selbst aus, nicht eine einzelne Datei darin." },
           { q: "Und Perplexity, ChatGPT oder Grok im Browser?", a: "Diese Web-Apps speichern keine Token-Zähler auf deinem Rechner, deshalb können wir sie nicht auslesen. Unterstützt wird Grok Build, das Terminal-Programm (Ordner .grok/sessions). Für Perplexity gibt es nur den Weg über eine CSV, zum Beispiel aus dem API-Export: Karte „Daten hochladen“, dann „CSV importieren“." },
           { q: "Das Token ist weg oder der Befehl geht nicht mehr", a: "Das Token wird nur einmal angezeigt. Erzeuge ein neues, das alte wird dabei ungültig." },
-          { q: "Im Diagramm fehlen Tage oder Tools", a: "Das Diagramm zeigt die letzten 30 Tage. Lade die Ordner aller Tools hoch, die du nutzt, jeden einzeln. Ältere Tage zählen nach dem Upload in der Rangliste unter „Gesamt“." },
+          { q: "Im Diagramm fehlen Tage oder Tools", a: "Das Diagramm zeigt standardmäßig die letzten 30 Tage. Über „Gesamt“ oben siehst du alles. Lade die Ordner aller Tools hoch, die du nutzt, jeden einzeln." },
         ],
       },
     },
@@ -859,13 +897,15 @@ export const translations: Record<Lang, Translations> = {
     heroCopy:
       "Track your daily token usage in real time and compare on the leaderboard — without uploading prompts or project paths. Your profile is visible to other signed-in users by default; you can switch to connections-only or private at any time.",
     signInWithGitHub: "Sign in with GitHub",
-    kpi30Days: "30 days · excl. cache",
+    kpiRange: (range) => `${range} · excl. cache`,
+    rangeAria: "Time range of the overview",
+    todayHoursTitle: "Today by hour",
     kpiToday: "Today",
     kpiValue: "Value at API prices",
     kpiFootprint: "Footprint (estimated)",
     kpiActiveDays: "Active days",
     tokensUnit: "tokens",
-    breakdownAriaLabel: "30-day breakdown",
+    breakdownAriaLabel: "Breakdown of the chosen time range",
     breakdownByTool: "By tool",
     breakdownByType: "By token type",
     breakdownTopModels: "Top models",
@@ -883,8 +923,8 @@ export const translations: Record<Lang, Translations> = {
     emptyUsageStrong: "Auto-Sync",
     emptyUsageAfter: "below or upload a log folder.",
     emptyOpenSyncCta: "Configure sync",
-    chartTitle: "History (30 days)",
-    chartAriaLabel: "Daily token usage over the last 30 days",
+    chartTitle: "History",
+    chartAriaLabel: "Daily token usage in the chosen time range",
     chartHoverHint: "Click a bar for details",
     chartPointLabel: (date, formattedTokens) => `${date} · ${formattedTokens} tokens`,
     dayHoursTitle: "Activity by hour",
@@ -944,12 +984,12 @@ export const translations: Record<Lang, Translations> = {
     includeCache: "Incl. cache",
     includeCacheTitle: "Count cache in the order of this view. Titles still count without cache.",
     tour: {
-      start: "Watch the tour",
+      start: "Watch the video",
       startHint: "Would you rather watch than read? The tour plays by itself like a short video: the page dims, a cursor shows where to click and your system window is replayed. You can pause, jump back or skip at any time.",
       steps: {
         folder: { title: "Start here", text: "Click \"Choose folder\". Your system's file window opens, where you pick your tool's log folder. We opened the card for you." },
         dialog: { title: "In your system window", text: "This is how it goes: type the path, press Enter, confirm. Pick your system and your tool to see the matching path." },
-        chart: { title: "Afterwards: your history", text: "After the upload your last 30 days appear here. A click on a bar opens the day view with models and roughly when you worked." },
+        chart: { title: "Afterwards: your history", text: "After the upload your history appears here. Up top you pick Today, 7 days, 30 days or All time. A click on a bar opens the day view with models and roughly when you worked." },
         tools: { title: "See each tool on its own", text: "If you use several tools, a filter appears above the chart: All, Claude Code, Codex, Antigravity, Grok. That shows each tool by itself." },
         streak: { title: "Your daily flame", text: "Every day with usage lights a flame. The number on the left is your streak: how many days in a row you vibecoded something. Nothing yet today? Then it goes out at midnight." },
         leaderboard: { title: "The leaderboard", text: "A click on \"Leaderboard\" takes you to the comparison with everyone else. You can filter to your GitHub contacts and switch the cache on." },
@@ -975,7 +1015,7 @@ export const translations: Record<Lang, Translations> = {
       title: "Estimated cost",
       lead: "What your tokens would cost at API list prices. That is the value of your usage, not your bill: with a subscription (Claude Max, ChatGPT Plus …) you pay a flat fee. No tool writes credits into its logs, so we count in dollars.",
       kpiHint: "value at API prices, cache included",
-      period: "Last 30 days",
+      period: (range) => range,
       coverage: (pct) => `A price is known for ${pct} % of the tokens, the rest is missing from the total.`,
       modelsTitle: "By model",
       unpricedTitle: "No price on file",
@@ -999,10 +1039,10 @@ export const translations: Record<Lang, Translations> = {
     },
     eco: {
       title: "Power, water and CO₂ of your tokens",
-      kpiHint: "power, water and CO₂ of your 30 days, roughly estimated",
+      kpiHint: "power, water and CO₂ in the chosen time range, roughly estimated",
       lead: "A rough guess of what your tokens may have cost in the data centres. A thought experiment, not a measurement.",
-      empty: "No usage in the last 30 days yet. Upload your logs first.",
-      period: "Your last 30 days, all tools, cache included.",
+      empty: "No usage in the chosen time range yet. Upload your logs first.",
+      period: (range) => `${range}, all tools, cache included.`,
       energy: "Power",
       water: "Water",
       co2: "CO₂",
@@ -1030,7 +1070,6 @@ export const translations: Record<Lang, Translations> = {
       disclaimer: "Everything is computed in your browser from your daily counters, nothing is stored or sent. This is not a carbon footprint.",
     },
     lordTitles: { day: "Lord of the Day", week: "Lord of the Week", month: "Lord of the Month", tokens: "Lord of the Tokens" },
-    crownAria: "Holds at least one title",
     streak: {
       title: "Daily flame",
       days: (n) => (n === 1 ? "day in a row" : "days in a row"),
@@ -1052,6 +1091,22 @@ export const translations: Record<Lang, Translations> = {
       tokens: "First place of all time",
     },
     awardsTitle: "Awards",
+    topLordsTitle: "Top Lords",
+    mostUsed: {
+      title: "Most used",
+      communityTitle: "In the community",
+      communityNote: (range) => `${range} · all profiles you may see · input + output`,
+      worldTitle: "In the world",
+      worldNote: (date) => `OpenRouter, as of ${date} · input + output`,
+      worldCaveat: "This is only the API traffic routed through OpenRouter on a single day, so neither chat apps like ChatGPT nor the whole world. One day varies a lot.",
+      source: "Source: OpenRouter rankings",
+      tools: "Tools",
+      models: "Models",
+      users: (n) => (n === 1 ? "1 person" : `${n} people`),
+      empty: "No visible usage in this range yet.",
+      loading: "Loading…",
+      error: "Could not load the community numbers.",
+    },
     awardsHelp:
       "Whoever is first on the leaderboard holds the title. Equip one and everyone sees it next to your name. Scored by input + output across all tools, as you see it on the leaderboard.",
     awardYou: "You",
@@ -1164,6 +1219,8 @@ export const translations: Record<Lang, Translations> = {
       back: "Back",
       done: "Done",
       stepOf: (n, total) => `Step ${n} of ${total}`,
+      videoTitle: "Watch first, then start",
+      videoMeta: "Plays by itself · under a minute · pause or skip any time",
       play: "Play",
       pause: "Pause",
       replay: "Watch again",
@@ -1239,7 +1296,7 @@ export const translations: Record<Lang, Translations> = {
           { q: "The “Choose folder” button does nothing", a: "Use a browser on a computer (Chrome, Edge, Firefox, Safari). Phones have no folder picker. Pick the folder itself, not a single file inside it." },
           { q: "What about Perplexity, ChatGPT or Grok in the browser?", a: "These web apps keep no token counters on your computer, so we cannot read them. Grok Build, the terminal program, is supported (folder .grok/sessions). For Perplexity the only route is a CSV, for example from the API export: the upload card, then \"Import CSV\"." },
           { q: "The token is gone or the command no longer works", a: "The token is shown only once. Create a new one, which invalidates the old one." },
-          { q: "Days or tools are missing in the chart", a: "The chart shows the last 30 days. Upload the folder of every tool you use, one at a time. Older days count on the leaderboard under “All time” after the upload." },
+          { q: "Days or tools are missing in the chart", a: "By default the chart shows the last 30 days. “All time” up top shows everything. Upload the folder of every tool you use, one at a time." },
         ],
       },
     },

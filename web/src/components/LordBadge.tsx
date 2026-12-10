@@ -37,12 +37,12 @@ export function LordBadge({ title, lang, worn = false, amount }: BadgeProps) {
   );
 }
 
-/** The gold crown next to a name: this person holds at least one title. */
-export function LordCrown({ label }: { label: string }) {
+/** The mark next to a name: the emblem of the highest title this person holds (crown, moon, star or sun). */
+export function LordMark({ title, label }: { title: LordTitle; label: string }) {
   return (
-    <svg className="lord-crown" viewBox="0 0 16 16" role="img" aria-label={label}>
+    <svg className={`lord-mark lord-mark-${title}`} viewBox="0 0 16 16" role="img" aria-label={label}>
       <title>{label}</title>
-      <path d="M1 4l3.5 3.5L8 2l3.5 5.5L15 4l-1.5 7.5h-11zM2.5 12.75h11v1.5h-11z" />
+      {EMBLEM[title]}
     </svg>
   );
 }

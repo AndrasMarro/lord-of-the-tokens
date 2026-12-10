@@ -111,3 +111,25 @@ export function toBreakdown(rows: DailyRow[], modelLimit = 5): UsageBreakdown {
     topModels: sortedShares(byModel, modelLimit),
   };
 }
+
+/** The time ranges of the overview, like the ones on the leaderboard. */
+export type Range = "today" | "7d" | "30d" | "all";
+export const RANGES: readonly Range[] = ["today", "7d", "30d", "all"];
+
+/** How many days the overview covers. "all" reaches back to the first day with data, but never fewer than 30. */
+export function rangeDays(range: Range, rows: DailyRow[], today: string): number {
+  if (range === "today") return 1;
+  if (range === "7d") return 7;
+  if (range === "30d") return 30;
+  const first = rows.reduce<string | null>((m, r) => (m === null || r.date < m ? r.date : m), null);
+  if (first === null) return 30;
+  const span = Math.round((parseUtcDate(today).getTime() - parseUtcDate(first).getTime()) / 86_400_000) + 1;
+  return Math.max(30, span);
+}
+
+/** The rows that fall into the range; "all" keeps everything. */
+export function rowsInRange(rows: DailyRow[], range: Range, today: string): DailyRow[] {
+  if (range === "all") return rows;
+  const start = toSeries([], rangeDays(range, rows, today), today)[0].date;
+  return rows.filter((r) => r.date >= start);
+}

@@ -24,7 +24,7 @@ type Props = {
   onClose: () => void;
 };
 
-type HoursState = { status: "loading" } | { status: "error" } | { status: "ok"; rows: HourRow[] };
+export type HoursState = { status: "loading" } | { status: "error" } | { status: "ok"; rows: HourRow[] };
 
 const NO_FILTER: DayFilter = { tool: null, model: null };
 
@@ -57,7 +57,7 @@ function Chips({
   );
 }
 
-function HourChart({ lang, state, values }: { lang: Lang; state: HoursState; values: number[] }) {
+export function HourChart({ lang, state, values }: { lang: Lang; state: HoursState; values: number[] }) {
   const t = translations[lang];
   if (state.status === "loading") return <p className="muted">{t.dayHoursLoading}</p>;
   if (state.status === "error") return <p className="muted">{t.dayHoursError}</p>;

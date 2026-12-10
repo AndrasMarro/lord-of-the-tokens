@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { buildDemoHours, type HourRow } from "./dayDetail";
-import { toSeries, type DailyRow } from "./series";
+import { RANGES, rangeDays, rowsInRange, toSeries, type DailyRow, type Range } from "./series";
+import { TodayHours } from "./components/TodayHours";
+import { parseCommunity, type CommunityUsage } from "./community";
 import {
   isSupabaseConfigured,
   supabase,
@@ -21,7 +23,7 @@ import { formatExactTokens, UsageBarChart } from "./components/UsageChart";
 import { SyncPanel } from "./components/SyncPanel";
 import { AccountSettings, type ConnectionsStatus } from "./components/AccountSettings";
 import { ProfileModal } from "./components/ProfileModal";
-import { LordCrown } from "./components/LordBadge";
+import { LordMark } from "./components/LordBadge";
 import { parseLords, titlesOf, type Lord, type LordTitle } from "./lords";
 import { Landing } from "./components/Landing";
 import { Tutorial } from "./components/Tutorial";
@@ -174,6 +176,38 @@ function buildDemoLeaderboard(days: TimeframeDays): LeaderboardEntry[] {
 }
 
 /** Demo titles: whoever leads each range of the demo leaderboard; "alex" is the demo user. */
+const USAGE_COLUMNS = "date, tool, model, input_tokens, output_tokens, cache_tokens";
+
+/** The caller's daily rows since `since` (null = everything). PostgREST returns at most 1,000 rows per request, so long histories are read page by page. */
+async function fetchUsageRows(client: NonNullable<typeof supabase>, since: string | null) {
+  const out: DailyRow[] = [];
+  for (let from = 0; ; from += 1000) {
+    let query = client.from("daily_usage").select(USAGE_COLUMNS);
+    if (since) query = query.gte("date", since);
+    // A full ordering keeps the pages from overlapping or skipping rows.
+    const { data, error } = await query.order("date", { ascending: true }).order("tool").order("model").range(from, from + 999);
+    if (error) return { data: null, error };
+    out.push(...((data as DailyRow[] | null) ?? []));
+    if (!data || data.length < 1000) return { data: out, error: null };
+  }
+}
+
+const DEMO_COMMUNITY: CommunityUsage = {
+  tools: [
+    { tool: "claude-code", model: null, tokens: 38_200_000, users: 5 },
+    { tool: "codex", model: null, tokens: 9_100_000, users: 3 },
+    { tool: "antigravity", model: null, tokens: 6_400_000, users: 2 },
+    { tool: "grok", model: null, tokens: 3_000_000, users: 2 },
+  ],
+  models: [
+    { tool: "claude-code", model: "claude-opus-5-5", tokens: 24_800_000, users: 4 },
+    { tool: "claude-code", model: "claude-sonnet-5-5", tokens: 13_400_000, users: 5 },
+    { tool: "codex", model: "gpt-5-codex", tokens: 9_100_000, users: 3 },
+    { tool: "antigravity", model: "gemini-3-pro", tokens: 6_400_000, users: 2 },
+    { tool: "grok", model: "grok-4.6", tokens: 3_000_000, users: 2 },
+  ],
+};
+
 function buildDemoLords(myTitle: LordTitle | null): Lord[] {
   const ranges: Array<[LordTitle, TimeframeDays]> = [["day", 1], ["week", 7], ["month", 30], ["tokens", null]];
   return ranges.map(([title, days]) => {
@@ -302,6 +336,12 @@ export default function App() {
   // Bumped by every usage refresh and visibility change, so the leaderboard effect refetches.
   const [leaderboardTick, setLeaderboardTick] = useState(0);
   const [dashTool, setDashTool] = useState<string | null>(null);
+  const [range, setRange] = useState<Range>(() => {
+    const saved = localStorage.getItem("lott_range");
+    return RANGES.includes(saved as Range) ? (saved as Range) : "30d";
+  });
+  // 30 days are always loaded (the flame needs them); "All time" reads the whole history.
+  const loadAll = range === "all";
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
@@ -454,12 +494,7 @@ export default function App() {
               .eq("id", userId)
               .maybeSingle()
           : Promise.resolve({ data: null, error: null }),
-        client
-          .from("daily_usage")
-          .select("date, tool, model, input_tokens, output_tokens, cache_tokens")
-          // Only the chart's 30-day window: all-time history would hit PostgREST's 1,000-row cap.
-          .gte("date", toSeries([], 30, todayZurichDate())[0].date)
-          .order("date", { ascending: true }),
+        fetchUsageRows(client, loadAll ? null : toSeries([], 30, todayZurichDate())[0].date),
       ]);
 
       if (!mounted) return;
@@ -521,7 +556,7 @@ export default function App() {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       client.removeChannel(channel);
     };
-  }, [demoMode, session?.user?.id, reloadKey]);
+  }, [demoMode, session?.user?.id, reloadKey, loadAll]);
 
   useEffect(() => {
     if (demoMode) {
@@ -587,14 +622,15 @@ export default function App() {
   const activeTool = dashTool && toolsInRows.includes(dashTool) ? dashTool : null;
   // The flame counts any tool, so it ignores the tool filter of the chart.
   const streakSeries = useMemo(() => toSeries(rows, 30, todayZurich), [rows, todayZurich]);
+  const rangeRows = useMemo(() => rowsInRange(rows, range, todayZurich), [rows, range, todayZurich]);
   const series = useMemo(
     () =>
       toSeries(
-        activeTool ? rows.filter((r) => r.tool === activeTool) : rows,
-        30,
+        activeTool ? rangeRows.filter((r) => r.tool === activeTool) : rangeRows,
+        rangeDays(range, rows, todayZurich),
         todayZurich
       ),
-    [rows, todayZurich, activeTool]
+    [rows, rangeRows, range, todayZurich, activeTool]
   );
 
   const totalTokens = useMemo(
@@ -602,11 +638,11 @@ export default function App() {
     [series]
   );
   const shownRows = useMemo(
-    () => (activeTool ? rows.filter((r) => r.tool === activeTool) : rows),
-    [rows, activeTool]
+    () => (activeTool ? rangeRows.filter((r) => r.tool === activeTool) : rangeRows),
+    [rangeRows, activeTool]
   );
   const cost = useMemo(() => costOf(shownRows), [shownRows]);
-  const eco = useMemo(() => ecoOf(rows), [rows]);
+  const eco = useMemo(() => ecoOf(rangeRows), [rangeRows]);
   const newestDay = useMemo(() => rows.reduce<string | null>((m, r) => (m === null || r.date > m ? r.date : m), null), [rows]);
   const todayTokens = series[series.length - 1]?.tokens ?? 0;
   const activeDays = useMemo(
@@ -764,6 +800,18 @@ export default function App() {
       const { data, error: hourErr } = await supabase.from("hourly_usage").select("hour, tokens, tool, model").eq("date", date);
       if (hourErr) throw new Error(hourErr.message);
       return data ?? [];
+    },
+    [demoMode],
+  );
+
+  // Most used tools and models among the people this user may see (the database applies the visibility).
+  const loadCommunity = useCallback(
+    async (days: number | null): Promise<CommunityUsage> => {
+      if (demoMode) return DEMO_COMMUNITY;
+      if (!supabase) return { tools: [], models: [] };
+      const { data, error: communityErr } = await supabase.rpc("get_community_usage", { p_days: days });
+      if (communityErr) throw new Error(communityErr.message);
+      return parseCommunity(data);
     },
     [demoMode],
   );
@@ -942,7 +990,12 @@ export default function App() {
     (session?.user.user_metadata?.avatar_url as string | undefined) ||
     "";
 
-  const activePct = Math.round((activeDays / 30) * 100);
+  const activePct = Math.round((activeDays / Math.max(1, series.length)) * 100);
+  const rangeNames: Record<Range, string> = { today: t.timeframeToday, "7d": t.timeframe7d, "30d": t.timeframe30d, all: t.timeframeAll };
+  function changeRange(next: Range) {
+    setRange(next);
+    localStorage.setItem("lott_range", next);
+  }
 
   return (
     <>
@@ -1050,7 +1103,7 @@ export default function App() {
                     </span>
                   )}
                   <span className="username">{displayName}</span>
-                  {myTitles.length > 0 && <LordCrown label={t.crownAria} />}
+                  {myTitles.length > 0 && <LordMark title={myTitles[0].title} label={t.lordTitles[myTitles[0].title]} />}
                 </button>
                 <button className="btn-logout" onClick={handleLogout}>
                   {t.signOut}
@@ -1105,10 +1158,20 @@ export default function App() {
             isAuthenticated &&
             route === "overview" && (
               <>
+                <div className="range-bar">
+                  <div className="segmented" role="group" aria-label={t.rangeAria} data-tour="range">
+                    {RANGES.map((r) => (
+                      <button key={r} type="button" className={`seg-btn ${range === r ? "seg-btn-active" : ""}`} aria-pressed={range === r} onClick={() => changeRange(r)}>
+                        {rangeNames[r]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 <section className="card telemetry-hero">
                   <div className="telemetry-primary">
                     <div className="telemetry-head">
-                      <span className="telemetry-label">{t.kpi30Days}</span>
+                      <span className="telemetry-label">{t.kpiRange(rangeNames[range])}</span>
                       <div className="live-status">
                         <span
                           className={`live-dot ${realtimeLive ? "live-dot-on" : ""}`}
@@ -1151,7 +1214,7 @@ export default function App() {
                         <span className="telemetry-label">{t.kpiActiveDays}</span>
                         <span className="telemetry-active-val">
                           {animatedActiveDays}
-                          <span className="telemetry-active-denom"> / 30</span>
+                          <span className="telemetry-active-denom"> / {series.length}</span>
                         </span>
                       </div>
                       <div className="telemetry-progress" aria-hidden="true">
@@ -1207,13 +1270,15 @@ export default function App() {
                         {t.emptyOpenSyncCta}
                       </button>
                     </div>
+                  ) : range === "today" ? (
+                    <TodayHours lang={lang} date={todayZurich} loadHours={loadHours} tool={activeTool} refreshKey={reloadKey} />
                   ) : (
                     <UsageBarChart series={series} lang={lang} theme={theme} onSelectDay={setSelectedDay} />
                   )}
                 </section>
 
                 {!loadingData && rows.length > 0 && (
-                  <UsageBreakdown rows={rows} lang={lang} />
+                  <UsageBreakdown rows={rangeRows} lang={lang} />
                 )}
 
                 <SyncPanel
@@ -1253,6 +1318,7 @@ export default function App() {
                 lords={lords}
                 currentUserId={effectiveUserId}
                 days={leaderboardDays}
+                loadCommunity={loadCommunity}
                 onChangeDays={setLeaderboardDays}
                 tool={leaderboardTool}
                 onChangeTool={setLeaderboardTool}
@@ -1284,8 +1350,8 @@ export default function App() {
               }}
               onClose={() => setTourOpen(false)}
             />
-            <EcoModal lang={lang} open={ecoOpen} rows={rows} onClose={() => setEcoOpen(false)} />
-            <CostModal lang={lang} open={costOpen} rows={shownRows} onClose={() => setCostOpen(false)} />
+            <EcoModal lang={lang} open={ecoOpen} rows={rangeRows} rangeName={rangeNames[range]} onClose={() => setEcoOpen(false)} />
+            <CostModal lang={lang} open={costOpen} rows={shownRows} rangeName={rangeNames[range]} onClose={() => setCostOpen(false)} />
             <DayDetail lang={lang} date={selectedDay} rows={rows} loadHours={loadHours} onClose={() => setSelectedDay(null)} />
             <ProfileModal lang={lang} theme={theme} entry={selectedProfile} titles={selectedProfile ? titlesOf(lords, selectedProfile.user_id).map((l) => l.title) : []} loadUsage={loadProfileUsage} onClose={() => setSelectedProfile(null)} />
             <Tutorial

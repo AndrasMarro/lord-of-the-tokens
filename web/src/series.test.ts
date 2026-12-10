@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { summarizeSeries, toBreakdown, toSeries, type DailyRow } from "./series";
+import { summarizeSeries, toBreakdown, toSeries, type DailyRow, rangeDays, rowsInRange } from "./series";
 import { formatCompactTokens, niceCeiling } from "./components/UsageChart";
 
 describe("toSeries", () => {
@@ -136,5 +136,29 @@ describe("summarizeSeries", () => {
   it("returns no best day for an empty or all-zero series", () => {
     expect(summarizeSeries([])).toEqual({ score: 0, activeDays: 0, best: null });
     expect(summarizeSeries([{ date: "2026-12-01", tokens: 0 }]).best).toBeNull();
+  });
+});
+
+describe("ranges of the overview", () => {
+  const row = (date: string, n = 1): DailyRow => ({ date, tool: "claude-code", model: "m", input_tokens: n, output_tokens: n, cache_tokens: 0 });
+  const rows = [row("2026-09-01"), row("2026-11-20"), row("2026-12-03"), row("2026-12-10")];
+
+  it("covers one, seven and thirty days, and all of them back to the first day with data", () => {
+    expect(rangeDays("today", rows, "2026-12-10")).toBe(1);
+    expect(rangeDays("7d", rows, "2026-12-10")).toBe(7);
+    expect(rangeDays("30d", rows, "2026-12-10")).toBe(30);
+    expect(rangeDays("all", rows, "2026-12-10")).toBe(101);
+  });
+
+  it("shows at least 30 days for all time, also with little or no data", () => {
+    expect(rangeDays("all", [row("2026-12-08")], "2026-12-10")).toBe(30);
+    expect(rangeDays("all", [], "2026-12-10")).toBe(30);
+  });
+
+  it("keeps only the rows inside the range", () => {
+    expect(rowsInRange(rows, "today", "2026-12-10").map((r) => r.date)).toEqual(["2026-12-10"]);
+    expect(rowsInRange(rows, "7d", "2026-12-10").map((r) => r.date)).toEqual(["2026-12-10"]);
+    expect(rowsInRange(rows, "30d", "2026-12-10").map((r) => r.date)).toEqual(["2026-11-20", "2026-12-03", "2026-12-10"]);
+    expect(rowsInRange(rows, "all", "2026-12-10")).toHaveLength(4);
   });
 });

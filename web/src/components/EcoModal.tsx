@@ -6,11 +6,11 @@ import { Modal } from "./Modal";
 import { TOOL_LABELS } from "./UsageChart";
 import "../eco.css";
 
-type Props = { lang: Lang; open: boolean; rows: DailyRow[]; onClose: () => void };
+type Props = { lang: Lang; open: boolean; rows: DailyRow[]; rangeName: string; onClose: () => void };
 
 const TIERS: EcoTier[] = ["small", "medium", "large"];
 
-export function EcoModal({ lang, open, rows, onClose }: Props) {
+export function EcoModal({ lang, open, rows, rangeName, onClose }: Props) {
   const t = translations[lang];
   const e = useMemo(() => ecoOf(rows), [rows]);
   const eq = useMemo(() => ecoEquivalents(e), [e]);
@@ -25,12 +25,12 @@ export function EcoModal({ lang, open, rows, onClose }: Props) {
         <p className="muted">{t.eco.empty}</p>
       ) : (
         <>
-          <dl className="day-kpis eco-kpis" aria-label={t.eco.period}>
+          <dl className="day-kpis eco-kpis" aria-label={t.eco.period(rangeName)}>
             <div><dt>{t.eco.energy}</dt><dd>{energy}</dd></div>
             <div><dt>{t.eco.water}</dt><dd>{water}</dd></div>
             <div><dt>{t.eco.co2}</dt><dd>{co2}</dd></div>
           </dl>
-          <p className="muted eco-period">{t.eco.period}</p>
+          <p className="muted eco-period">{t.eco.period(rangeName)}</p>
 
           <h3 className="day-h">{t.eco.equalTitle}</h3>
           <ul className="day-list eco-equal">

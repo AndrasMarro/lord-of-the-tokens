@@ -8,8 +8,10 @@ import {
 import { getGitHubConnections, GitHubRateLimitError } from "../githubGraph";
 import { titlesOf, type Lord, type LordTitle } from "../lords";
 import { rankEntries, scoreOf } from "../ranking";
-import { LordBadge, LordCrown } from "./LordBadge";
+import { LordBadge, LordMark } from "./LordBadge";
 import { LordsPanel } from "./LordsPanel";
+import { MostUsed } from "./MostUsed";
+import type { CommunityUsage } from "../community";
 import { ToolFilter } from "./ToolFilter";
 import {
   formatCompactTokens,
@@ -38,6 +40,7 @@ type LeaderboardPageProps = {
   lords: Lord[];
   currentUserId: string;
   days: TimeframeDays;
+  loadCommunity: (days: number | null) => Promise<CommunityUsage>;
   onChangeDays: (days: TimeframeDays) => void;
   tool: string | null;
   onChangeTool: (tool: string | null) => void;
@@ -62,6 +65,7 @@ export function LeaderboardPage({
   lords,
   currentUserId,
   days,
+  loadCommunity,
   onChangeDays,
   tool,
   onChangeTool,
@@ -314,7 +318,7 @@ export function LeaderboardPage({
                       >
                         {entry.username || t.unknownUser}
                       </button>
-                      {held.length > 0 && <LordCrown label={t.crownAria} />}
+                      {held.length > 0 && <LordMark title={held[0].title} label={t.lordTitles[held[0].title]} />}
                       {isMe && <span className="lb-badge">{t.youBadge}</span>}
                       {entry.tools?.map((tool) => (
                         <span key={tool} className="lb-tool-pill">
@@ -352,6 +356,8 @@ export function LeaderboardPage({
       {contactsOnly && contacts && entries.length <= 1 && (
         <p className="muted">{t.contactsOnlyYou}</p>
       )}
+
+      <MostUsed lang={lang} days={days} rangeName={timeframes.find((x) => x.days === days)?.label ?? ""} loadCommunity={loadCommunity} />
     </section>
   );
 }
