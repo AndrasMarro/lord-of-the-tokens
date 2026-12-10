@@ -1,15 +1,17 @@
 #!/usr/bin/env node
 import os from "node:os";
 import path from "node:path";
+import fs from "node:fs/promises";
 import {
   clearLastError,
   configPath,
+  errorLogPath,
   loadConfig,
   saveConfig,
   writeLastError,
 } from "./config.js";
 import { clearCache, loadCache, saveCache } from "./cache.js";
-import { hookCommand, installHook, installScheduler } from "./init.js";
+import { hookCommand, hookInstalled, installHook, installScheduler } from "./init.js";
 import {
   defaultAntigravityRoot,
   defaultCodexRoot,
@@ -125,13 +127,27 @@ async function runSync(args) {
 
 // argv[1] is the script Node was started with: lott.mjs when installed by setup.js.
 async function runInit(entryPath = process.argv[1]) {
-  const settingsPath = path.join(os.homedir(), ".claude", "settings.json");
+  const settingsPath = claudeSettingsPath();
   const result = await installHook(settingsPath, hookCommand(entryPath));
   if (result === "exists") {
     console.log(`SessionEnd-Hook bereits vorhanden in ${settingsPath}`);
   } else {
     console.log(`SessionEnd-Hook installiert in ${settingsPath}`);
   }
+}
+
+function claudeSettingsPath() {
+  return path.join(os.homedir(), ".claude", "settings.json");
+}
+
+async function runStatus() {
+  const cfg = await loadConfig();
+  console.log(`Konfiguration: ${cfg ? `${configPath()} (${cfg.url})` : "fehlt, erst `lott login` ausführen"}`);
+  const hook = await hookInstalled(claudeSettingsPath(), hookCommand(process.argv[1]));
+  console.log(`SessionEnd-Hook: ${hook ? "installiert" : "fehlt, `lott init` ausführen"}`);
+  const lastError = await fs.readFile(errorLogPath(), "utf8").catch(() => "");
+  console.log(`Letzter Fehler: ${lastError.trim() || "keiner"}`);
+  if (!cfg || !hook || lastError) process.exitCode = 1;
 }
 
 async function runSetup(args) {
@@ -162,6 +178,10 @@ async function main() {
   }
   if (command === "init") {
     await runInit();
+    return;
+  }
+  if (command === "status") {
+    await runStatus();
     return;
   }
   if (command === "setup") {

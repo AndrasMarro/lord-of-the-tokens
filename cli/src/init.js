@@ -34,6 +34,26 @@ function isOwnEntry(entry, command) {
 }
 
 /**
+ * Whether settings.json already runs `command` on SessionEnd (missing file = false).
+ * @param {string} settingsPath
+ * @param {string} command
+ */
+export async function hookInstalled(settingsPath, command) {
+  let settings;
+  try {
+    settings = JSON.parse(await fs.readFile(settingsPath, "utf8"));
+  } catch (err) {
+    if (err && err.code === "ENOENT") return false;
+    throw err;
+  }
+  return HOOK_EVENTS.every(
+    (eventName) =>
+      Array.isArray(settings?.hooks?.[eventName]) &&
+      settings.hooks[eventName].some((entry) => isOwnEntry(entry, command))
+  );
+}
+
+/**
  * Installs the Claude Code SessionEnd hook into settings.json idempotently,
  * and removes the same command from the legacy Stop hook.
  * @param {string} settingsPath
