@@ -73,10 +73,24 @@ function nonNegInt(value) {
     : 0;
 }
 
-function validUtcDate(ts) {
+const ZURICH_DATE_FMT = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Europe/Zurich",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/**
+ * Converts an ISO timestamp (or bare YYYY-MM-DD string) into a Swiss local date (Europe/Zurich).
+ * @param {unknown} ts
+ * @returns {string | null}
+ */
+export function toZurichDate(ts) {
   if (typeof ts !== "string" || ts.length < 10) return null;
-  const date = ts.slice(0, 10);
-  return /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(ts)) return ts;
+  const parsed = new Date(ts);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return ZURICH_DATE_FMT.format(parsed);
 }
 
 function sortUsageRows(rows) {
@@ -124,7 +138,7 @@ function claudeDedupeKey(entry, filePath, lineIndex) {
 }
 
 /**
- * Parses Claude Code JSONL logs under `root` into daily UTC usage rows per model.
+ * Parses Claude Code JSONL logs under `root` into daily Europe/Zurich usage rows per model.
  * @param {string} [root]
  */
 export async function parseClaudeLogs(root = defaultLogRoot()) {
@@ -146,7 +160,7 @@ export async function parseClaudeLogs(root = defaultLogRoot()) {
       }
 
       if (!entry || entry.type !== "assistant") continue;
-      const date = validUtcDate(entry.timestamp);
+      const date = toZurichDate(entry.timestamp);
       if (!date) continue;
 
       const model = entry.message?.model;
@@ -193,7 +207,7 @@ export async function parseClaudeLogs(root = defaultLogRoot()) {
 }
 
 /**
- * Parses Antigravity transcript.jsonl logs under `root` into daily UTC usage rows per model.
+ * Parses Antigravity transcript.jsonl logs under `root` into daily Europe/Zurich usage rows per model.
  * @param {string} [root]
  */
 export async function parseAntigravityLogs(root = defaultAntigravityRoot()) {
@@ -218,7 +232,7 @@ export async function parseAntigravityLogs(root = defaultAntigravityRoot()) {
       if (!entry || entry.type !== "PLANNER_RESPONSE" || entry.status !== "DONE") {
         continue;
       }
-      const date = validUtcDate(entry.created_at);
+      const date = toZurichDate(entry.created_at);
       if (!date) continue;
 
       const model = entry.model;
@@ -254,7 +268,7 @@ function dateFromCodexPath(filePath) {
 }
 
 /**
- * Parses Codex CLI session JSONL logs under `root` into daily UTC usage rows per model.
+ * Parses Codex CLI session JSONL logs under `root` into daily Europe/Zurich usage rows per model.
  * @param {string} [root]
  */
 export async function parseCodexLogs(root = defaultCodexRoot()) {
@@ -294,7 +308,7 @@ export async function parseCodexLogs(root = defaultCodexRoot()) {
         continue;
       }
 
-      const date = validUtcDate(entry.timestamp) || fallbackDate;
+      const date = toZurichDate(entry.timestamp) || fallbackDate;
       if (!date) continue;
 
       const info = entry.payload?.info;

@@ -21,7 +21,7 @@ function formatUtcDate(d: Date): string {
 }
 
 /**
- * Aggregates DailyRow entries into an ascending `days`-length UTC series ending on `today`.
+ * Aggregates DailyRow entries into an ascending `days`-length calendar series ending on `today`.
  */
 export function toSeries(
   rows: DailyRow[],

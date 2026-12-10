@@ -35,6 +35,38 @@ export function numberLocale(lang: Lang): string {
   return lang === "de" ? "de-DE" : "en-US";
 }
 
+const SHORT_MONTHS: Record<Lang, readonly string[]> = {
+  en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  de: ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"],
+};
+
+function parseIsoCalendarDate(
+  isoDate: string
+): { year: string; day: number; monthName: string } | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+  if (!m) return null;
+  const monthIdx = Number(m[2]) - 1;
+  const day = Number(m[3]);
+  if (monthIdx < 0 || monthIdx > 11 || day < 1 || day > 31) return null;
+  return { year: m[1], day, monthName: m[2] };
+}
+
+export function formatShortDate(isoDate: string, lang: Lang): string {
+  const parsed = parseIsoCalendarDate(isoDate);
+  if (!parsed) return isoDate;
+  const month = SHORT_MONTHS[lang][Number(parsed.monthName) - 1];
+  return lang === "de" ? `${parsed.day}. ${month}` : `${parsed.day} ${month}`;
+}
+
+export function formatLongDate(isoDate: string, lang: Lang): string {
+  const parsed = parseIsoCalendarDate(isoDate);
+  if (!parsed) return isoDate;
+  const month = SHORT_MONTHS[lang][Number(parsed.monthName) - 1];
+  return lang === "de"
+    ? `${parsed.day}. ${month} ${parsed.year}`
+    : `${parsed.day} ${month} ${parsed.year}`;
+}
+
 export type Translations = {
   navAriaLabel: string;
   navOverview: string;
@@ -52,7 +84,7 @@ export type Translations = {
   heroCopy: string;
   signInWithGitHub: string;
   kpi30Days: string;
-  kpiTodayUtc: string;
+  kpiToday: string;
   kpiActiveDays: string;
   tokensUnit: string;
   liveLabel: string;
@@ -132,7 +164,7 @@ export const translations: Record<Lang, Translations> = {
       "Verfolge deine tägliche Token-Nutzung in Echtzeit und vergleiche dich in der Rangliste – ohne Prompts oder Projektpfade hochzuladen.",
     signInWithGitHub: "Mit GitHub anmelden",
     kpi30Days: "30 Tage gesamt",
-    kpiTodayUtc: "Heute (UTC)",
+    kpiToday: "Heute",
     kpiActiveDays: "Aktive Tage",
     tokensUnit: "Tokens",
     liveLabel: "Live",
@@ -142,7 +174,7 @@ export const translations: Record<Lang, Translations> = {
     emptyUsageStrong: "Auto-Sync",
     emptyUsageAfter: "ein oder lade einen Log-Ordner hoch.",
     emptyOpenSyncCta: "Sync einrichten",
-    chartTitle: "Verlauf (30 UTC-Tage)",
+    chartTitle: "Verlauf (30 Tage)",
     chartAriaLabel: "Tägliche Token-Nutzung der letzten 30 Tage",
     chartHoverHint: "Balken für Details berühren",
     chartPointLabel: (date, formattedTokens) => `${date} · ${formattedTokens} Tokens`,
@@ -212,7 +244,7 @@ export const translations: Record<Lang, Translations> = {
       "Track your daily token usage in real time and compare on the leaderboard — without uploading prompts or project paths.",
     signInWithGitHub: "Sign in with GitHub",
     kpi30Days: "30-day total",
-    kpiTodayUtc: "Today (UTC)",
+    kpiToday: "Today",
     kpiActiveDays: "Active days",
     tokensUnit: "tokens",
     liveLabel: "Live",
@@ -222,7 +254,7 @@ export const translations: Record<Lang, Translations> = {
     emptyUsageStrong: "Auto-Sync",
     emptyUsageAfter: "below or upload a log folder.",
     emptyOpenSyncCta: "Configure sync",
-    chartTitle: "History (30 UTC days)",
+    chartTitle: "History (30 days)",
     chartAriaLabel: "Daily token usage over the last 30 days",
     chartHoverHint: "Hover over bars for details",
     chartPointLabel: (date, formattedTokens) => `${date} · ${formattedTokens} tokens`,

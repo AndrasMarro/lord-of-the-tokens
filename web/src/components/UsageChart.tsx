@@ -7,7 +7,13 @@ import {
   type PointerEvent,
   type ReactNode,
 } from "react";
-import { numberLocale, translations, type Lang } from "../i18n";
+import {
+  formatLongDate,
+  formatShortDate,
+  numberLocale,
+  translations,
+  type Lang,
+} from "../i18n";
 import { prefersReducedMotion } from "../motion";
 import type { SeriesPoint } from "../series";
 import type { Theme } from "../theme";
@@ -119,6 +125,8 @@ export function UsageBarChart({
   activeIndexRef.current = activeIndex;
   const themeRef = useRef<Theme>(theme);
   themeRef.current = theme;
+  const langRef = useRef<Lang>(lang);
+  langRef.current = lang;
 
   const seriesRef = useRef<SeriesPoint[]>(series);
   seriesRef.current = series;
@@ -490,8 +498,8 @@ export function UsageBarChart({
         }
       }
 
-      // Peak-day on-canvas callout (pointer + crisp mono figure)
-      if (peakGeometry) {
+      // Peak-day on-canvas callout (pointer + crisp mono figure); hidden while hovering peak bar so tooltip stays unobstructed
+      if (peakGeometry && hoverIdx !== curPeakIdx) {
         const peakAlpha =
           hoverIdx !== null && hoverIdx !== curPeakIdx ? 0.28 : 0.96;
         const label = formatCompactTokens(peakGeometry.val);
@@ -554,7 +562,11 @@ export function UsageBarChart({
               : k === indices.length - 1
                 ? width - pad.right
                 : cx;
-          ctx.fillText(curSeries[idx].date.slice(5), textX, baselineY + 7);
+          ctx.fillText(
+            formatShortDate(curSeries[idx].date, langRef.current),
+            textX,
+            baselineY + 7
+          );
         }
       }
 
@@ -584,7 +596,7 @@ export function UsageBarChart({
 
   useEffect(() => {
     triggerDrawRef.current();
-  }, [activeIndex, activeAvg, peakIndex, theme]);
+  }, [activeIndex, activeAvg, peakIndex, theme, lang]);
 
   function indexFromClientX(clientX: number): number | null {
     const canvas = canvasRef.current;
@@ -648,7 +660,7 @@ export function UsageBarChart({
   const stepX = plotW / Math.max(1, series.length);
   const tooltipCenter =
     activeIndex !== null ? pad.left + activeIndex * stepX + stepX / 2 : 0;
-  const edgeGuard = Math.min(96, size.width * 0.3);
+  const edgeGuard = Math.min(110, size.width * 0.34);
   const clampedTooltipX = Math.max(
     edgeGuard,
     Math.min(size.width - edgeGuard, tooltipCenter)
@@ -666,7 +678,7 @@ export function UsageBarChart({
           )}
           {peakPoint && (
             <span className="chart-peak-pill">
-              {t.peakLabel} · {peakPoint.date.slice(5)} ·{" "}
+              {t.peakLabel} · {formatShortDate(peakPoint.date, lang)} ·{" "}
               {formatCompactTokens(peakPoint.tokens)}
             </span>
           )}
@@ -675,7 +687,7 @@ export function UsageBarChart({
           <span className={`chart-hover ${activePoint ? "" : "chart-hover-idle"}`}>
             {activePoint
               ? t.chartPointLabel(
-                  activePoint.date,
+                  formatLongDate(activePoint.date, lang),
                   formatExactTokens(activePoint.tokens, lang)
                 )
               : t.chartHoverHint}
@@ -705,7 +717,9 @@ export function UsageBarChart({
             style={{ left: `${clampedTooltipX}px` }}
             role="status"
           >
-            <span className="chart-tooltip-date">{activePoint.date}</span>
+            <span className="chart-tooltip-date">
+              {formatLongDate(activePoint.date, lang)}
+            </span>
             <span className="chart-tooltip-val">
               {formatExactTokens(activePoint.tokens, lang)}
             </span>

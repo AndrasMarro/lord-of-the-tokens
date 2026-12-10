@@ -12,11 +12,11 @@ Friends, teammates, and hackathon participants on GitHub who use AI coding assis
 
 ## Product Purpose
 
-Let participants track their own daily UTC AI token usage across Claude Code, Antigravity, and Codex, and compare live with their group on a shared leaderboard without exposing private coding sessions.
+Let participants track their own daily Swiss local time (`Europe/Zurich`) AI token usage across Claude Code, Antigravity, and Codex, and compare live with their group on a shared leaderboard without exposing private coding sessions.
 
 ## Positioning
 
-Strict local-first privacy: raw session logs are parsed exclusively on the user's machine (either in the browser or via zero-install Node sync), and only aggregated daily UTC token counts per `(date, tool, model)` are uploaded to EU-hosted Supabase. The database never stores email addresses, prompts, responses, project names, or file paths.
+Strict local-first privacy: raw session logs are parsed exclusively on the user's machine (either in the browser or via zero-install Node sync), and only aggregated daily (`Europe/Zurich`) token counts per `(date, tool, model)` are uploaded to EU-hosted Supabase. The database never stores email addresses, prompts, responses, project names, or file paths.
 
 ## Operating Context
 
@@ -31,7 +31,7 @@ Strict local-first privacy: raw session logs are parsed exclusively on the user'
 - **Supported log sources:** Claude Code (`~/.claude/projects/**/*.jsonl`), Antigravity (`~/.gemini/antigravity/brain/**/transcript.jsonl`), and Codex CLI (`~/.codex/sessions/**/*.jsonl`). Claude Desktop's chat tab does not produce local token logs.
 - **Data minimization:** Only `profiles` (`id`, `github_id`, `username`, `avatar_url`, `visibility`), hashed `sync_tokens`, and `daily_usage` (`date`, `tool`, `model`, `input_tokens`, `output_tokens`, `cache_tokens`) are stored.
 - **Authentication:** GitHub OAuth only via Supabase Auth.
-- **Leaderboard:** All signed-up participants are visible by default (`visibility = 'public'`) with a self-service `'private'` opt-out toggle; supports UTC timeframes (`1d`, `7d`, `30d`, `all-time`).
+- **Leaderboard:** All signed-up participants are visible by default (`visibility = 'public'`) with a self-service `'private'` opt-out toggle; supports `Europe/Zurich` timeframes (`1d`, `7d`, `30d`, `all-time`).
 - **Language:** Bilingual German + English UI (`de` / `en`) via persistent in-app `DE` / `EN` toggle with locale-aware number and time formatting (`de-DE` / `en-US`).
 - **Legal & trust bounds:** Footer links to DSGVO (EU) and DSG/nDSG (CH); client-reported token counts can be forged by the client, which is accepted for friends/hackathon groups (server-side plausibility bounds deferred).
 - **Explicitly deferred / undecided:** Private friend groups with invite codes, self-service account/data deletion (Art. 17 DSGVO / Art. 32 DSG), dedicated Datenschutzerklärung & Impressum pages, badges/streaks, and npm publication of `lott`.
@@ -46,7 +46,7 @@ Strict local-first privacy: raw session logs are parsed exclusively on the user'
 - Product specification and roadmap: `KONZEPT.md`
 - Antigravity log format findings: `docs/antigravity-logs.md`
 - Phase 0+1 implementation plan: `docs/superpowers/plans/2026-12-10-phase-0-1-upload-and-dashboard.md`
-- Working CLI, Supabase migrations (`0001`–`0005`), and Vite React web app in `cli/`, `supabase/`, and `web/`.
+- Working CLI, Supabase migrations (`0001`–`0006`), and Vite React web app in `cli/`, `supabase/`, and `web/`.
 - Absences: No external customer testimonials, press, or third-party benchmarks exist — do not fabricate any.
 
 ## Product Principles
@@ -54,4 +54,4 @@ Strict local-first privacy: raw session logs are parsed exclusively on the user'
 1. **Privacy by local aggregation** — Raw logs never leave the participant's machine; only daily `(date, tool, model)` token totals are transmitted.
 2. **Near-zero friction to go live** — No repo clone or build step for participants; one-paste terminal setup for real-time sync or direct browser folder upload.
 3. **Friendly live competition with opt-out control** — Every signed-up participant appears on the leaderboard by default, updates live, and can toggle to private at any time.
-4. **Bilingual, tool-agnostic clarity** — Consistent UTC token accounting across Claude Code, Antigravity, and Codex in both German and English.
+4. **Bilingual, tool-agnostic clarity** — Consistent `Europe/Zurich` token accounting across Claude Code, Antigravity, and Codex in both German and English.

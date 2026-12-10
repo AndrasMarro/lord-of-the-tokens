@@ -26,10 +26,25 @@ type CodexState = {
 const nonNeg = (v: unknown): number =>
   typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.trunc(v) : 0;
 
-function validUtcDate(ts: unknown): string | null {
+const ZURICH_DATE_FMT = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Europe/Zurich",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/** Converts an ISO timestamp (or bare YYYY-MM-DD date) to Swiss local date (Europe/Zurich). */
+export function toZurichDate(ts: unknown): string | null {
   if (typeof ts !== "string" || ts.length < 10) return null;
-  const date = ts.slice(0, 10);
-  return /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(ts)) return ts;
+  const parsed = new Date(ts);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return ZURICH_DATE_FMT.format(parsed);
+}
+
+/** Returns YYYY-MM-DD for `now` in Europe/Zurich time. */
+export function todayZurichDate(now: Date = new Date()): string {
+  return ZURICH_DATE_FMT.format(now);
 }
 
 function dateFromPath(fileKey: string): string | null {
@@ -74,7 +89,7 @@ export class UsageAggregator {
 
     // 1. Claude Code assistant messages
     if (e.type === "assistant") {
-      const date = validUtcDate(e.timestamp);
+      const date = toZurichDate(e.timestamp);
       const model = e.message?.model;
       const usage = e.message?.usage;
       if (!date || typeof model !== "string" || !model || model === "<synthetic>") return;
@@ -108,7 +123,7 @@ export class UsageAggregator {
 
     // 2. Antigravity PLANNER_RESPONSE (DONE)
     if (e.type === "PLANNER_RESPONSE" && e.status === "DONE") {
-      const date = validUtcDate(e.created_at);
+      const date = toZurichDate(e.created_at);
       const model = e.model;
       if (!date || typeof model !== "string" || !model || model === "<synthetic>") return;
 
@@ -144,7 +159,7 @@ export class UsageAggregator {
     }
 
     if (e.type === "event_msg" && e.payload?.type === "token_count") {
-      const date = validUtcDate(e.timestamp) || dateFromPath(fileKey);
+      const date = toZurichDate(e.timestamp) || dateFromPath(fileKey);
       const info = e.payload?.info;
       if (!date || !info || typeof info !== "object") return;
 

@@ -26,7 +26,7 @@ test("deduplicates streaming snapshots and keeps max per field", async () => {
   });
 });
 
-test("buckets by UTC day", async () => {
+test("buckets by Europe/Zurich day", async () => {
   const rows = await parseClaudeLogs(fixtureRoot);
   assert.equal(rows.length, 2);
   assert.deepEqual(rows[1], {
@@ -252,5 +252,41 @@ test("parseAllLogs combines claude-code, antigravity, and codex sorted by date, 
   } finally {
     await fs.rm(tmpAg, { recursive: true, force: true });
     await fs.rm(tmpCodex, { recursive: true, force: true });
+  }
+});
+
+test("rolls late-evening UTC timestamps to next Swiss day (CET and CEST)", async () => {
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "lott-zurich-"));
+  try {
+    await fs.writeFile(
+      path.join(tmpDir, "s.jsonl"),
+      [
+        // 23:30 UTC in December = 00:30 CET next day
+        JSON.stringify({
+          type: "assistant",
+          timestamp: "2026-12-02T23:30:00Z",
+          requestId: "r-cet",
+          message: { id: "m-cet", model: "claude-opus-5-5", usage: { input_tokens: 10, output_tokens: 5 } },
+        }),
+        // 22:30 UTC in July = 00:30 CEST next day
+        JSON.stringify({
+          type: "assistant",
+          timestamp: "2026-07-02T22:30:00Z",
+          requestId: "r-cest",
+          message: { id: "m-cest", model: "claude-opus-5-5", usage: { input_tokens: 20, output_tokens: 7 } },
+        }),
+      ].join("\n")
+    );
+
+    const rows = await parseClaudeLogs(tmpDir);
+    assert.deepEqual(
+      rows.map((r) => ({ date: r.date, input: r.input_tokens })),
+      [
+        { date: "2026-07-03", input: 20 },
+        { date: "2026-12-03", input: 10 },
+      ]
+    );
+  } finally {
+    await fs.rm(tmpDir, { recursive: true, force: true });
   }
 });

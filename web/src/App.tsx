@@ -7,7 +7,7 @@ import {
   supabaseAnonKey,
   supabaseUrl,
 } from "./supabase";
-import { parseFiles } from "./parseLogs";
+import { parseFiles, todayZurichDate } from "./parseLogs";
 import {
   detectInitialLang,
   numberLocale,
@@ -66,7 +66,7 @@ function buildDemoRows(): DailyRow[] {
     if (val === 0) continue;
     const d = new Date(now.getTime() - (29 - i) * 86_400_000);
     rows.push({
-      date: d.toISOString().slice(0, 10),
+      date: todayZurichDate(d),
       model: "claude-opus-5-5",
       input_tokens: Math.round(val * 0.04),
       output_tokens: Math.round(val * 0.14),
@@ -437,10 +437,10 @@ export default function App() {
     };
   }, [demoMode, session?.user?.id, leaderboardDays]);
 
-  const todayUtc = new Date().toISOString().slice(0, 10);
+  const todayZurich = todayZurichDate();
   const series = useMemo(
-    () => toSeries(rows, 30, todayUtc),
-    [rows, todayUtc]
+    () => toSeries(rows, 30, todayZurich),
+    [rows, todayZurich]
   );
 
   const totalTokens = useMemo(
@@ -763,7 +763,7 @@ export default function App() {
 
                   <div className="telemetry-side">
                     <div className="telemetry-cell">
-                      <span className="telemetry-label">{t.kpiTodayUtc}</span>
+                      <span className="telemetry-label">{t.kpiToday}</span>
                       <span
                         className={`telemetry-sub-value ${todayTokens > 0 ? "telemetry-sub-value-live" : ""}`}
                       >
