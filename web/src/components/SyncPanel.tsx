@@ -3,6 +3,8 @@ import { translations, type Lang } from "../i18n";
 
 type SyncPanelProps = {
   lang: Lang;
+  expanded: boolean;
+  onToggleExpanded: () => void;
   syncToken: string | null;
   creatingToken: boolean;
   loginCommand: string;
@@ -16,6 +18,8 @@ type SyncPanelProps = {
 
 export function SyncPanel({
   lang,
+  expanded,
+  onToggleExpanded,
   syncToken,
   creatingToken,
   loginCommand,
@@ -30,91 +34,125 @@ export function SyncPanel({
   const t = translations[lang];
 
   return (
-    <section className="card sync-card">
-      <div className="sync-header">
-        <div>
-          <h2>{t.syncTitle}</h2>
-          <p className="muted">{t.syncSubtitle}</p>
-        </div>
-        <div className="segmented" role="tablist" aria-label={t.syncMethodAriaLabel}>
-          <button
-            role="tab"
-            aria-selected={tab === "auto"}
-            className={`seg-btn ${tab === "auto" ? "seg-btn-active" : ""}`}
-            onClick={() => setTab("auto")}
-          >
-            {t.syncTabAuto}
-          </button>
-          <button
-            role="tab"
-            aria-selected={tab === "manual"}
-            className={`seg-btn ${tab === "manual" ? "seg-btn-active" : ""}`}
-            onClick={() => setTab("manual")}
-          >
-            {t.syncTabManual}
-          </button>
-        </div>
+    <section className={`card sync-bar-shell ${expanded ? "sync-bar-open" : ""}`}>
+      <div className="sync-bar">
+        <button
+          type="button"
+          className="sync-bar-trigger"
+          aria-expanded={expanded}
+          onClick={onToggleExpanded}
+        >
+          <span className="sync-bar-left">
+            <span className="sync-dot" aria-hidden="true" />
+            <span className="sync-bar-title">{t.syncTitle}</span>
+            <span className="sync-bar-tools">{t.syncSubtitle}</span>
+          </span>
+          <span className="sync-bar-action">
+            <span>{expanded ? t.syncBarActionClose : t.syncBarActionOpen}</span>
+            <svg
+              className={`sync-chevron ${expanded ? "sync-chevron-open" : ""}`}
+              width="14"
+              height="14"
+              viewBox="0 0 16 16"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M4 6L8 10L12 6"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </span>
+        </button>
       </div>
 
-      {tab === "auto" ? (
-        <div className="sync-body">
-          <div className="sync-row">
-            <p className="muted">{t.autoSyncDesc}</p>
-            <button
-              className="btn btn-primary"
-              onClick={onCreateToken}
-              disabled={creatingToken}
-            >
-              {creatingToken ? t.creatingToken : t.createToken}
-            </button>
+      <div className={`sync-drawer ${expanded ? "sync-drawer-open" : ""}`}>
+        <div className="sync-drawer-inner">
+          <div className="sync-drawer-head">
+            <div className="segmented" role="tablist" aria-label={t.syncMethodAriaLabel}>
+              <button
+                role="tab"
+                aria-selected={tab === "auto"}
+                className={`seg-btn ${tab === "auto" ? "seg-btn-active" : ""}`}
+                onClick={() => setTab("auto")}
+              >
+                {t.syncTabAuto}
+              </button>
+              <button
+                role="tab"
+                aria-selected={tab === "manual"}
+                className={`seg-btn ${tab === "manual" ? "seg-btn-active" : ""}`}
+                onClick={() => setTab("manual")}
+              >
+                {t.syncTabManual}
+              </button>
+            </div>
           </div>
 
-          {syncToken && (
-            <div className="token-reveal" role="status">
-              <p className="token-warning">{t.tokenOneTimeWarning}</p>
-              <pre className="code-block">{loginCommand}</pre>
-              <button className="btn btn-secondary" onClick={onCopyCommand}>
-                {copied ? t.copiedCommand : t.copyCommand}
-              </button>
+          {tab === "auto" ? (
+            <div className="sync-body">
+              <div className="sync-row">
+                <p className="muted">{t.autoSyncDesc}</p>
+                <button
+                  className="btn btn-primary"
+                  onClick={onCreateToken}
+                  disabled={creatingToken}
+                >
+                  {creatingToken ? t.creatingToken : t.createToken}
+                </button>
+              </div>
+
+              {syncToken && (
+                <div className="token-reveal" role="status">
+                  <p className="token-warning">{t.tokenOneTimeWarning}</p>
+                  <pre className="code-block">{loginCommand}</pre>
+                  <button className="btn btn-secondary" onClick={onCopyCommand}>
+                    {copied ? t.copiedCommand : t.copyCommand}
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="sync-body">
+              <div className="sync-row">
+                <p className="muted">
+                  {t.folderDescPrefix} <code>.claude/projects</code>,{" "}
+                  <code>.gemini/antigravity/brain</code> {t.folderDescOr}{" "}
+                  <code>.codex/sessions</code> {t.folderDescSuffix}
+                </p>
+                <label
+                  className={`btn btn-primary${importing ? " is-disabled" : ""}`}
+                >
+                  {importing ? t.readingLogs : t.chooseFolder}
+                  <input
+                    type="file"
+                    multiple
+                    disabled={importing}
+                    onChange={onFolderPicked}
+                    style={{ display: "none" }}
+                    {...({ webkitdirectory: "", directory: "" } as Record<string, string>)}
+                  />
+                </label>
+              </div>
+
+              {importStatus && (
+                <p className="sync-status" role="status">
+                  {importStatus}
+                </p>
+              )}
+
+              <p className="hint-line">
+                {t.hiddenFoldersPrefix} Mac <kbd>Cmd</kbd>+<kbd>Shift</kbd>+
+                <kbd>.</kbd> · Linux <kbd>Strg</kbd>+<kbd>H</kbd> · Windows{" "}
+                <code>%USERPROFILE%\.claude\projects</code>
+              </p>
             </div>
           )}
         </div>
-      ) : (
-        <div className="sync-body">
-          <div className="sync-row">
-            <p className="muted">
-              {t.folderDescPrefix} <code>.claude/projects</code>,{" "}
-              <code>.gemini/antigravity/brain</code> {t.folderDescOr}{" "}
-              <code>.codex/sessions</code> {t.folderDescSuffix}
-            </p>
-            <label
-              className={`btn btn-primary${importing ? " is-disabled" : ""}`}
-            >
-              {importing ? t.readingLogs : t.chooseFolder}
-              <input
-                type="file"
-                multiple
-                disabled={importing}
-                onChange={onFolderPicked}
-                style={{ display: "none" }}
-                {...({ webkitdirectory: "", directory: "" } as Record<string, string>)}
-              />
-            </label>
-          </div>
-
-          {importStatus && (
-            <p className="sync-status" role="status">
-              {importStatus}
-            </p>
-          )}
-
-          <p className="hint-line">
-            {t.hiddenFoldersPrefix} Mac <kbd>Cmd</kbd>+<kbd>Shift</kbd>+
-            <kbd>.</kbd> · Linux <kbd>Strg</kbd>+<kbd>H</kbd> · Windows{" "}
-            <code>%USERPROFILE%\.claude\projects</code>
-          </p>
-        </div>
-      )}
+      </div>
     </section>
   );
 }

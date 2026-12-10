@@ -52,18 +52,22 @@ export type Translations = {
   kpi30Days: string;
   kpiTodayUtc: string;
   kpiActiveDays: string;
+  tokensUnit: string;
   liveLabel: string;
   autoRefreshLabel: string;
   loadingUsage: string;
   emptyUsageBefore: string;
   emptyUsageStrong: string;
   emptyUsageAfter: string;
+  emptyOpenSyncCta: string;
   chartTitle: string;
   chartAriaLabel: string;
   chartHoverHint: string;
   chartPointLabel: (date: string, formattedTokens: string) => string;
   syncTitle: string;
   syncSubtitle: string;
+  syncBarActionOpen: string;
+  syncBarActionClose: string;
   syncMethodAriaLabel: string;
   syncTabAuto: string;
   syncTabManual: string;
@@ -124,18 +128,22 @@ export const translations: Record<Lang, Translations> = {
     kpi30Days: "30 Tage gesamt",
     kpiTodayUtc: "Heute (UTC)",
     kpiActiveDays: "Aktive Tage",
+    tokensUnit: "Tokens",
     liveLabel: "Live",
     autoRefreshLabel: "Auto-Refresh",
     loadingUsage: "Lade Nutzungsdaten…",
     emptyUsageBefore: "Noch keine Daten. Richte unten",
     emptyUsageStrong: "Auto-Sync",
     emptyUsageAfter: "ein oder lade einen Log-Ordner hoch.",
+    emptyOpenSyncCta: "Sync einrichten",
     chartTitle: "Verlauf (30 UTC-Tage)",
     chartAriaLabel: "Tägliche Token-Nutzung der letzten 30 Tage",
     chartHoverHint: "Balken für Details berühren",
     chartPointLabel: (date, formattedTokens) => `${date} · ${formattedTokens} Tokens`,
-    syncTitle: "Daten synchronisieren",
-    syncSubtitle: "Claude Code, Antigravity & Codex – lokal gelesen, nur Tageszahlen.",
+    syncTitle: "Sync",
+    syncSubtitle: "claude-code · antigravity · codex",
+    syncBarActionOpen: "Einrichten",
+    syncBarActionClose: "Schließen",
     syncMethodAriaLabel: "Sync-Methode",
     syncTabAuto: "Auto-Sync",
     syncTabManual: "Ordner-Upload",
@@ -196,18 +204,22 @@ export const translations: Record<Lang, Translations> = {
     kpi30Days: "30-day total",
     kpiTodayUtc: "Today (UTC)",
     kpiActiveDays: "Active days",
+    tokensUnit: "tokens",
     liveLabel: "Live",
     autoRefreshLabel: "Auto-Refresh",
     loadingUsage: "Loading usage data…",
-    emptyUsageBefore: "No data yet. Set up",
+    emptyUsageBefore: "No data yet. Configure",
     emptyUsageStrong: "Auto-Sync",
     emptyUsageAfter: "below or upload a log folder.",
+    emptyOpenSyncCta: "Configure sync",
     chartTitle: "History (30 UTC days)",
     chartAriaLabel: "Daily token usage over the last 30 days",
     chartHoverHint: "Hover over bars for details",
     chartPointLabel: (date, formattedTokens) => `${date} · ${formattedTokens} tokens`,
-    syncTitle: "Sync data",
-    syncSubtitle: "Claude Code, Antigravity & Codex — parsed locally, daily totals only.",
+    syncTitle: "Sync",
+    syncSubtitle: "claude-code · antigravity · codex",
+    syncBarActionOpen: "Configure",
+    syncBarActionClose: "Close",
     syncMethodAriaLabel: "Sync method",
     syncTabAuto: "Auto-Sync",
     syncTabManual: "Folder upload",

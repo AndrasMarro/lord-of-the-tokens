@@ -15,7 +15,11 @@ import {
   translations,
   type Lang,
 } from "./i18n";
-import { startViewTransitionSafe, useAnimatedNumber } from "./motion";
+import {
+  prefersReducedMotion,
+  startViewTransitionSafe,
+  useAnimatedNumber,
+} from "./motion";
 import { formatExactTokens, UsageBarChart } from "./components/UsageChart";
 import { SyncPanel } from "./components/SyncPanel";
 import {
@@ -119,26 +123,43 @@ function buildDemoLeaderboard(days: TimeframeDays): LeaderboardEntry[] {
   return base.sort((a, b) => b.total_tokens - a.total_tokens);
 }
 
-function BrandEmblem() {
+/** Custom minimalist concentric ring / forged token emblem */
+function RingEmblem() {
   return (
     <svg
-      width="16"
-      height="16"
-      viewBox="0 0 16 16"
+      width="18"
+      height="18"
+      viewBox="0 0 20 20"
       fill="none"
       aria-hidden="true"
     >
-      <path
-        d="M8 1.5L14 5V11L8 14.5L2 11V5L8 1.5Z"
+      <circle
+        cx="10"
+        cy="10"
+        r="7.25"
         stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
+        strokeWidth="1.35"
+        strokeOpacity="0.35"
       />
       <path
-        d="M8 1.5V8M8 8L14 5M8 8L2 5M8 8V14.5"
+        d="M10 2.75A7.25 7.25 0 0 1 17.25 10"
         stroke="currentColor"
-        strokeWidth="1.3"
-        strokeLinejoin="round"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      <path
+        d="M10 17.25A7.25 7.25 0 0 1 3.72 13.62"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeOpacity="0.72"
+      />
+      <circle
+        cx="10"
+        cy="10"
+        r="3"
+        stroke="currentColor"
+        strokeWidth="1.35"
       />
     </svg>
   );
@@ -162,6 +183,7 @@ export default function App() {
     demoMode ? buildDemoRows() : []
   );
   const [loadingData, setLoadingData] = useState(false);
+  const [syncExpanded, setSyncExpanded] = useState(false);
   const [syncToken, setSyncToken] = useState<string | null>(null);
   const [creatingToken, setCreatingToken] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -181,6 +203,8 @@ export default function App() {
   leaderboardDaysRef.current = leaderboardDays;
   const [savingVisibility, setSavingVisibility] = useState(false);
 
+  const gridGlowRef = useRef<HTMLDivElement | null>(null);
+
   const t = translations[lang];
   const isAuthenticated = demoMode || Boolean(session);
   const effectiveUserId = demoMode ? "demo-me" : (session?.user.id ?? "");
@@ -188,6 +212,35 @@ export default function App() {
   useEffect(() => {
     persistLang(lang);
   }, [lang]);
+
+  useEffect(() => {
+    if (prefersReducedMotion()) return;
+    let rafId = 0;
+    let targetX = window.innerWidth * 0.5;
+    let targetY = 180;
+
+    const applyPos = () => {
+      rafId = 0;
+      const el = gridGlowRef.current;
+      if (!el) return;
+      el.style.setProperty("--mx", `${targetX}px`);
+      el.style.setProperty("--my", `${targetY}px`);
+    };
+
+    const onPointerMove = (e: globalThis.PointerEvent) => {
+      targetX = e.clientX;
+      targetY = e.clientY;
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(applyPos);
+      }
+    };
+
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    return () => {
+      window.removeEventListener("pointermove", onPointerMove);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
 
   useEffect(() => {
     function handleHashChange() {
@@ -367,7 +420,7 @@ export default function App() {
     [series]
   );
 
-  const animatedTotal = useAnimatedNumber(totalTokens, 520);
+  const animatedTotal = useAnimatedNumber(totalTokens, 540);
   const animatedToday = useAnimatedNumber(todayTokens, 440);
   const animatedActiveDays = useAnimatedNumber(activeDays, 360);
 
@@ -511,152 +564,139 @@ export default function App() {
     (session?.user.user_metadata?.avatar_url as string | undefined) ||
     "";
 
+  const activePct = Math.round((activeDays / 30) * 100);
+
   return (
-    <div className="shell">
-      <header className="topbar">
-        <a
-          href="#/"
-          className="brand"
-          onClick={(e) => {
-            e.preventDefault();
-            navigate("overview");
-          }}
-        >
-          <span className="brand-mark">
-            <BrandEmblem />
-          </span>
-          <span className="brand-name">Lord of the Tokens</span>
-        </a>
+    <>
+      <div className="bg-grid" aria-hidden="true" />
+      <div className="bg-grid-glow" ref={gridGlowRef} aria-hidden="true" />
 
-        {isAuthenticated && (
-          <nav className="topnav" aria-label={t.navAriaLabel}>
-            <a
-              href="#/"
-              className={`nav-link ${route === "overview" ? "nav-link-active" : ""}`}
-              onClick={(e) => {
-                e.preventDefault();
-                navigate("overview");
-              }}
-            >
-              {t.navOverview}
-            </a>
-            <a
-              href="#/leaderboard"
-              className={`nav-link ${route === "leaderboard" ? "nav-link-active" : ""}`}
-              onClick={(e) => {
-                e.preventDefault();
-                navigate("leaderboard");
-              }}
-            >
-              {t.navLeaderboard}
-            </a>
-          </nav>
-        )}
-
-        <div className="topbar-right">
-          <div className="segmented lang-toggle" role="group" aria-label={t.langAriaLabel}>
-            <button
-              className={`seg-btn ${lang === "de" ? "seg-btn-active" : ""}`}
-              onClick={() => setLang("de")}
-              aria-pressed={lang === "de"}
-            >
-              DE
-            </button>
-            <button
-              className={`seg-btn ${lang === "en" ? "seg-btn-active" : ""}`}
-              onClick={() => setLang("en")}
-              aria-pressed={lang === "en"}
-            >
-              EN
-            </button>
-          </div>
+      <div className="shell">
+        <header className="topbar">
+          <a
+            href="#/"
+            className="brand"
+            onClick={(e) => {
+              e.preventDefault();
+              navigate("overview");
+            }}
+          >
+            <span className="brand-mark">
+              <RingEmblem />
+            </span>
+            <span className="brand-name">Lord of the Tokens</span>
+          </a>
 
           {isAuthenticated && (
-            <div className="user-pill">
-              {avatarUrl ? (
-                <img className="avatar" src={avatarUrl} alt={displayName} />
-              ) : (
-                <span className="avatar avatar-fallback" aria-hidden="true">
-                  {displayName[0].toUpperCase()}
-                </span>
-              )}
-              <span className="username">{displayName}</span>
-              <button className="btn-logout" onClick={handleLogout}>
-                {t.signOut}
+            <nav className="topnav" aria-label={t.navAriaLabel}>
+              <a
+                href="#/"
+                className={`nav-link ${route === "overview" ? "nav-link-active" : ""}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate("overview");
+                }}
+              >
+                {t.navOverview}
+              </a>
+              <a
+                href="#/leaderboard"
+                className={`nav-link ${route === "leaderboard" ? "nav-link-active" : ""}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate("leaderboard");
+                }}
+              >
+                {t.navLeaderboard}
+              </a>
+            </nav>
+          )}
+
+          <div className="topbar-right">
+            <div className="segmented lang-toggle" role="group" aria-label={t.langAriaLabel}>
+              <button
+                className={`seg-btn ${lang === "de" ? "seg-btn-active" : ""}`}
+                onClick={() => setLang("de")}
+                aria-pressed={lang === "de"}
+              >
+                DE
+              </button>
+              <button
+                className={`seg-btn ${lang === "en" ? "seg-btn-active" : ""}`}
+                onClick={() => setLang("en")}
+                aria-pressed={lang === "en"}
+              >
+                EN
               </button>
             </div>
-          )}
-        </div>
-      </header>
 
-      <main className="main page-stage">
-        {!demoMode && !isSupabaseConfigured && (
-          <section className="card">
-            <h2>{t.missingConfigTitle}</h2>
-            <p className="muted">
-              {t.missingConfigPrefix} <code>web/.env.local</code>{" "}
-              {t.missingConfigAnd} <code>VITE_SUPABASE_URL</code> &amp;{" "}
-              <code>VITE_SUPABASE_ANON_KEY</code>
-              {t.missingConfigSuffix}
-            </p>
-          </section>
-        )}
-
-        {error && (
-          <div className="alert alert-error" role="alert">
-            {error}
+            {isAuthenticated && (
+              <div className="user-pill">
+                {avatarUrl ? (
+                  <img className="avatar" src={avatarUrl} alt={displayName} />
+                ) : (
+                  <span className="avatar avatar-fallback" aria-hidden="true">
+                    {displayName[0].toUpperCase()}
+                  </span>
+                )}
+                <span className="username">{displayName}</span>
+                <button className="btn-logout" onClick={handleLogout}>
+                  {t.signOut}
+                </button>
+              </div>
+            )}
           </div>
-        )}
+        </header>
 
-        {(demoMode || isSupabaseConfigured) && !authReady && (
-          <section className="card">
-            <p className="muted">{t.loadingSession}</p>
-          </section>
-        )}
+        <main className="main page-stage">
+          {!demoMode && !isSupabaseConfigured && (
+            <section className="card">
+              <h2>{t.missingConfigTitle}</h2>
+              <p className="muted">
+                {t.missingConfigPrefix} <code>web/.env.local</code>{" "}
+                {t.missingConfigAnd} <code>VITE_SUPABASE_URL</code> &amp;{" "}
+                <code>VITE_SUPABASE_ANON_KEY</code>
+                {t.missingConfigSuffix}
+              </p>
+            </section>
+          )}
 
-        {(demoMode || isSupabaseConfigured) && authReady && !isAuthenticated && (
-          <section className="card hero">
-            <div className="hero-pills">
-              <span className="hero-pill">Claude Code</span>
-              <span className="hero-pill">Antigravity</span>
-              <span className="hero-pill">Codex</span>
+          {error && (
+            <div className="alert alert-error" role="alert">
+              {error}
             </div>
-            <h1>{t.heroTitle}</h1>
-            <p className="muted hero-copy">{t.heroCopy}</p>
-            <button className="btn btn-primary btn-lg" onClick={handleGitHubLogin}>
-              {t.signInWithGitHub}
-            </button>
-          </section>
-        )}
+          )}
 
-        {(demoMode || isSupabaseConfigured) &&
-          authReady &&
-          isAuthenticated &&
-          route === "overview" && (
-            <>
-              <section className="kpi-grid">
-                <div className="card kpi-card">
-                  <span className="kpi-label">{t.kpi30Days}</span>
-                  <span className="kpi-value">
-                    {formatExactTokens(animatedTotal, lang)}
-                  </span>
-                </div>
-                <div className="card kpi-card">
-                  <span className="kpi-label">{t.kpiTodayUtc}</span>
-                  <span className="kpi-value">
-                    {formatExactTokens(animatedToday, lang)}
-                  </span>
-                </div>
-                <div className="card kpi-card">
-                  <span className="kpi-label">{t.kpiActiveDays}</span>
-                  <span className="kpi-value">{animatedActiveDays} / 30</span>
-                </div>
-              </section>
+          {(demoMode || isSupabaseConfigured) && !authReady && (
+            <section className="card">
+              <p className="muted">{t.loadingSession}</p>
+            </section>
+          )}
 
-              <section className="card chart-card">
-                {loadingData ? (
-                  <>
-                    <div className="chart-topbar">
+          {(demoMode || isSupabaseConfigured) && authReady && !isAuthenticated && (
+            <section className="card hero">
+              <div className="hero-pills">
+                <span className="hero-pill">Claude Code</span>
+                <span className="hero-pill">Antigravity</span>
+                <span className="hero-pill">Codex</span>
+              </div>
+              <h1>{t.heroTitle}</h1>
+              <p className="muted hero-copy">{t.heroCopy}</p>
+              <button className="btn btn-primary btn-lg" onClick={handleGitHubLogin}>
+                {t.signInWithGitHub}
+              </button>
+            </section>
+          )}
+
+          {(demoMode || isSupabaseConfigured) &&
+            authReady &&
+            isAuthenticated &&
+            route === "overview" && (
+              <>
+                <section className="card telemetry-hero">
+                  <div className="telemetry-primary">
+                    <div className="telemetry-head">
+                      <span className="telemetry-label">{t.kpi30Days}</span>
                       <div className="live-status">
                         <span
                           className={`live-dot ${realtimeLive ? "live-dot-on" : ""}`}
@@ -670,107 +710,120 @@ export default function App() {
                         )}
                       </div>
                     </div>
+                    <div className="telemetry-figure-row">
+                      <span className="telemetry-hero-value">
+                        {formatExactTokens(animatedTotal, lang)}
+                      </span>
+                      <span className="telemetry-unit">{t.tokensUnit}</span>
+                    </div>
+                  </div>
+
+                  <div className="telemetry-side">
+                    <div className="telemetry-cell">
+                      <span className="telemetry-label">{t.kpiTodayUtc}</span>
+                      <span
+                        className={`telemetry-sub-value ${todayTokens > 0 ? "telemetry-sub-value-live" : ""}`}
+                      >
+                        {formatExactTokens(animatedToday, lang)}
+                      </span>
+                    </div>
+                    <div className="telemetry-cell">
+                      <div className="telemetry-cell-head">
+                        <span className="telemetry-label">{t.kpiActiveDays}</span>
+                        <span className="telemetry-active-val">
+                          {animatedActiveDays}
+                          <span className="telemetry-active-denom"> / 30</span>
+                        </span>
+                      </div>
+                      <div className="telemetry-progress" aria-hidden="true">
+                        <div
+                          className="telemetry-progress-fill"
+                          style={{ width: `${activePct}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <section className="card chart-card">
+                  {loadingData ? (
                     <p className="muted">{t.loadingUsage}</p>
-                  </>
-                ) : rows.length === 0 ? (
-                  <>
-                    <div className="chart-topbar">
-                      <div className="live-status">
-                        <span
-                          className={`live-dot ${realtimeLive ? "live-dot-on" : ""}`}
-                          aria-hidden="true"
-                        />
-                        <span>{realtimeLive ? t.liveLabel : t.autoRefreshLabel}</span>
-                        {lastSynced && (
-                          <span className="live-time">
-                            · {lastSynced.toLocaleTimeString(numberLocale(lang))}
-                          </span>
-                        )}
-                      </div>
-                    </div>
+                  ) : rows.length === 0 ? (
                     <div className="empty-state">
                       <p>
                         {t.emptyUsageBefore}{" "}
                         <strong>{t.emptyUsageStrong}</strong>{" "}
                         {t.emptyUsageAfter}
                       </p>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-xs"
+                        onClick={() => setSyncExpanded(true)}
+                      >
+                        {t.emptyOpenSyncCta}
+                      </button>
                     </div>
-                  </>
-                ) : (
-                  <UsageBarChart
-                    series={series}
-                    lang={lang}
-                    headerRight={
-                      <div className="live-status">
-                        <span
-                          className={`live-dot ${realtimeLive ? "live-dot-on" : ""}`}
-                          aria-hidden="true"
-                        />
-                        <span>{realtimeLive ? t.liveLabel : t.autoRefreshLabel}</span>
-                        {lastSynced && (
-                          <span className="live-time">
-                            · {lastSynced.toLocaleTimeString(numberLocale(lang))}
-                          </span>
-                        )}
-                      </div>
-                    }
-                  />
-                )}
-              </section>
+                  ) : (
+                    <UsageBarChart series={series} lang={lang} />
+                  )}
+                </section>
 
-              <SyncPanel
+                <SyncPanel
+                  lang={lang}
+                  expanded={syncExpanded}
+                  onToggleExpanded={() => setSyncExpanded((prev) => !prev)}
+                  syncToken={syncToken}
+                  creatingToken={creatingToken}
+                  loginCommand={loginCommand}
+                  copied={copied}
+                  importing={importing}
+                  importStatus={importStatus}
+                  onCreateToken={handleCreateToken}
+                  onCopyCommand={handleCopyCommand}
+                  onFolderPicked={handleFolderPicked}
+                />
+              </>
+            )}
+
+          {(demoMode || isSupabaseConfigured) &&
+            authReady &&
+            isAuthenticated &&
+            route === "leaderboard" && (
+              <LeaderboardPage
                 lang={lang}
-                syncToken={syncToken}
-                creatingToken={creatingToken}
-                loginCommand={loginCommand}
-                copied={copied}
-                importing={importing}
-                importStatus={importStatus}
-                onCreateToken={handleCreateToken}
-                onCopyCommand={handleCopyCommand}
-                onFolderPicked={handleFolderPicked}
+                entries={leaderboard}
+                currentUserId={effectiveUserId}
+                days={leaderboardDays}
+                onChangeDays={setLeaderboardDays}
+                visibility={profile?.visibility}
+                savingVisibility={savingVisibility}
+                onToggleVisibility={handleToggleVisibility}
+                realtimeLive={realtimeLive}
+                lastSynced={lastSynced}
               />
-            </>
-          )}
+            )}
+        </main>
 
-        {(demoMode || isSupabaseConfigured) &&
-          authReady &&
-          isAuthenticated &&
-          route === "leaderboard" && (
-            <LeaderboardPage
-              lang={lang}
-              entries={leaderboard}
-              currentUserId={effectiveUserId}
-              days={leaderboardDays}
-              onChangeDays={setLeaderboardDays}
-              visibility={profile?.visibility}
-              savingVisibility={savingVisibility}
-              onToggleVisibility={handleToggleVisibility}
-              realtimeLive={realtimeLive}
-              lastSynced={lastSynced}
-            />
-          )}
-      </main>
-
-      <footer className="footer">
-        <span>{t.footerPrivacyNote}</span>
-        <nav className="footer-links" aria-label={t.privacyNavAriaLabel}>
-          <a
-            href="https://eur-lex.europa.eu/eli/reg/2016/679/oj"
-            target="_blank"
-            rel="noreferrer"
-          >
-            {t.gdprLabel}
-          </a>
-          <a
-            href="https://www.fedlex.admin.ch/eli/cc/2022/491/de"
-            target="_blank"
-            rel="noreferrer"
-          >
-            {t.fadpLabel}
-          </a>
-        </nav>
-      </footer>
-    </div>
+        <footer className="footer">
+          <span>{t.footerPrivacyNote}</span>
+          <nav className="footer-links" aria-label={t.privacyNavAriaLabel}>
+            <a
+              href="https://eur-lex.europa.eu/eli/reg/2016/679/oj"
+              target="_blank"
+              rel="noreferrer"
+            >
+              {t.gdprLabel}
+            </a>
+            <a
+              href="https://www.fedlex.admin.ch/eli/cc/2022/491/de"
+              target="_blank"
+              rel="noreferrer"
+            >
+              {t.fadpLabel}
+            </a>
+          </nav>
+        </footer>
+      </div>
+    </>
   );
 }

@@ -308,7 +308,7 @@ export function UsageBarChart({
           Math.round(PAD.top + plotH * (1 - avgVal / currentMax)) + 0.5;
         ctx.save();
         ctx.setLineDash([4, 4]);
-        ctx.strokeStyle = "rgba(129, 140, 248, 0.35)";
+        ctx.strokeStyle = "rgba(52, 211, 153, 0.42)";
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(PAD.left, avgY);
@@ -320,7 +320,7 @@ export function UsageBarChart({
       // Crosshair hairline behind active bar
       if (ch.opacity > 0.01) {
         ctx.save();
-        ctx.strokeStyle = `rgba(165, 180, 252, ${0.32 * ch.opacity})`;
+        ctx.strokeStyle = `rgba(251, 191, 36, ${0.42 * ch.opacity})`;
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(Math.round(ch.x) + 0.5, PAD.top);
@@ -344,27 +344,29 @@ export function UsageBarChart({
 
         if (isZero) {
           ctx.fillStyle = isFocused
-            ? "rgba(165, 180, 252, 0.45)"
-            : "rgba(255, 255, 255, 0.09)";
+            ? "rgba(251, 191, 36, 0.5)"
+            : "rgba(255, 255, 255, 0.08)";
           ctx.fillRect(x, y, barW, 2);
         } else {
           const grad = ctx.createLinearGradient(0, y, 0, PAD.top + plotH);
           if (isFocused) {
-            grad.addColorStop(0, "#c7d2fe");
-            grad.addColorStop(1, "#6366f1");
+            grad.addColorStop(0, "#fef3c7");
+            grad.addColorStop(0.35, "#fbbf24");
+            grad.addColorStop(1, "#92400e");
           } else if (isDimmed) {
-            grad.addColorStop(0, "rgba(129, 140, 248, 0.42)");
-            grad.addColorStop(1, "rgba(79, 70, 229, 0.35)");
+            grad.addColorStop(0, "rgba(245, 158, 11, 0.3)");
+            grad.addColorStop(1, "rgba(120, 53, 15, 0.22)");
           } else {
-            grad.addColorStop(0, "#818cf8");
-            grad.addColorStop(1, "#4f46e5");
+            grad.addColorStop(0, "#fde68a");
+            grad.addColorStop(0.28, "#f59e0b");
+            grad.addColorStop(1, "#78350f");
           }
           ctx.fillStyle = grad;
-          drawRoundedTopBar(ctx, x, y, barW, barH, 4);
+          drawRoundedTopBar(ctx, x, y, barW, barH, 2);
           ctx.fill();
 
           if (isFocused) {
-            ctx.fillStyle = "#eef2ff";
+            ctx.fillStyle = "#fffbeb";
             ctx.fillRect(x, y, barW, Math.min(2.5, barH));
           }
         }
