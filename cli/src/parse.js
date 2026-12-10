@@ -102,7 +102,7 @@ function sortUsageRows(rows) {
   });
 }
 
-function aggregateByDayAndModel(items, tool) {
+function sumByDayAndModel(items) {
   const buckets = new Map();
   for (const item of items) {
     const bucketKey = `${item.date}\0${item.model}`;
@@ -110,19 +110,76 @@ function aggregateByDayAndModel(items, tool) {
     if (!existing) {
       buckets.set(bucketKey, {
         date: item.date,
-        tool,
         model: item.model,
-        input_tokens: item.input,
-        output_tokens: item.output,
-        cache_tokens: item.cache,
+        input: item.input,
+        output: item.output,
+        cache: item.cache,
       });
     } else {
-      existing.input_tokens += item.input;
-      existing.output_tokens += item.output;
-      existing.cache_tokens += item.cache;
+      existing.input += item.input;
+      existing.output += item.output;
+      existing.cache += item.cache;
     }
   }
-  return sortUsageRows([...buckets.values()]);
+  return [...buckets.values()];
+}
+
+function aggregateByDayAndModel(items, tool) {
+  return sortUsageRows(
+    sumByDayAndModel(items).map((item) => ({
+      date: item.date,
+      tool,
+      model: item.model,
+      input_tokens: item.input,
+      output_tokens: item.output,
+      cache_tokens: item.cache,
+    }))
+  );
+}
+
+/**
+ * Parses each file with `parseFile`, reusing `cache.prev` entries whose mtime and size are unchanged.
+ * Records every parsed file in `cache.next` and the dates of re-parsed items in `cache.touched`.
+ * @param {string[]} files
+ * @param {string} tool
+ * @param {{prev: object, next: object, touched: Set<string>} | undefined} cache
+ * @param {(filePath: string) => Promise<Array<{date: string}>>} parseFile
+ * @returns {Promise<Array<Array<object>>>} items per file
+ */
+async function parseFilesCached(files, tool, cache, parseFile) {
+  const perFile = [];
+  for (const filePath of files) {
+    if (!cache) {
+      perFile.push(await parseFile(filePath));
+      continue;
+    }
+    let stat;
+    try {
+      stat = await fs.stat(filePath);
+    } catch (err) {
+      if (err && err.code === "ENOENT") continue;
+      throw err;
+    }
+    // Tool prefix keeps entries apart if two log roots ever overlap.
+    const key = `${tool}:${filePath}`;
+    const hit = cache.prev[key];
+    let items;
+    if (
+      hit &&
+      hit.mtimeMs === stat.mtimeMs &&
+      hit.size === stat.size &&
+      Array.isArray(hit.items)
+    ) {
+      items = hit.items;
+    } else {
+      items = await parseFile(filePath);
+      const oldItems = Array.isArray(hit?.items) ? hit.items : [];
+      for (const item of [...oldItems, ...items]) cache.touched.add(item.date);
+    }
+    cache.next[key] = { mtimeMs: stat.mtimeMs, size: stat.size, items };
+    perFile.push(items);
+  }
+  return perFile;
 }
 
 function claudeDedupeKey(entry, filePath, lineIndex) {
@@ -140,62 +197,30 @@ function claudeDedupeKey(entry, filePath, lineIndex) {
 /**
  * Parses Claude Code JSONL logs under `root` into daily Europe/Zurich usage rows per model.
  * @param {string} [root]
+ * @param {object} [cache] see parseFilesCached
  */
-export async function parseClaudeLogs(root = defaultLogRoot()) {
+export async function parseClaudeLogs(root = defaultLogRoot(), cache) {
   const files = await collectFiles(root, (name) => name.endsWith(".jsonl"));
   if (files.length === 0) return [];
 
-  const deduped = new Map();
-  for (const filePath of files) {
-    const lines = await readLinesSafe(filePath);
-    for (let i = 0; i < lines.length; i++) {
-      const raw = lines[i].trim();
-      if (!raw) continue;
-
-      let entry;
-      try {
-        entry = JSON.parse(raw);
-      } catch {
-        continue;
-      }
-
-      if (!entry || entry.type !== "assistant") continue;
-      const date = toZurichDate(entry.timestamp);
-      if (!date) continue;
-
-      const model = entry.message?.model;
-      if (typeof model !== "string" || !model || model === "<synthetic>") continue;
-
-      const usage = entry.message?.usage;
-      if (!usage || typeof usage !== "object") continue;
-
-      const input = nonNegInt(usage.input_tokens);
-      const output = nonNegInt(usage.output_tokens);
-      const cacheCreate = nonNegInt(usage.cache_creation_input_tokens);
-      const cacheRead = nonNegInt(usage.cache_read_input_tokens);
-
-      const key = claudeDedupeKey(entry, filePath, i);
-      const prev = deduped.get(key);
+  // Per-file items keep their dedupe key: resumed sessions repeat messages across files.
+  const merged = new Map();
+  for (const items of await parseFilesCached(files, "claude-code", cache, parseClaudeFile)) {
+    for (const item of items) {
+      const prev = merged.get(item.key);
       if (!prev) {
-        deduped.set(key, {
-          date,
-          model,
-          input,
-          output,
-          cacheCreate,
-          cacheRead,
-        });
+        merged.set(item.key, { ...item });
       } else {
-        prev.input = Math.max(prev.input, input);
-        prev.output = Math.max(prev.output, output);
-        prev.cacheCreate = Math.max(prev.cacheCreate, cacheCreate);
-        prev.cacheRead = Math.max(prev.cacheRead, cacheRead);
+        prev.input = Math.max(prev.input, item.input);
+        prev.output = Math.max(prev.output, item.output);
+        prev.cacheCreate = Math.max(prev.cacheCreate, item.cacheCreate);
+        prev.cacheRead = Math.max(prev.cacheRead, item.cacheRead);
       }
     }
   }
 
   return aggregateByDayAndModel(
-    [...deduped.values()].map((item) => ({
+    [...merged.values()].map((item) => ({
       date: item.date,
       model: item.model,
       input: item.input,
@@ -206,16 +231,68 @@ export async function parseClaudeLogs(root = defaultLogRoot()) {
   );
 }
 
+async function parseClaudeFile(filePath) {
+  const deduped = new Map();
+  const lines = await readLinesSafe(filePath);
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i].trim();
+    if (!raw) continue;
+
+    let entry;
+    try {
+      entry = JSON.parse(raw);
+    } catch {
+      continue;
+    }
+
+    if (!entry || entry.type !== "assistant") continue;
+    const date = toZurichDate(entry.timestamp);
+    if (!date) continue;
+
+    const model = entry.message?.model;
+    if (typeof model !== "string" || !model || model === "<synthetic>") continue;
+
+    const usage = entry.message?.usage;
+    if (!usage || typeof usage !== "object") continue;
+
+    const input = nonNegInt(usage.input_tokens);
+    const output = nonNegInt(usage.output_tokens);
+    const cacheCreate = nonNegInt(usage.cache_creation_input_tokens);
+    const cacheRead = nonNegInt(usage.cache_read_input_tokens);
+
+    const key = claudeDedupeKey(entry, filePath, i);
+    const prev = deduped.get(key);
+    if (!prev) {
+      deduped.set(key, {
+        date,
+        model,
+        input,
+        output,
+        cacheCreate,
+        cacheRead,
+      });
+    } else {
+      prev.input = Math.max(prev.input, input);
+      prev.output = Math.max(prev.output, output);
+      prev.cacheCreate = Math.max(prev.cacheCreate, cacheCreate);
+      prev.cacheRead = Math.max(prev.cacheRead, cacheRead);
+    }
+  }
+
+  return [...deduped].map(([key, item]) => ({ key, ...item }));
+}
+
 /**
  * Parses Antigravity transcript.jsonl logs under `root` into daily Europe/Zurich usage rows per model.
  * @param {string} [root]
  */
-export async function parseAntigravityLogs(root = defaultAntigravityRoot()) {
+export async function parseAntigravityLogs(root = defaultAntigravityRoot(), cache) {
   const files = await collectFiles(root, (name) => name === "transcript.jsonl");
   if (files.length === 0) return [];
 
-  const deduped = new Map();
-  for (const filePath of files) {
+  // The dedupe key includes the file's own directory, so per-file sums stay exact.
+  const perFile = await parseFilesCached(files, "antigravity", cache, async (filePath) => {
+    const deduped = new Map();
     const lines = await readLinesSafe(filePath);
     const relDir = path.relative(root, path.dirname(filePath)) || ".";
     for (let i = 0; i < lines.length; i++) {
@@ -257,9 +334,10 @@ export async function parseAntigravityLogs(root = defaultAntigravityRoot()) {
         prev.cache = Math.max(prev.cache, cache);
       }
     }
-  }
+    return sumByDayAndModel([...deduped.values()]);
+  });
 
-  return aggregateByDayAndModel([...deduped.values()], "antigravity");
+  return aggregateByDayAndModel(perFile.flat(), "antigravity");
 }
 
 function dateFromCodexPath(filePath) {
@@ -271,12 +349,13 @@ function dateFromCodexPath(filePath) {
  * Parses Codex CLI session JSONL logs under `root` into daily Europe/Zurich usage rows per model.
  * @param {string} [root]
  */
-export async function parseCodexLogs(root = defaultCodexRoot()) {
+export async function parseCodexLogs(root = defaultCodexRoot(), cache) {
   const files = await collectFiles(root, (name) => name.endsWith(".jsonl"));
   if (files.length === 0) return [];
 
-  const items = [];
-  for (const filePath of files) {
+  // prevTotal is per file, so per-file sums are exact.
+  const perFile = await parseFilesCached(files, "codex", cache, async (filePath) => {
+    const items = [];
     const lines = await readLinesSafe(filePath);
     let currentModel = "codex-unknown";
     const prevTotal = { input: 0, output: 0, cached: 0 };
@@ -347,9 +426,10 @@ export async function parseCodexLogs(root = defaultCodexRoot()) {
 
       items.push({ date, model: currentModel, input, output, cache });
     }
-  }
+    return sumByDayAndModel(items);
+  });
 
-  return aggregateByDayAndModel(items, "codex");
+  return aggregateByDayAndModel(perFile.flat(), "codex");
 }
 
 /**
@@ -357,9 +437,9 @@ export async function parseCodexLogs(root = defaultCodexRoot()) {
  */
 export async function parseAllLogs(opts = {}) {
   const [claudeRows, agRows, codexRows] = await Promise.all([
-    parseClaudeLogs(opts.claudeRoot ?? defaultLogRoot()),
-    parseAntigravityLogs(opts.antigravityRoot ?? defaultAntigravityRoot()),
-    parseCodexLogs(opts.codexRoot ?? defaultCodexRoot()),
+    parseClaudeLogs(opts.claudeRoot ?? defaultLogRoot(), opts.cache),
+    parseAntigravityLogs(opts.antigravityRoot ?? defaultAntigravityRoot(), opts.cache),
+    parseCodexLogs(opts.codexRoot ?? defaultCodexRoot(), opts.cache),
   ]);
   return sortUsageRows([...claudeRows, ...agRows, ...codexRows]);
 }

@@ -1,0 +1,61 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+import { configPath } from "./config.js";
+
+// Bump when parser output changes, so old caches are rebuilt instead of reused.
+const CACHE_VERSION = 1;
+
+/**
+ * Returns the parse cache path, next to the config file (~/.config/lott/cache.json).
+ * @returns {string}
+ */
+export function cachePath() {
+  return path.join(path.dirname(configPath()), "cache.json");
+}
+
+/**
+ * Loads the per-file parse cache. A missing, corrupt or outdated file gives an empty cache.
+ * `prev` holds the stored entries, `next` collects this run's entries, `touched` the re-parsed dates.
+ * @param {{full?: boolean, filePath?: string}} [opts] full ignores the stored entries
+ * @returns {Promise<{prev: object, next: object, touched: Set<string>}>}
+ */
+export async function loadCache({ full = false, filePath = cachePath() } = {}) {
+  const cache = { prev: {}, next: {}, touched: new Set() };
+  if (full) return cache;
+  try {
+    const parsed = JSON.parse(await fs.readFile(filePath, "utf8"));
+    if (
+      parsed?.version === CACHE_VERSION &&
+      parsed.files &&
+      typeof parsed.files === "object" &&
+      !Array.isArray(parsed.files)
+    ) {
+      cache.prev = parsed.files;
+    }
+  } catch {
+    // Missing or corrupt: rebuild from the logs.
+  }
+  return cache;
+}
+
+/**
+ * Writes this run's entries (files no longer on disk drop out) with 0600 permissions.
+ * The temp file plus rename keeps a concurrent hook and timer from leaving half a file.
+ * @param {{next: object}} cache
+ * @param {string} [filePath]
+ */
+export async function saveCache(cache, filePath = cachePath()) {
+  await fs.mkdir(path.dirname(filePath), { recursive: true, mode: 0o700 });
+  const tmp = `${filePath}.${process.pid}.tmp`;
+  await fs.writeFile(tmp, JSON.stringify({ version: CACHE_VERSION, files: cache.next }), {
+    encoding: "utf8",
+    mode: 0o600,
+  });
+  await fs.chmod(tmp, 0o600);
+  await fs.rename(tmp, filePath);
+}
+
+/** Deletes the cache, so the next sync uploads everything (e.g. after a new login). */
+export async function clearCache(filePath = cachePath()) {
+  await fs.rm(filePath, { force: true });
+}

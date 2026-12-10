@@ -8,6 +8,7 @@ import {
   saveConfig,
   writeLastError,
 } from "./config.js";
+import { clearCache, loadCache, saveCache } from "./cache.js";
 import { hookCommand, installHook, installScheduler } from "./init.js";
 import {
   defaultAntigravityRoot,
@@ -39,8 +40,9 @@ function parseFlags(args) {
   return flags;
 }
 
-async function collectUsageRows() {
+async function collectUsageRows(cache) {
   return parseAllLogs({
+    cache,
     claudeRoot: process.env.LOTT_LOG_ROOT || defaultLogRoot(),
     antigravityRoot:
       process.env.LOTT_ANTIGRAVITY_ROOT || defaultAntigravityRoot(),
@@ -48,8 +50,10 @@ async function collectUsageRows() {
   });
 }
 
-async function runReport() {
-  const rows = await collectUsageRows();
+async function runReport(args) {
+  // Read-only: saving here would hide changed files from the next sync's upload.
+  const cache = await loadCache({ full: Boolean(parseFlags(args).full) });
+  const rows = await collectUsageRows(cache);
   if (rows.length === 0) {
     console.log("keine Logs gefunden");
     return;
@@ -75,6 +79,8 @@ async function runLogin(args) {
 
   const target = configPath();
   await saveConfig({ url, anonKey, token }, target);
+  // A new account or server has none of our rows yet: next sync uploads everything.
+  await clearCache();
   console.log(`Konfiguration gespeichert unter ${target}`);
   return true;
 }
@@ -83,6 +89,7 @@ async function runSync(args) {
   const flags = parseFlags(args);
   const dryRun = Boolean(flags["dry-run"]);
   const quiet = Boolean(flags.quiet);
+  const full = Boolean(flags.full);
 
   try {
     const cfg = await loadConfig();
@@ -90,13 +97,16 @@ async function runSync(args) {
       throw new Error("erst `lott login` ausführen");
     }
 
-    const rows = await collectUsageRows();
-    const result = await syncUsage({
-      rows,
-      cfg,
-      dryRun,
-      log: quiet ? () => {} : console.log,
-    });
+    const cache = await loadCache({ full });
+    const allRows = await collectUsageRows(cache);
+    // Rows are full day totals and upload_usage never lowers a value, so resending a day is safe.
+    const rows = full ? allRows : allRows.filter((row) => cache.touched.has(row.date));
+    const result =
+      rows.length === 0 && !dryRun
+        ? { sent: 0 }
+        : await syncUsage({ rows, cfg, dryRun, log: quiet ? () => {} : console.log });
+    // Only after a successful upload, so a failed one is retried next time.
+    if (!dryRun) await saveCache(cache);
 
     if (!quiet && !dryRun) {
       console.log(`${result.sent} Zeilen synchronisiert`);
@@ -139,7 +149,7 @@ async function runSetup(args) {
 async function main() {
   const [command, ...rest] = process.argv.slice(2);
   if (command === "report" || !command) {
-    await runReport();
+    await runReport(rest);
     return;
   }
   if (command === "login") {
