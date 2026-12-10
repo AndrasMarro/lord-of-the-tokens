@@ -26,6 +26,7 @@ import { formatExactTokens, UsageBarChart } from "./components/UsageChart";
 import { SyncPanel } from "./components/SyncPanel";
 import { AccountSettings, type ConnectionsStatus } from "./components/AccountSettings";
 import { ProfileModal } from "./components/ProfileModal";
+import { equippedTitle, parseLords, type Lord, type LordTitle } from "./lords";
 import { Landing } from "./components/Landing";
 import { Tutorial } from "./components/Tutorial";
 import { buildLoginCommand, detectOS, type OS } from "./os";
@@ -164,6 +165,22 @@ function buildDemoLeaderboard(days: TimeframeDays): LeaderboardEntry[] {
   return base.sort((a, b) => b.total_tokens - a.total_tokens);
 }
 
+/** Demo titles: whoever leads each range of the demo leaderboard; "alex" is the demo user. */
+function buildDemoLords(myTitle: LordTitle | null): Lord[] {
+  const ranges: Array<[LordTitle, TimeframeDays]> = [["day", 1], ["week", 7], ["month", 30], ["tokens", null]];
+  return ranges.map(([title, days]) => {
+    const top = buildDemoLeaderboard(days)[0];
+    const mine = top.user_id === "demo-me";
+    return {
+      title,
+      user_id: top.user_id,
+      username: top.username,
+      total_tokens: top.total_tokens,
+      equipped: mine ? myTitle === title : title === "tokens",
+    };
+  });
+}
+
 /** Custom minimalist concentric ring / forged token emblem */
 function RingEmblem() {
   return (
@@ -271,6 +288,9 @@ export default function App() {
     demoMode ? buildDemoLeaderboard(30) : []
   );
   const [leaderboardTool, setLeaderboardTool] = useState<string | null>(null);
+  const [lords, setLords] = useState<Lord[]>([]);
+  const [savingTitle, setSavingTitle] = useState(false);
+  const [demoTitle, setDemoTitle] = useState<LordTitle | null>("week");
   // Bumped by every usage refresh and visibility change, so the leaderboard effect refetches.
   const [leaderboardTick, setLeaderboardTick] = useState(0);
   const [dashTool, setDashTool] = useState<string | null>(null);
@@ -489,6 +509,42 @@ export default function App() {
       mounted = false;
     };
   }, [demoMode, session?.user?.id, route, leaderboardDays, leaderboardTool, leaderboardTick]);
+
+  // Titles are cosmetic, so a failed request just leaves them out instead of showing an error.
+  useEffect(() => {
+    if (demoMode) {
+      setLords(buildDemoLords(demoTitle));
+      return;
+    }
+    if (!supabase || !session?.user || (route !== "leaderboard" && !settingsOpen && !selectedProfile)) return;
+    let mounted = true;
+    supabase.rpc("get_lords").then(({ data }) => {
+      if (mounted) setLords(parseLords(data));
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [demoMode, session?.user?.id, route, settingsOpen, selectedProfile, leaderboardTick, demoTitle]);
+
+  async function handleEquipTitle(next: LordTitle | null) {
+    if (demoMode) {
+      setDemoTitle(next);
+      return;
+    }
+    if (!supabase || !session?.user) return;
+    setSavingTitle(true);
+    setError(null);
+    const { error: updErr } = await supabase
+      .from("profiles")
+      .update({ equipped_title: next })
+      .eq("id", session.user.id);
+    setSavingTitle(false);
+    if (updErr) {
+      setError(updErr.message);
+      return;
+    }
+    setLeaderboardTick((n) => n + 1);
+  }
 
   const todayZurich = todayZurichDate();
   const toolsInRows = useMemo(
@@ -1033,6 +1089,7 @@ export default function App() {
               <LeaderboardPage
                 lang={lang}
                 entries={leaderboard}
+                lords={lords}
                 currentUserId={effectiveUserId}
                 days={leaderboardDays}
                 onChangeDays={setLeaderboardDays}
@@ -1050,7 +1107,7 @@ export default function App() {
         {isAuthenticated && (
           <>
             <DayDetail lang={lang} date={selectedDay} rows={rows} loadHours={loadHours} onClose={() => setSelectedDay(null)} />
-            <ProfileModal lang={lang} entry={selectedProfile} loadUsage={loadProfileUsage} onClose={() => setSelectedProfile(null)} />
+            <ProfileModal lang={lang} entry={selectedProfile} title={selectedProfile ? equippedTitle(lords, selectedProfile.user_id) : null} loadUsage={loadProfileUsage} onClose={() => setSelectedProfile(null)} />
             <Tutorial
               lang={lang}
               open={tutorialOpen}
@@ -1078,6 +1135,10 @@ export default function App() {
               savingVisibility={savingVisibility}
               onChangeVisibility={handleChangeVisibility}
               connections={connections}
+              lords={lords}
+              currentUserId={effectiveUserId}
+              savingTitle={savingTitle}
+              onEquip={handleEquipTitle}
               deleting={deletingAccount}
               onDelete={handleDeleteAccount}
             />

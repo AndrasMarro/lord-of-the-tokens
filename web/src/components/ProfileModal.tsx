@@ -2,7 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { formatShortDate, translations, type Lang } from "../i18n";
 import { todayZurichDate } from "../parseLogs";
 import { summarizeSeries, toBreakdown, toSeries, type DailyRow } from "../series";
+import type { LordTitle } from "../lords";
+import { GitHubIcon } from "./GitHubIcon";
 import type { LeaderboardEntry } from "./LeaderboardPage";
+import { LordBadge } from "./LordBadge";
 import { Modal } from "./Modal";
 import { formatExactTokens, TOOL_LABELS } from "./UsageChart";
 
@@ -10,6 +13,8 @@ type Props = {
   lang: Lang;
   /** The person to show, or null when closed. */
   entry: LeaderboardEntry | null;
+  /** The Lord title this person shows, if any. */
+  title: LordTitle | null;
   /** Loads the last 30 days of one person's daily rows. Must be a stable function (useCallback). */
   loadUsage: (userId: string) => Promise<DailyRow[]>;
   onClose: () => void;
@@ -84,7 +89,7 @@ function Body({ lang, rows }: { lang: Lang; rows: DailyRow[] }) {
   );
 }
 
-export function ProfileModal({ lang, entry, loadUsage, onClose }: Props) {
+export function ProfileModal({ lang, entry, title, loadUsage, onClose }: Props) {
   const t = translations[lang];
   const [state, setState] = useState<State>({ status: "loading" });
   const userId = entry?.user_id;
@@ -117,11 +122,13 @@ export function ProfileModal({ lang, entry, loadUsage, onClose }: Props) {
           )}
           <div className="profile-head-meta">
             <div className="profile-tools">
+              {title && <LordBadge title={title} lang={lang} />}
               {entry.tools?.map((x) => <span key={x} className="lb-tool-pill">{TOOL_LABELS[x] ?? x}</span>)}
             </div>
             {ghUrl && (
-              <a className="btn btn-secondary btn-xs" href={ghUrl} target="_blank" rel="noopener noreferrer">
-                {t.profileGithub} ↗
+              <a className="btn btn-secondary btn-xs profile-gh" href={ghUrl} target="_blank" rel="noopener noreferrer">
+                <GitHubIcon />
+                {t.profileGithub}
               </a>
             )}
           </div>

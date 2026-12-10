@@ -1,3 +1,4 @@
+import type { LordTitle } from "./lords";
 export type Lang = "de" | "en";
 
 const STORAGE_KEY = "lott_lang";
@@ -197,6 +198,18 @@ export type Translations = {
   uploadDone: (count: number) => string;
   leaderboardTitle: string;
   leaderboardSubtitle: string;
+  leaderboardSubtitleCache: string;
+  includeCache: string;
+  includeCacheTitle: string;
+  lordTitles: Record<LordTitle, string>;
+  lordRanges: Record<LordTitle, string>;
+  awardsTitle: string;
+  awardsHelp: string;
+  awardYou: string;
+  awardNobody: string;
+  awardEquip: string;
+  awardUnequip: string;
+  awardEquipped: string;
   timeframeAriaLabel: string;
   timeframeToday: string;
   timeframe7d: string;
@@ -347,6 +360,24 @@ export const translations: Record<Lang, Translations> = {
     uploadDone: (count) => `${count} Tageswerte synchronisiert.`,
     leaderboardTitle: "Rangliste",
     leaderboardSubtitle: "Alle angemeldeten Teilnehmenden · Wertung: Eingabe + Ausgabe, ohne Cache",
+    leaderboardSubtitleCache: "Alle angemeldeten Teilnehmenden · Ansicht: Eingabe + Ausgabe + Cache",
+    includeCache: "Inkl. Cache",
+    includeCacheTitle: "Cache in die Reihenfolge dieser Ansicht einrechnen. Die Titel zählen weiterhin ohne Cache.",
+    lordTitles: { day: "Lord des Tages", week: "Lord der Woche", month: "Lord des Monats", tokens: "Lord of the Tokens" },
+    lordRanges: {
+      day: "Platz 1 heute",
+      week: "Platz 1 der letzten 7 Tage",
+      month: "Platz 1 der letzten 30 Tage",
+      tokens: "Platz 1 insgesamt",
+    },
+    awardsTitle: "Auszeichnungen",
+    awardsHelp:
+      "Wer in der Rangliste auf Platz 1 steht, trägt den Titel. Rüste einen davon aus, dann sehen ihn alle neben deinem Namen. Gewertet werden Eingabe + Ausgabe aller Tools, so wie du sie in der Rangliste siehst.",
+    awardYou: "Du",
+    awardNobody: "Noch niemand",
+    awardEquip: "Ausrüsten",
+    awardUnequip: "Ablegen",
+    awardEquipped: "Ausgerüstet",
     timeframeAriaLabel: "Zeitraum",
     timeframeToday: "Heute",
     timeframe7d: "7 Tage",
@@ -417,7 +448,7 @@ export const translations: Record<Lang, Translations> = {
       badges: ["Kostenlos & Open Source", "Nur Zähler, nie Prompts"],
       features: [
         { title: "Live-Dashboard", text: "Heutige Tokens, 30-Tage-Verlauf, Tools, Modelle und die Stunden, in denen du am aktivsten warst. Aktualisiert sich in Echtzeit." },
-        { title: "Vergleiche dich mit Freunden", text: "Miss dich mit allen oder nur mit deinen GitHub-Kontakten. Ein Klick auf ein Profil zeigt die Details." },
+        { title: "Vergleiche dich mit Freunden", text: "Miss dich mit allen oder nur mit deinen GitHub-Kontakten. Hol dir die Titel Lord des Tages, der Woche und des Monats und werde Lord of the Tokens." },
         { title: "Privat von Grund auf", text: "Deine Logs bleiben auf deinem Rechner. Hochgeladen werden nur Zähler. Du wählst öffentlich, nur Kontakte oder privat und löschst alles mit einem Klick." },
       ],
       stepsTitle: "In drei Schritten startklar",
@@ -645,6 +676,24 @@ export const translations: Record<Lang, Translations> = {
     uploadDone: (count) => `Synced ${count} daily rows.`,
     leaderboardTitle: "Leaderboard",
     leaderboardSubtitle: "All signed-up participants · Score: input + output, cache excluded",
+    leaderboardSubtitleCache: "All signed-up participants · View: input + output + cache",
+    includeCache: "Incl. cache",
+    includeCacheTitle: "Count cache in the order of this view. Titles still count without cache.",
+    lordTitles: { day: "Lord of the Day", week: "Lord of the Week", month: "Lord of the Month", tokens: "Lord of the Tokens" },
+    lordRanges: {
+      day: "First place today",
+      week: "First place over the last 7 days",
+      month: "First place over the last 30 days",
+      tokens: "First place of all time",
+    },
+    awardsTitle: "Awards",
+    awardsHelp:
+      "Whoever is first on the leaderboard holds the title. Equip one and everyone sees it next to your name. Scored by input + output across all tools, as you see it on the leaderboard.",
+    awardYou: "You",
+    awardNobody: "Nobody yet",
+    awardEquip: "Equip",
+    awardUnequip: "Unequip",
+    awardEquipped: "Equipped",
     timeframeAriaLabel: "Timeframe",
     timeframeToday: "Today",
     timeframe7d: "7d",
@@ -715,7 +764,7 @@ export const translations: Record<Lang, Translations> = {
       badges: ["Free & open source", "Only counters, never prompts"],
       features: [
         { title: "Live dashboard", text: "Today’s tokens, a 30-day history, tools, models and the hours you were busiest. Updates in real time." },
-        { title: "Compare with friends", text: "Rank against everyone or only your GitHub connections. One click on a profile shows the details." },
+        { title: "Compare with friends", text: "Rank against everyone or only your GitHub connections. Win the titles Lord of the Day, Week and Month and become Lord of the Tokens." },
         { title: "Private by design", text: "Your logs stay on your computer. Only counters are uploaded. Choose public, connections only or private, and delete everything with one click." },
       ],
       stepsTitle: "Ready in three steps",

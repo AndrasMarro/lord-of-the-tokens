@@ -6,6 +6,9 @@ import {
   useAnimatedNumber,
 } from "../motion";
 import { getGitHubConnections, GitHubRateLimitError } from "../githubGraph";
+import { equippedTitle, type Lord } from "../lords";
+import { rankEntries, scoreOf } from "../ranking";
+import { LordBadge } from "./LordBadge";
 import { ToolFilter } from "./ToolFilter";
 import {
   formatCompactTokens,
@@ -31,6 +34,7 @@ export type Visibility = "private" | "connections" | "public";
 type LeaderboardPageProps = {
   lang: Lang;
   entries: LeaderboardEntry[];
+  lords: Lord[];
   currentUserId: string;
   days: TimeframeDays;
   onChangeDays: (days: TimeframeDays) => void;
@@ -51,6 +55,7 @@ function AnimatedScore({ value, lang }: { value: number; lang: Lang }) {
 export function LeaderboardPage({
   lang,
   entries: allEntries,
+  lords,
   currentUserId,
   days,
   onChangeDays,
@@ -71,6 +76,8 @@ export function LeaderboardPage({
   ];
 
   // "My GitHub contacts": people I follow or who follow me, among those signed up here.
+  // Off by default: the score is input + output. The switch only changes this view, never the titles.
+  const [includeCache, setIncludeCache] = useState(false);
   const [contactsOnly, setContactsOnly] = useState(false);
   const [contacts, setContacts] = useState<Set<string> | null>(null);
   const [contactsState, setContactsState] = useState<"idle" | "loading" | "rate" | "error">("idle");
@@ -95,11 +102,14 @@ export function LeaderboardPage({
   }, [contactsOnly, contacts, myLogin]);
 
   const entries = useMemo(() => {
-    if (!contactsOnly || !contacts) return allEntries;
-    return allEntries.filter(
-      (e) => e.user_id === currentUserId || contacts.has((e.username ?? "").toLowerCase())
-    );
-  }, [allEntries, contactsOnly, contacts, currentUserId]);
+    const visible =
+      !contactsOnly || !contacts
+        ? allEntries
+        : allEntries.filter(
+            (e) => e.user_id === currentUserId || contacts.has((e.username ?? "").toLowerCase())
+          );
+    return rankEntries(visible, includeCache);
+  }, [allEntries, contactsOnly, contacts, currentUserId, includeCache]);
 
   const rowRefs = useRef<Map<string, HTMLLIElement>>(new Map());
   const prevTopsRef = useRef<Map<string, number>>(new Map());
@@ -155,7 +165,7 @@ export function LeaderboardPage({
 
   const maxTokens = Math.max(
     1,
-    ...entries.map((entry) => Number(entry.total_tokens) || 0)
+    ...entries.map((entry) => scoreOf(entry, includeCache))
   );
 
   return (
@@ -177,7 +187,7 @@ export function LeaderboardPage({
               )}
             </div>
           </div>
-          <p className="muted">{t.leaderboardSubtitle}</p>
+          <p className="muted">{includeCache ? t.leaderboardSubtitleCache : t.leaderboardSubtitle}</p>
         </div>
 
         <div className="lb-controls">
@@ -215,6 +225,17 @@ export function LeaderboardPage({
               </button>
             ))}
           </div>
+          <div className="segmented" role="group" aria-label={t.includeCache}>
+            <button
+              type="button"
+              className={`seg-btn ${includeCache ? "seg-btn-active" : ""}`}
+              aria-pressed={includeCache}
+              title={t.includeCacheTitle}
+              onClick={() => setIncludeCache((v) => !v)}
+            >
+              {t.includeCache}
+            </button>
+          </div>
           <button className="btn btn-secondary btn-xs" onClick={onOpenSettings} title={t.visibilityTitle}>
             {visibility === "private"
               ? t.visibilityPrivate
@@ -242,7 +263,8 @@ export function LeaderboardPage({
       ) : (
         <ol className="lb-list">
           {entries.map((entry, idx) => {
-            const total = Number(entry.total_tokens) || 0;
+            const total = scoreOf(entry, includeCache);
+            const lord = equippedTitle(lords, entry.user_id);
             const pct = total > 0 ? Math.max(3, (total / maxTokens) * 100) : 0;
             const isMe = entry.user_id === currentUserId;
             const climbed = overtakenIds.has(entry.user_id);
@@ -284,6 +306,7 @@ export function LeaderboardPage({
                       >
                         {entry.username || t.unknownUser}
                       </button>
+                      {lord && <LordBadge title={lord} lang={lang} />}
                       {isMe && <span className="lb-badge">{t.youBadge}</span>}
                       {entry.tools?.map((tool) => (
                         <span key={tool} className="lb-tool-pill">

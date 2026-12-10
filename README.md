@@ -26,7 +26,8 @@ You burn millions of tokens a week and have no idea how you compare. Lord of the
 ## What you get
 
 - **Live dashboard.** Today's tokens, a 30-day history, split by tool, token type and model. Click any day for the details, including a 24-hour chart of when you were busiest (Zurich time).
-- **Leaderboard.** Rank against everyone or only your GitHub connections, filtered by tool and time range. Click a profile for the details and a link to GitHub.
+- **Leaderboard.** Rank against everyone or only your GitHub connections, filtered by tool and time range. Click a profile for the details and a link to GitHub. An *Incl. cache* switch (off by default) re-ranks the view with cache counted.
+- **Lord titles.** First place wins a crown: **Lord of the Day**, **Lord of the Week**, **Lord of the Month** and **Lord of the Tokens** (all time). Equip one in your account settings and everyone sees it next to your name.
 - **Three visibility levels.** *Public* (every signed-in user), *Connections only* (only your GitHub followers and following who also use the app) or *Private*. Switch any time in the account settings.
 - **Guide with system detection.** A skippable walkthrough that detects Linux, macOS or Windows and shows the matching paths and commands, plus fixes for common problems.
 - **German and English**, light and dark.
@@ -34,11 +35,15 @@ You burn millions of tokens a week and have no idea how you compare. Lord of the
 <table>
   <tr>
     <td><img src="web/public/img/dashboard-light.jpg" alt="Dashboard with a 30-day history of token usage" /></td>
-    <td><img src="web/public/img/leaderboard-light.jpg" alt="Leaderboard with tool and time range filters" /></td>
+    <td><img src="web/public/img/leaderboard-light.jpg" alt="Leaderboard with Lord titles, tool and time range filters and an include-cache switch" /></td>
+  </tr>
+  <tr>
+    <td><img src="web/public/img/awards.jpg" alt="Account settings with visibility and the four Lord awards to equip" /></td>
+    <td><img src="web/public/img/profile.jpg" alt="Profile with a Lord title, a 30-day chart and a link to GitHub" /></td>
   </tr>
   <tr>
     <td><img src="web/public/img/day-detail.jpg" alt="Day detail with tokens by tool and model" /></td>
-    <td><img src="web/public/img/profile.jpg" alt="Profile with a 30-day chart and a link to GitHub" /></td>
+    <td><img src="web/public/img/leaderboard-dark.jpg" alt="The leaderboard in the dark theme" /></td>
   </tr>
 </table>
 
@@ -81,9 +86,20 @@ On Windows the hook syncs after each Claude Code session, but there is no backgr
 
 ## What counts
 
-**Score = input tokens + output tokens.** Cache is shown, but never counted.
+**Score = input tokens + output tokens.** Cache is shown, but not counted. If you want to see the ranking with cache, switch on *Incl. cache* on the leaderboard. It is off by default, only changes that view, and never changes the Lord titles.
 
 *Cache tokens* are the context your tool sends along with every request (instructions, files, the conversation so far), which the provider keeps briefly so it does not need to process it again. A long session re-reads the same context again and again, so cache is often 80 to 90 % of all tokens. It measures how long your sessions are and how well a tool caches, not how much you asked or received. Tools also do not report it the same way. That is why it is not scored. We do store it per day, tool and model so you can still see it in the dashboard, but not per request.
+
+## Lord titles
+
+| Title | Who holds it |
+|---|---|
+| Lord of the Day | first place today |
+| Lord of the Week | first place over the last 7 days |
+| Lord of the Month | first place over the last 30 days |
+| Lord of the Tokens | first place of all time |
+
+Score is input + output across all tools, as you see it on the leaderboard. Titles follow your visibility: someone who is *Private* or *Connections only* cannot win a title in the eyes of people who cannot see them. You can equip one title you currently hold (account settings → *Awards*); it disappears again when you lose first place.
 
 ## Privacy by design
 
@@ -120,6 +136,8 @@ cd cli && npm test
 cd ../web && npx tsc -b && npx vitest run && npm run build
 ```
 
+To run your own copy you need a Supabase project (apply the files in `supabase/migrations/` in order through the Supabase connector or SQL editor) and a GitHub OAuth app. The name, description and logo for that app are ready in [docs/branding/github-oauth-app.md](docs/branding/github-oauth-app.md).
+
 Two people work on this repo at the same time. Please read [AGENTS.md](AGENTS.md) first: pull and read the other person's commits before every commit, how generated files and database migrations are handled, and the project rules. The original concept is in [KONZEPT.md](KONZEPT.md).
 
 ---
@@ -132,6 +150,8 @@ Two people work on this repo at the same time. Please read [AGENTS.md](AGENTS.md
 2. **Ordner auswählen** klicken und den Log-Ordner deines Tools wählen (Pfade in der Tabelle oben). Der Browser liest die Dateien lokal und lädt nur Zähler hoch.
 3. Dashboard und Rangliste anschauen. Für automatischen Sync gibt es in der App einen Ein-Zeilen-Befehl mit Erklärung, was er tut.
 
-**Wertung:** Eingabe + Ausgabe, **ohne Cache**. Cache ist der Kontext, den dein Tool bei jeder Anfrage mitschickt und den der Anbieter kurz zwischenspeichert. Er misst, wie lang deine Sitzungen sind, nicht wie viel du gefragt hast, und wird deshalb nur angezeigt.
+**Wertung:** Eingabe + Ausgabe, **ohne Cache**. Mit dem Schalter *Inkl. Cache* in der Rangliste siehst du die Reihenfolge auch mit Cache, standardmäßig ist er aus. Cache ist der Kontext, den dein Tool bei jeder Anfrage mitschickt und den der Anbieter kurz zwischenspeichert. Er misst, wie lang deine Sitzungen sind, nicht wie viel du gefragt hast, und wird deshalb nur angezeigt.
+
+**Titel:** Wer in der Rangliste auf Platz 1 steht, ist *Lord des Tages*, *der Woche*, *des Monats* oder *Lord of the Tokens* (insgesamt). In den Konto-Einstellungen unter *Auszeichnungen* rüstest du einen davon aus, dann sehen ihn alle neben deinem Namen.
 
 **Datenschutz:** Gespeichert werden nur Zähler pro Tag, Tool, Modell und volle Stunde. Nie Prompts, Antworten oder Pfade. Du wählst *Öffentlich*, *Nur Kontakte* oder *Privat* und löschst alles mit einem Klick. Rechenzentrum in der EU. Die Datenschutzerklärung nach DSGVO und DSG steht im Footer der App.
