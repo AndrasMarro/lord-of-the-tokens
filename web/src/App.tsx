@@ -167,6 +167,8 @@ export default function App() {
   const [syncToken, setSyncToken] = useState<string | null>(null);
   const [creatingToken, setCreatingToken] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [lastSynced, setLastSynced] = useState<Date | null>(null);
+  const [realtimeLive, setRealtimeLive] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [importStatus, setImportStatus] = useState<string | null>(null);
@@ -204,41 +206,87 @@ export default function App() {
   useEffect(() => {
     if (!supabase || !session?.user) return;
     const client = supabase;
+    const userId = session.user.id;
     let mounted = true;
-    setLoadingData(true);
-    setError(null);
 
-    Promise.all([
-      client
-        .from("profiles")
-        .select("username, avatar_url")
-        .eq("id", session.user.id)
-        .maybeSingle(),
-      client
-        .from("daily_usage")
-        .select("date, model, input_tokens, output_tokens, cache_tokens")
-        .order("date", { ascending: true }),
-    ])
-      .then(([profileRes, usageRes]) => {
+    async function fetchUsage(initial = false) {
+      if (initial) {
+        setLoadingData(true);
+        setError(null);
+      }
+
+      const [profileRes, usageRes] = await Promise.all([
+        initial
+          ? client
+              .from("profiles")
+              .select("username, avatar_url")
+              .eq("id", userId)
+              .maybeSingle()
+          : Promise.resolve({ data: null, error: null }),
+        client
+          .from("daily_usage")
+          .select("date, model, input_tokens, output_tokens, cache_tokens")
+          .order("date", { ascending: true }),
+      ]);
+
+      if (!mounted) return;
+
+      if (profileRes.error) {
+        setError(profileRes.error.message);
+      } else if (profileRes.data) {
+        setProfile(profileRes.data);
+      }
+
+      if (usageRes.error) {
+        if (initial) setError(usageRes.error.message);
+      } else {
+        setRows((usageRes.data as DailyRow[] | null) ?? []);
+        setLastSynced(new Date());
+      }
+
+      if (initial && mounted) setLoadingData(false);
+    }
+
+    fetchUsage(true);
+
+    const channel = client
+      .channel(`daily_usage_live_${userId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "daily_usage",
+          filter: `user_id=eq.${userId}`,
+        },
+        () => {
+          fetchUsage(false);
+        }
+      )
+      .subscribe((status) => {
         if (!mounted) return;
-        if (profileRes.error) {
-          setError(profileRes.error.message);
-        } else if (profileRes.data) {
-          setProfile(profileRes.data);
-        }
-
-        if (usageRes.error) {
-          setError(usageRes.error.message);
-        } else {
-          setRows((usageRes.data as DailyRow[] | null) ?? []);
-        }
-      })
-      .finally(() => {
-        if (mounted) setLoadingData(false);
+        setRealtimeLive(status === "SUBSCRIBED");
       });
+
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        fetchUsage(false);
+      }
+    }, 15_000);
+
+    function handleVisibilityChange() {
+      if (document.visibilityState === "visible") {
+        fetchUsage(false);
+      }
+    }
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
       mounted = false;
+      setRealtimeLive(false);
+      window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      client.removeChannel(channel);
     };
   }, [session?.user?.id, reloadKey]);
 
@@ -331,8 +379,13 @@ export default function App() {
     }
   }
 
+  const setupScriptUrl = new URL(
+    "setup.js",
+    window.location.origin + import.meta.env.BASE_URL
+  ).toString();
+
   const loginCommand = syncToken
-    ? `lott login --url ${supabaseUrl} --key ${supabaseAnonKey} --token ${syncToken}`
+    ? `curl -fsSL ${setupScriptUrl} | node - --url ${supabaseUrl} --key ${supabaseAnonKey} --token ${syncToken}`
     : "";
 
   async function handleCopyCommand() {
@@ -459,14 +512,14 @@ export default function App() {
               )}
             </section>
 
-            <details className="card token-card">
-              <summary>Fortgeschritten: Auto-Sync per Terminal (optional)</summary>
+            <details open className="card token-card">
+              <summary>Auto-Sync per Terminal (empfohlen für Live-Updates)</summary>
               <div className="card-row">
                 <div>
-                  <h2>CLI-Synchronisation</h2>
+                  <h2>Auto-Sync einrichten</h2>
                   <p className="muted">
-                    Ein Sync-Token gilt für deinen Account und ersetzt ein
-                    vorheriges Token.
+                    Ein Befehl im Terminal – keine Installation, kein Repo-Klon.
+                    Synchronisiert Claude Code automatisch nach jeder Antwort.
                   </p>
                 </div>
                 <button
@@ -482,7 +535,8 @@ export default function App() {
                 <div className="token-reveal" role="status">
                   <p className="token-warning">
                     Dieses Token wird nur <strong>einmalig</strong> angezeigt.
-                    Führe diesen Befehl lokal aus:
+                    Füge diesen einen Befehl ins Terminal ein (richtet Auto-Sync
+                    ein und lädt direkt hoch):
                   </p>
                   <pre className="code-block">{loginCommand}</pre>
                   <button
@@ -496,16 +550,30 @@ export default function App() {
             </details>
 
             <section className="card">
-              <div className="stats-grid">
-                <div className="stat">
-                  <span className="stat-label">30 Tage gesamt</span>
-                  <span className="stat-value">
-                    {formatExactTokens(totalTokens)}
-                  </span>
+              <div className="stats-header">
+                <div className="stats-grid">
+                  <div className="stat">
+                    <span className="stat-label">30 Tage gesamt</span>
+                    <span className="stat-value">
+                      {formatExactTokens(totalTokens)}
+                    </span>
+                  </div>
+                  <div className="stat">
+                    <span className="stat-label">Aktive Tage</span>
+                    <span className="stat-value">{activeDays} / 30</span>
+                  </div>
                 </div>
-                <div className="stat">
-                  <span className="stat-label">Aktive Tage</span>
-                  <span className="stat-value">{activeDays} / 30</span>
+                <div className="live-status">
+                  <span
+                    className={`live-dot ${realtimeLive ? "live-dot-on" : ""}`}
+                    aria-hidden="true"
+                  />
+                  <span>{realtimeLive ? "Live" : "Auto-Refresh"}</span>
+                  {lastSynced && (
+                    <span className="live-time">
+                      · {lastSynced.toLocaleTimeString("de-DE")}
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -513,7 +581,11 @@ export default function App() {
                 <p className="muted">Lade Nutzungsdaten…</p>
               ) : rows.length === 0 ? (
                 <div className="empty-state">
-                  <p>Noch keine Daten. Wähle oben deinen Ordner <code>.claude/projects</code> aus.</p>
+                  <p>
+                    Noch keine Daten. Wähle oben deinen Ordner{" "}
+                    <code>.claude/projects</code> aus oder richte Auto-Sync ein
+                    – das Diagramm aktualisiert sich automatisch.
+                  </p>
                 </div>
               ) : (
                 <UsageBarChart series={series} />
