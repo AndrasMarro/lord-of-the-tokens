@@ -35,6 +35,9 @@ Andras und Oleh arbeiten parallel, jeweils mit einem Agenten, und pushen beide d
 - **Lord-Titel:** Platz 1 der Rangliste je Zeitraum (heute, 7 Tage, 30 Tage, insgesamt; Eingabe + Ausgabe, alle Tools) trägt "Lord des Tages/der Woche/des Monats/of the Tokens". `get_lords()` leitet sie aus `get_leaderboard` ab und beachtet damit die Sichtbarkeit. Ausrüsten schreibt nur `profiles.equipped_title` (Spaltenrecht wie `visibility`); angezeigt wird der Titel nur, solange man ihn hält.
 - Texte immer in **Deutsch und Englisch** (`web/src/i18n.ts`).
 - **Startseite und README:** Die Texte der Startseite stehen in `i18n.ts` unter `landing`, die SEO-Tags in `web/index.html`. Die Screenshots in `web/public/img/` stammen aus dem Demo-Modus (`?preview=demo`, Fantasienamen, nie echte Nutzer) und werden von der README und der Startseite genutzt. Das Social-Bild `og-image.jpg` muss ein JPG/PNG bleiben, SVG zeigen Netzwerke nicht an.
+- **Tour:** Die Schritte stehen in `web/src/tour.ts`, die Texte in `i18n.ts` unter `tour`, die Ziele sind `data-tour`-Attribute im Markup. Wer ein Element umbenennt oder entfernt, passt den Schritt an. Die Animation des Systemfensters (`OsDialog.tsx`) nutzt `logPaths` aus `os.ts`, ein neues Tool erscheint dort also von selbst.
+- **Eco-Secret:** `web/src/eco.ts` schätzt Strom, Wasser und CO₂ grob nach Modellgröße. Die Faktoren sind Schätzungen mit Quellen in der Oberfläche; neue Zahlen nur mit Quelle und ohne mehr Genauigkeit vorzutäuschen. Der Zugang bleibt bewusst versteckt (nicht in README oder Landing erklären).
+- **Lizenz:** MIT (`LICENSE`), Urheber "Lord of the Tokens contributors".
 - Keine Secrets ins Repo oder in den Chat. `.env.local` bleibt lokal.
 - Commit-Mail ist die GitHub-noreply-Adresse, nie die echte.
 - **Keine `Co-Authored-By`- oder „Generated with“-Zeilen** in Commits und Pull Requests. Es steht nur die Person als Autor, die committet.

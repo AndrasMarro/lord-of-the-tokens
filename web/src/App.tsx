@@ -86,10 +86,11 @@ function buildDemoRows(): DailyRow[] {
     const d = new Date(now.getTime() - (29 - i) * 86_400_000);
     const date = todayZurichDate(d);
     const splits: [string, string, number][] = [
-      ["claude-code", "claude-opus-5-5", 0.55],
-      ["claude-code", "claude-sonnet-5-5", 0.15],
+      ["claude-code", "claude-opus-5-5", 0.5],
+      ["claude-code", "claude-sonnet-5-5", 0.14],
       ["codex", "gpt-5-codex", i % 3 === 0 ? 0.2 : 0.1],
       ["antigravity", "gemini-3-pro", 0.1],
+      ["grok", "grok-4.6", 0.07],
     ];
     for (const [tool, model, share] of splits) {
       const part = val * share;
@@ -133,7 +134,7 @@ function buildDemoLeaderboard(days: TimeframeDays): LeaderboardEntry[] {
       output_tokens: Math.round(3_420_000 * factor),
       cache_tokens: Math.round(24_800_000 * factor),
       total_tokens: Math.round(29_460_000 * factor),
-      tools: ["claude-code", "antigravity"],
+      tools: ["claude-code", "antigravity", "grok"],
     },
     {
       user_id: "demo-me",
@@ -143,7 +144,7 @@ function buildDemoLeaderboard(days: TimeframeDays): LeaderboardEntry[] {
       output_tokens: Math.round((orderSwap ? 4_100_000 : 2_890_000) * factor),
       cache_tokens: Math.round((orderSwap ? 27_500_000 : 19_600_000) * factor),
       total_tokens: Math.round((orderSwap ? 33_500_000 : 23_470_000) * factor),
-      tools: ["claude-code", "antigravity", "codex"],
+      tools: ["claude-code", "antigravity", "codex", "grok"],
     },
     {
       user_id: "demo-3",

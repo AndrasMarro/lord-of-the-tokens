@@ -1,51 +1,103 @@
-<div align="center">
+<p align="center">
+  <img src="web/public/img/logo.svg" width="170" height="170" alt="Lord of the Tokens, a golden ring" />
+</p>
 
-<img src="web/public/img/logo.svg" alt="Lord of the Tokens logo" width="160" height="160" />
+<h1 align="center">Lord of the Tokens</h1>
 
-# Lord of the Tokens
+<p align="center">
+  <em>One leaderboard to count them all.</em>
+</p>
 
-**One leaderboard to count them all.**<br/>
-Track your Claude Code, Codex and Antigravity token usage in a live dashboard and rank against your friends.
+<p align="center">
+  <img src="https://img.shields.io/github/stars/AndrasMarro/lord-of-the-tokens?style=flat-square&color=b45309&label=stars" alt="Stars">
+  <img src="https://img.shields.io/github/v/release/AndrasMarro/lord-of-the-tokens?style=flat-square&color=b45309&label=release" alt="Release">
+  <img src="https://img.shields.io/github/actions/workflow/status/AndrasMarro/lord-of-the-tokens/pages.yml?style=flat-square&label=deploy" alt="Deploy">
+  <img src="https://img.shields.io/badge/works%20with-5%20tools-b45309?style=flat-square" alt="Works with 5 tools">
+  <img src="https://img.shields.io/badge/stores-counters%20only-2f855a?style=flat-square" alt="Stores counters only">
+  <img src="https://img.shields.io/badge/license-MIT-b45309?style=flat-square" alt="MIT license">
+</p>
 
-[**▶ Open the app**](https://andrasmarro.github.io/lord-of-the-tokens/) · [How it works](#how-it-works) · [Privacy](#privacy-by-design) · [Auf Deutsch](#auf-deutsch)
+<p align="center">
+  <a href="https://andrasmarro.github.io/lord-of-the-tokens/"><img src="web/public/img/demo.gif" width="880" alt="Animated tour: choose the log folder, the history chart, the leaderboard with Lord titles, a profile" /></a>
+</p>
 
-![Claude Code](https://img.shields.io/badge/Claude%20Code-supported-b45309)
-![Codex](https://img.shields.io/badge/Codex-supported-b45309)
-![Antigravity](https://img.shields.io/badge/Antigravity-supported-b45309)
-![Data](https://img.shields.io/badge/stores-counters%20only-2f855a)
-![Hosting](https://img.shields.io/badge/data%20centre-EU-2563eb)
+<p align="center">
+  <strong>Claude Code &middot; Codex &middot; Antigravity &middot; Grok &middot; Perplexity</strong><br>
+  <strong>4 titles to win &middot; 3 visibility levels &middot; 0 prompts stored</strong><br>
+  <sub>Sign in with GitHub, pick a folder, done. No install, no terminal.</sub>
+</p>
 
-<a href="https://andrasmarro.github.io/lord-of-the-tokens/"><img src="web/public/og-image.jpg" alt="Lord of the Tokens: a leaderboard of AI token usage" width="720" /></a>
+<p align="center">
+  <a href="https://andrasmarro.github.io/lord-of-the-tokens/"><strong>▶ Open the app</strong></a> &middot;
+  <a href="#how-it-works">How it works</a> &middot;
+  <a href="#privacy-by-design">Privacy</a> &middot;
+  <a href="#auf-deutsch">Auf Deutsch</a>
+</p>
 
-</div>
+---
 
 ## Why
 
-You burn millions of tokens a week and have no idea how you compare. Lord of the Tokens turns the logs your AI tools already write into a dashboard and a leaderboard. Sign in with GitHub, pick a folder, done. Nothing to install, no terminal needed.
+You burn millions of tokens a week and have no idea how you compare. Your tools already write the numbers to disk. Nobody reads them.
+
+Lord of the Tokens reads them for you, in your browser, and turns them into a dashboard and a leaderboard against your friends. First place gets a crown. Nothing else leaves your machine.
+
+## Before / after
+
+| Before | After |
+|---|---|
+| "I think I used a lot of Claude this week." | A 30-day chart, split by tool, model and token type. |
+| "Who on the team burns the most?" Nobody knows. | A leaderboard, filtered to your GitHub contacts if you like. |
+| Logs spread over five hidden folders. | One folder picker per tool. |
+| A terminal one-liner, `curl`, Node, PATH. | Optional. The browser does it by default. |
 
 ## What you get
 
-- **Live dashboard.** Today's tokens, a 30-day history, split by tool, token type and model. Click any day for the details, including a 24-hour chart of when you were busiest (Zurich time).
-- **Leaderboard.** Rank against everyone or only your GitHub connections, filtered by tool and time range. Click a profile for the details and a link to GitHub. An *Incl. cache* switch (off by default) re-ranks the view with cache counted.
-- **Lord titles.** First place wins a crown: **Lord of the Day**, **Lord of the Week**, **Lord of the Month** and **Lord of the Tokens** (all time). Equip one in your account settings and everyone sees it next to your name.
-- **Three visibility levels.** *Public* (every signed-in user), *Connections only* (only your GitHub followers and following who also use the app) or *Private*. Switch any time in the account settings.
-- **Guide with system detection.** A skippable walkthrough that detects Linux, macOS or Windows and shows the matching paths and commands, plus fixes for common problems.
-- **German and English**, light and dark.
+### A dashboard that explains itself
 
-<table>
-  <tr>
-    <td><img src="web/public/img/dashboard-light.jpg" alt="Dashboard with a 30-day history of token usage" /></td>
-    <td><img src="web/public/img/leaderboard-light.jpg" alt="Leaderboard with Lord titles, tool and time range filters and an include-cache switch" /></td>
-  </tr>
-  <tr>
-    <td><img src="web/public/img/awards.jpg" alt="Account settings with visibility and the four Lord awards to equip" /></td>
-    <td><img src="web/public/img/profile.jpg" alt="Profile with a Lord title, a 30-day chart and a link to GitHub" /></td>
-  </tr>
-  <tr>
-    <td><img src="web/public/img/day-detail.jpg" alt="Day detail with tokens by tool and model" /></td>
-    <td><img src="web/public/img/leaderboard-dark.jpg" alt="The leaderboard in the dark theme" /></td>
-  </tr>
-</table>
+Today's tokens, 30 days of history, split by tool, token type and model. Click a day and a modal shows the models you used and a 24-hour chart of when you were busiest (Zurich time).
+
+<p align="center">
+  <img src="web/public/img/dashboard-light.jpg" width="49%" alt="Dashboard with a 30-day history of token usage, split by tool">
+  <img src="web/public/img/day-detail.jpg" width="49%" alt="Day detail with tokens by tool and model">
+</p>
+
+### A leaderboard with crowns
+
+Rank against everyone, or only against your GitHub followers and following who also use the app. Filter by tool and time range. First place wins a title: **Lord of the Day**, **Lord of the Week**, **Lord of the Month** and **Lord of the Tokens** (all time). Equip one in your account settings and everyone sees it next to your name.
+
+<p align="center">
+  <img src="web/public/img/leaderboard-light.jpg" width="49%" alt="Leaderboard with Lord titles, tool and time range filters">
+  <img src="web/public/img/leaderboard-dark.jpg" width="49%" alt="The leaderboard in the dark theme">
+</p>
+
+An *Incl. cache* switch (off by default) re-ranks the view with cache counted. It only changes that view, never the titles.
+
+### Profiles and awards
+
+Click a name for a profile with a 30-day chart and a link to GitHub. In your account settings you pick who sees you (public, connections only, private) and which title you wear.
+
+<p align="center">
+  <img src="web/public/img/profile.jpg" width="49%" alt="Profile with a Lord title, a 30-day chart and a link to GitHub">
+  <img src="web/public/img/awards.jpg" width="49%" alt="Account settings with visibility and the four Lord awards to equip">
+</p>
+
+### A tour that shows where, how and what
+
+Not sure where the log folder is, or what the file window of your system looks like? Open the guide and press **Show me on the page**. It dims the real page, rings the button to press, and shows an animated picture of the file window for **Linux, macOS or Windows** (detected for you, switchable), with the path to type for each tool. The guide also covers common problems such as a missing `curl` or Node.js.
+
+<p align="center">
+  <img src="web/public/img/tour-folder.jpg" width="49%" alt="Tour step: the Choose folder button is highlighted">
+  <img src="web/public/img/tour-dialog.jpg" width="49%" alt="Tour step: an animated picture of the system file window with the path typed in">
+</p>
+
+### A secret
+
+There is a hidden screen that estimates the electricity, water and CO₂ behind your tokens, model by model. It is an estimate with at least a factor of three of uncertainty, and it says so, with sources. Finding it is on you.
+
+### And the rest
+
+German and English, light and dark, responsive down to a phone.
 
 ## How it works
 
@@ -57,9 +109,11 @@ You burn millions of tokens a week and have no idea how you compare. Lord of the
    | Claude Code | `~/.claude/projects` (Windows: `%USERPROFILE%\.claude\projects`) |
    | Codex | `~/.codex/sessions` |
    | Antigravity | `~/.gemini/antigravity/brain` |
+   | Grok Build | `~/.grok/sessions` |
+   | Perplexity | no local logs: import a CSV (`date, model, input_tokens, output_tokens`) |
 
-   The folders are hidden. Linux: <kbd>Ctrl</kbd>+<kbd>H</kbd> in the file dialog. macOS: <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>.</kbd>. Windows: paste the path into the address bar.
-3. **Watch your dashboard fill up** and check where you stand on the leaderboard.
+   The folders are hidden. Linux: <kbd>Ctrl</kbd>+<kbd>L</kbd> in the file dialog and type the path. macOS: <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd>. Windows: paste the path into the address bar. The tour shows each of them.
+3. **Watch your dashboard fill up** and see where you stand on the leaderboard.
 
 ### Optional: automatic sync
 
@@ -74,21 +128,21 @@ Prefer not to click every day? The app generates a one-line terminal command wit
 It needs [Node.js](https://nodejs.org) 18 or newer and `curl`. Afterwards, run these any time:
 
 ```bash
-node ~/.config/lott/lott.mjs report     # your usage as a table, with totals
+node ~/.config/lott/lott.mjs report           # your usage as a table, with totals
 node ~/.config/lott/lott.mjs sync --dry-run   # show exactly what would be uploaded
-node ~/.config/lott/lott.mjs sync       # upload now
-node ~/.config/lott/lott.mjs status     # config, hook and last error
+node ~/.config/lott/lott.mjs sync             # upload now
+node ~/.config/lott/lott.mjs status           # config, hook and last error
 ```
 
-On Windows the hook syncs after each Claude Code session, but there is no background scheduler yet, and the Windows command has not been tested on a real Windows machine. The in-app guide lists fixes for common problems such as a missing `curl` or Node.js.
+On Windows the hook syncs after each Claude Code session, but there is no background scheduler yet, and the Windows command has not been tested on a real Windows machine.
 
 > There is no global `lott` command. The script lives in `~/.config/lott/`, which keeps your system clean.
 
 ## What counts
 
-**Score = input tokens + output tokens.** Cache is shown, but not counted. If you want to see the ranking with cache, switch on *Incl. cache* on the leaderboard. It is off by default, only changes that view, and never changes the Lord titles.
+**Score = input tokens + output tokens.** Cache is shown, but not counted.
 
-*Cache tokens* are the context your tool sends along with every request (instructions, files, the conversation so far), which the provider keeps briefly so it does not need to process it again. A long session re-reads the same context again and again, so cache is often 80 to 90 % of all tokens. It measures how long your sessions are and how well a tool caches, not how much you asked or received. Tools also do not report it the same way. That is why it is not scored. We do store it per day, tool and model so you can still see it in the dashboard, but not per request.
+*Cache tokens* are the context your tool sends along with every request (instructions, files, the conversation so far), which the provider keeps briefly so it does not need to process it again. A long session re-reads the same context again and again, so cache is often 80 to 90 % of all tokens. It measures how long your sessions are and how well a tool caches, not how much you asked or received. Tools also do not report it the same way. That is why it is not scored. We still store it per day, tool and model, so the dashboard can show it.
 
 ## Lord titles
 
@@ -99,7 +153,7 @@ On Windows the hook syncs after each Claude Code session, but there is no backgr
 | Lord of the Month | first place over the last 30 days |
 | Lord of the Tokens | first place of all time |
 
-Score is input + output across all tools, as you see it on the leaderboard. Titles follow your visibility: someone who is *Private* or *Connections only* cannot win a title in the eyes of people who cannot see them. You can equip one title you currently hold (account settings → *Awards*); it disappears again when you lose first place.
+Score is input + output across all tools, as you see it on the leaderboard. Titles follow your visibility: someone who is *Private* or *Connections only* cannot win a title in the eyes of people who cannot see them. You can equip one title you currently hold (account settings → *Awards*). It disappears again when you lose first place.
 
 ## Privacy by design
 
@@ -108,19 +162,40 @@ Score is input + output across all tools, as you see it on the leaderboard. Titl
 - No e-mail address in our own tables. We keep your GitHub id, user name and avatar. GitHub passes your e-mail to the sign-in service (Supabase), which holds it internally. We do not use it.
 - You decide who sees your numbers: public, connections only, or private. Enforced in the database, not just in the interface.
 - **Delete everything with one click** in the account settings.
-- Data centre in the EU (Ireland). The privacy notice covers GDPR (EU) and FADP (Switzerland); you find it in the app's footer.
+- Data centre in the EU (Ireland). The privacy notice covers GDPR (EU) and FADP (Switzerland). You find it in the app's footer.
 
-Numbers come from your computer, so a determined person can fake them. The database only rejects unknown tools and impossible dates; it cannot tell whether a token count is real. This is a leaderboard among friends, not a tamper-proof competition.
+Numbers come from your computer, so a determined person can fake them. The database only rejects unknown tools and impossible dates. It cannot tell whether a token count is real. This is a leaderboard among friends, not a tamper-proof competition.
 
-## Tech
+## FAQ
+
+**Do you upload my prompts?**
+No. We could not use them if we wanted to: the browser reads the files, adds up numbers and sends the numbers.
+
+**Can I cheat?**
+Yes. Edit a log, win a leaderboard among friends, live with it.
+
+**Why is cache not counted?**
+Because the person with the longest sessions would always win. See [What counts](#what-counts), or flip *Incl. cache* on the leaderboard and watch the order change.
+
+**Does it work in Firefox and Safari?**
+The folder picker works in Chrome, Edge, Firefox and Safari. Not on phones.
+
+**What about Perplexity, ChatGPT in the browser, or others without logs?**
+Perplexity works through a CSV import (the *No local log?* box under the folder picker). A tool needs either a local log folder or an export with date, model and token counts.
+
+**Is the eco screen accurate?**
+No. Providers do not publish per-model figures, so it scales published numbers by model size. Treat it as a number to be annoyed about, not to cite.
+
+**Is it free?**
+Yes. It runs on GitHub Pages and a free Supabase project.
+
+## Run your own copy
 
 | Part | Stack |
 |---|---|
 | `web/` | Vite, React, TypeScript, deployed to GitHub Pages |
 | `cli/` | Zero-dependency Node.js script (ESM), also bundled as `web/public/setup.js` |
-| `supabase/` | Postgres, row level security, GitHub sign-in; migrations and SQL tests |
-
-Run it locally:
+| `supabase/` | Postgres, row level security, GitHub sign-in. Migrations and SQL tests |
 
 ```bash
 cd web
@@ -136,22 +211,38 @@ cd cli && npm test
 cd ../web && npx tsc -b && npx vitest run && npm run build
 ```
 
-To run your own copy you need a Supabase project (apply the files in `supabase/migrations/` in order through the Supabase connector or SQL editor) and a GitHub OAuth app. The name, description and logo for that app are ready in [docs/branding/github-oauth-app.md](docs/branding/github-oauth-app.md).
+You need a Supabase project (apply the files in `supabase/migrations/` in order through the Supabase connector or SQL editor) and a GitHub OAuth app. Name, description and logo for that app are ready in [docs/branding/github-oauth-app.md](docs/branding/github-oauth-app.md).
 
 Two people work on this repo at the same time. Please read [AGENTS.md](AGENTS.md) first: pull and read the other person's commits before every commit, how generated files and database migrations are handled, and the project rules. The original concept is in [KONZEPT.md](KONZEPT.md).
+
+## License
+
+MIT. See [LICENSE](LICENSE).
+
+<p align="center">
+  <a href="https://star-history.com/#AndrasMarro/lord-of-the-tokens&Date">
+    <img src="https://api.star-history.com/svg?repos=AndrasMarro/lord-of-the-tokens&type=Date" width="560" alt="Star history">
+  </a>
+</p>
 
 ---
 
 ## Auf Deutsch
 
-**Lord of the Tokens** zeigt dir die Token-Nutzung von Claude Code, Codex und Antigravity in einem Live-Dashboard und vergleicht dich mit Freunden auf einer Rangliste.
+**Lord of the Tokens** zeigt dir die Token-Nutzung von Claude Code, Codex, Antigravity und Grok (Perplexity per CSV) in einem Live-Dashboard und vergleicht dich mit Freunden auf einer Rangliste.
 
 1. Auf [andrasmarro.github.io/lord-of-the-tokens](https://andrasmarro.github.io/lord-of-the-tokens/) mit GitHub anmelden.
 2. **Ordner auswählen** klicken und den Log-Ordner deines Tools wählen (Pfade in der Tabelle oben). Der Browser liest die Dateien lokal und lädt nur Zähler hoch.
 3. Dashboard und Rangliste anschauen. Für automatischen Sync gibt es in der App einen Ein-Zeilen-Befehl mit Erklärung, was er tut.
 
+**Tour:** Im Guide zeigt *Zeig es mir auf der Seite* direkt auf der echten Seite, wo du klickst, und wie das Fenster deines Systems (Linux, macOS, Windows) aussieht, samt Pfad für jedes Tool.
+
 **Wertung:** Eingabe + Ausgabe, **ohne Cache**. Mit dem Schalter *Inkl. Cache* in der Rangliste siehst du die Reihenfolge auch mit Cache, standardmäßig ist er aus. Cache ist der Kontext, den dein Tool bei jeder Anfrage mitschickt und den der Anbieter kurz zwischenspeichert. Er misst, wie lang deine Sitzungen sind, nicht wie viel du gefragt hast, und wird deshalb nur angezeigt.
 
 **Titel:** Wer in der Rangliste auf Platz 1 steht, ist *Lord des Tages*, *der Woche*, *des Monats* oder *Lord of the Tokens* (insgesamt). In den Konto-Einstellungen unter *Auszeichnungen* rüstest du einen davon aus, dann sehen ihn alle neben deinem Namen.
 
+**Geheimnis:** Irgendwo versteckt sich eine Seite, die grob schätzt, wie viel Strom, Wasser und CO₂ hinter deinen Tokens stecken. Es ist eine Schätzung mit mindestens Faktor drei Unsicherheit, mit Quellenangaben.
+
 **Datenschutz:** Gespeichert werden nur Zähler pro Tag, Tool, Modell und volle Stunde. Nie Prompts, Antworten oder Pfade. Du wählst *Öffentlich*, *Nur Kontakte* oder *Privat* und löschst alles mit einem Klick. Rechenzentrum in der EU. Die Datenschutzerklärung nach DSGVO und DSG steht im Footer der App.
+
+**Lizenz:** MIT, siehe [LICENSE](LICENSE).
