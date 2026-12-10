@@ -157,6 +157,21 @@ export type Translations = {
   visibilityTitle: string;
   visibilityPublic: string;
   visibilityPrivate: string;
+  visibilityConnections: string;
+  settingsConnectionsHelp: string;
+  connectionsSyncing: string;
+  connectionsCount: (n: number) => string;
+  connectionsRate: string;
+  connectionsFailed: string;
+  profileOpenAria: (name: string) => string;
+  profileGithub: string;
+  profile30Days: string;
+  profileScoreLabel: string;
+  profileActiveDays: string;
+  profileBestDay: string;
+  profileEmpty: string;
+  profileLoading: string;
+  profileError: string;
   leaderboardEmpty: string;
   participantFallbackAlt: string;
   unknownUser: string;
@@ -209,7 +224,7 @@ export const translations: Record<Lang, Translations> = {
     loadingSession: "Sitzung wird geladen…",
     heroTitle: "Deine KI-Tokens auf einen Blick.",
     heroCopy:
-      "Verfolge deine tägliche Token-Nutzung in Echtzeit und vergleiche dich in der Rangliste – ohne Prompts oder Projektpfade hochzuladen. Dein Profil ist standardmäßig für andere angemeldete Nutzer sichtbar; du kannst es jederzeit auf privat stellen.",
+      "Verfolge deine tägliche Token-Nutzung in Echtzeit und vergleiche dich in der Rangliste – ohne Prompts oder Projektpfade hochzuladen. Dein Profil ist standardmäßig für andere angemeldete Nutzer sichtbar; du kannst es jederzeit auf „nur Kontakte“ oder privat stellen.",
     signInWithGitHub: "Mit GitHub anmelden",
     kpi30Days: "30 Tage · ohne Cache",
     kpiToday: "Heute",
@@ -285,9 +300,24 @@ export const translations: Record<Lang, Translations> = {
     contactsError: "GitHub-Kontakte konnten nicht geladen werden.",
     contactsOnlyYou: "Noch ist keiner deiner GitHub-Follower oder Gefolgten hier angemeldet. Lade sie ein!",
     timeframeAll: "Gesamt",
-    visibilityTitle: "Eigene Sichtbarkeit in der Rangliste umschalten",
+    visibilityTitle: "Sichtbarkeit ändern (öffnet die Konto-Einstellungen)",
     visibilityPublic: "Öffentlich",
     visibilityPrivate: "Privat",
+    visibilityConnections: "Nur Kontakte",
+    settingsConnectionsHelp: "Nur deine GitHub-Kontakte (Follower und Gefolgte), die hier angemeldet sind, sehen dich und deine Summen. Alle anderen sehen dich nicht.",
+    connectionsSyncing: "Kontakte werden von GitHub geladen …",
+    connectionsCount: (n) => (n === 1 ? "Aktuell sichtbar für 1 angemeldeten Kontakt." : `Aktuell sichtbar für ${n} angemeldete Kontakte.`),
+    connectionsRate: "GitHub-Abfragelimit erreicht. Deine Kontakte werden später aktualisiert, bis dahin gilt die letzte Liste.",
+    connectionsFailed: "Deine Kontakte konnten nicht aktualisiert werden. Bis dahin gilt die letzte Liste.",
+    profileOpenAria: (name) => `Profil von ${name} öffnen`,
+    profileGithub: "Auf GitHub ansehen",
+    profile30Days: "Letzte 30 Tage",
+    profileScoreLabel: "Wertung (Eingabe + Ausgabe)",
+    profileActiveDays: "Aktive Tage",
+    profileBestDay: "Stärkster Tag",
+    profileEmpty: "In den letzten 30 Tagen keine Nutzung.",
+    profileLoading: "Lade Profil …",
+    profileError: "Das Profil konnte nicht geladen werden.",
     leaderboardEmpty: "Noch keine Einträge in der Rangliste.",
     participantFallbackAlt: "Teilnehmende Person",
     unknownUser: "Unbekannt",
@@ -307,7 +337,7 @@ export const translations: Record<Lang, Translations> = {
     settingsOpen: "Konto-Einstellungen öffnen",
     settingsSignedInAs: "Angemeldet als",
     settingsVisibilityTitle: "Sichtbarkeit",
-    settingsPublicHelp: "Andere angemeldete Nutzer sehen dich in der Rangliste mit deinen Summen.",
+    settingsPublicHelp: "Alle angemeldeten Nutzer sehen dich in der Rangliste mit deinen Summen.",
     settingsPrivateHelp: "Nur du siehst deine Zahlen. Du erscheinst nicht in der Rangliste anderer.",
     deleteTitle: "Konto und Daten löschen",
     deleteIntro: "Löscht dein Konto endgültig: Profil, Sync-Token und alle hochgeladenen Zahlen. Das kann nicht rückgängig gemacht werden. Deine lokalen Log-Dateien bleiben unberührt.",
@@ -336,11 +366,13 @@ export const translations: Record<Lang, Translations> = {
       ] },
       { heading: "Wer deine Daten sieht", paragraphs: [
         "Standardmäßig ist dein Profil öffentlich für angemeldete Nutzer: Sie sehen in der Rangliste deinen Benutzernamen, dein Profilbild, deine Token-Zahlen (Eingabe, Ausgabe, Cache) und welche Tools du nutzt. Nicht angemeldete Besucher sehen nichts davon.",
-        "Du kannst dich in der Rangliste jederzeit auf „privat“ stellen. Dann sehen nur du selbst deine Zahlen.",
+        "Du kannst deine Sichtbarkeit jederzeit in den Konto-Einstellungen ändern: „Öffentlich“ (alle angemeldeten Nutzer), „Nur Kontakte“ (nur deine GitHub-Follower und Gefolgten, die hier angemeldet sind) oder „Privat“ (nur du selbst).",
+        "Wer dich sehen darf, sieht in der Rangliste und in deinem Profil deinen Benutzernamen, dein Profilbild, die Tageszahlen der letzten 30 Tage (nach Tool und Modell) und einen Link zu deinem öffentlichen GitHub-Profil.",
         "Die Stundenzähler sehen ausschließlich du selbst, in deiner Tagesansicht. Sie erscheinen nie in der Rangliste und sind für andere Nutzer nicht abrufbar, unabhängig von deiner Sichtbarkeits-Einstellung.",
       ] },
       { heading: "Meine GitHub-Kontakte", paragraphs: [
-        "Wählst du in der Rangliste „Meine GitHub-Kontakte“, ruft dein Browser die öffentliche Liste deiner Follower und Gefolgten direkt bei GitHub (api.github.com) ab. Dabei erhält GitHub deine IP-Adresse. Die Liste wird 30 Minuten in deinem Browser zwischengespeichert und nicht an uns übertragen.",
+        "Wählst du in der Rangliste „Meine GitHub-Kontakte“, ruft dein Browser die öffentliche Liste deiner Follower und Gefolgten direkt bei GitHub (api.github.com) ab. Dabei erhält GitHub deine IP-Adresse. Die Liste wird 30 Minuten in deinem Browser zwischengespeichert. Für diese Ansicht wird sie nicht an uns übertragen.",
+        "Wählst du in den Konto-Einstellungen die Sichtbarkeit „Nur Kontakte“, schickt dein Browser die GitHub-IDs deiner Kontakte an unsere Datenbank. Gespeichert werden nur die Treffer unter den hier angemeldeten Nutzern, als Verknüpfung zwischen zwei Konten („darf mich sehen“). Alle anderen IDs werden verworfen. Wechselst du zu „Öffentlich“ oder „Privat“, wird diese Verknüpfung gelöscht. Beim Löschen deines Kontos verschwindet sie ebenfalls.",
       ] },
       { heading: "Dienstleister", paragraphs: [
         "GitHub (Anmeldung und Auslieferung dieser Website über GitHub Pages; GitHub kann dabei technische Zugriffsdaten wie die IP-Adresse verarbeiten) und Supabase (Datenbank und Anmeldedienst, Rechenzentrum in der EU, Irland). Beide Anbieter sind Unternehmen mit Sitz in den USA. Eine Übermittlung in Drittländer lässt sich daher nicht ausschließen.",
@@ -371,7 +403,7 @@ export const translations: Record<Lang, Translations> = {
     loadingSession: "Loading session…",
     heroTitle: "Your AI tokens at a glance.",
     heroCopy:
-      "Track your daily token usage in real time and compare on the leaderboard — without uploading prompts or project paths. Your profile is visible to other signed-in users by default; you can switch to private at any time.",
+      "Track your daily token usage in real time and compare on the leaderboard — without uploading prompts or project paths. Your profile is visible to other signed-in users by default; you can switch to connections-only or private at any time.",
     signInWithGitHub: "Sign in with GitHub",
     kpi30Days: "30 days · excl. cache",
     kpiToday: "Today",
@@ -447,9 +479,24 @@ export const translations: Record<Lang, Translations> = {
     contactsError: "Could not load your GitHub contacts.",
     contactsOnlyYou: "None of your GitHub followers or followed accounts has signed up here yet. Invite them!",
     timeframeAll: "All time",
-    visibilityTitle: "Toggle your visibility on the leaderboard",
+    visibilityTitle: "Change visibility (opens account settings)",
     visibilityPublic: "Public",
     visibilityPrivate: "Private",
+    visibilityConnections: "Connections only",
+    settingsConnectionsHelp: "Only your GitHub connections (followers and accounts you follow) who have signed up here can see you and your totals. Everyone else cannot.",
+    connectionsSyncing: "Loading your contacts from GitHub …",
+    connectionsCount: (n) => (n === 1 ? "Currently visible to 1 signed-up connection." : `Currently visible to ${n} signed-up connections.`),
+    connectionsRate: "GitHub rate limit reached. Your contacts will be refreshed later; the last list stays in effect until then.",
+    connectionsFailed: "Your contacts could not be refreshed. The last list stays in effect until then.",
+    profileOpenAria: (name) => `Open profile of ${name}`,
+    profileGithub: "View on GitHub",
+    profile30Days: "Last 30 days",
+    profileScoreLabel: "Score (input + output)",
+    profileActiveDays: "Active days",
+    profileBestDay: "Strongest day",
+    profileEmpty: "No usage in the last 30 days.",
+    profileLoading: "Loading profile …",
+    profileError: "The profile could not be loaded.",
     leaderboardEmpty: "No entries on the leaderboard yet.",
     participantFallbackAlt: "Participant",
     unknownUser: "Unknown",
@@ -469,7 +516,7 @@ export const translations: Record<Lang, Translations> = {
     settingsOpen: "Open account settings",
     settingsSignedInAs: "Signed in as",
     settingsVisibilityTitle: "Visibility",
-    settingsPublicHelp: "Other signed-in users see you on the leaderboard with your totals.",
+    settingsPublicHelp: "All signed-in users see you on the leaderboard with your totals.",
     settingsPrivateHelp: "Only you see your numbers. You do not appear on other people's leaderboard.",
     deleteTitle: "Delete account and data",
     deleteIntro: "Permanently deletes your account: profile, sync token and all uploaded counts. This cannot be undone. Your local log files are not touched.",
@@ -498,11 +545,13 @@ export const translations: Record<Lang, Translations> = {
       ] },
       { heading: "Who sees your data", paragraphs: [
         "By default your profile is public to signed-in users: on the leaderboard they see your username, profile picture, token counts (input, output, cache) and which tools you use. Visitors who are not signed in see none of it.",
-        "You can switch yourself to “private” on the leaderboard at any time. Then only you can see your numbers.",
+        "You can change your visibility in the account settings at any time: “Public” (all signed-in users), “Connections only” (only your GitHub followers and followed accounts who have signed up here) or “Private” (only you).",
+        "Whoever may see you sees your username, profile picture, the daily numbers of the last 30 days (by tool and model) and a link to your public GitHub profile on the leaderboard and in your profile.",
         "Only you can see the hourly counters, in your day view. They never appear on the leaderboard and other users cannot retrieve them, whatever your visibility setting.",
       ] },
       { heading: "My GitHub contacts", paragraphs: [
-        "If you choose “My GitHub contacts” on the leaderboard, your browser fetches the public list of your followers and followed accounts directly from GitHub (api.github.com). GitHub receives your IP address in the process. The list is cached in your browser for 30 minutes and is not sent to us.",
+        "If you choose “My GitHub contacts” on the leaderboard, your browser fetches the public list of your followers and followed accounts directly from GitHub (api.github.com). GitHub receives your IP address in the process. The list is cached in your browser for 30 minutes. It is not sent to us for this view.",
+        "If you choose the visibility “Connections only” in the account settings, your browser sends the GitHub ids of your contacts to our database. We store only the matches among users signed up here, as a link between two accounts (“may see me”). All other ids are discarded. If you switch to “Public” or “Private”, this link is deleted. It also disappears when you delete your account.",
       ] },
       { heading: "Service providers", paragraphs: [
         "GitHub (sign-in and delivery of this website through GitHub Pages; GitHub may process technical access data such as your IP address) and Supabase (database and sign-in service, data centre in the EU, Ireland). Both providers are US-based companies, so a transfer to third countries cannot be ruled out.",

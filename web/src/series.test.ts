@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toBreakdown, toSeries, type DailyRow } from "./series";
+import { summarizeSeries, toBreakdown, toSeries, type DailyRow } from "./series";
 import { formatCompactTokens, niceCeiling } from "./components/UsageChart";
 
 describe("toSeries", () => {
@@ -119,5 +119,22 @@ describe("formatCompactTokens", () => {
     expect(formatCompactTokens(2_340_000_000)).toBe("2.34B");
     expect(formatCompactTokens(1_043_200_000)).toBe("1.04B");
     expect(formatCompactTokens(2_500_000_000)).toBe("2.5B");
+  });
+});
+
+describe("summarizeSeries", () => {
+  it("sums, counts active days and picks the strongest day (later one on a tie)", () => {
+    const series = [
+      { date: "2026-12-01", tokens: 5 },
+      { date: "2026-12-02", tokens: 0 },
+      { date: "2026-12-03", tokens: 9 },
+      { date: "2026-12-04", tokens: 9 },
+    ];
+    expect(summarizeSeries(series)).toEqual({ score: 23, activeDays: 3, best: { date: "2026-12-04", tokens: 9 } });
+  });
+
+  it("returns no best day for an empty or all-zero series", () => {
+    expect(summarizeSeries([])).toEqual({ score: 0, activeDays: 0, best: null });
+    expect(summarizeSeries([{ date: "2026-12-01", tokens: 0 }]).best).toBeNull();
   });
 });

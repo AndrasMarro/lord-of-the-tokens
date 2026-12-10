@@ -1,0 +1,136 @@
+import { useEffect, useMemo, useState } from "react";
+import { formatShortDate, translations, type Lang } from "../i18n";
+import { todayZurichDate } from "../parseLogs";
+import { summarizeSeries, toBreakdown, toSeries, type DailyRow } from "../series";
+import type { LeaderboardEntry } from "./LeaderboardPage";
+import { Modal } from "./Modal";
+import { formatExactTokens, TOOL_LABELS } from "./UsageChart";
+
+type Props = {
+  lang: Lang;
+  /** The person to show, or null when closed. */
+  entry: LeaderboardEntry | null;
+  /** Loads the last 30 days of one person's daily rows. Must be a stable function (useCallback). */
+  loadUsage: (userId: string) => Promise<DailyRow[]>;
+  onClose: () => void;
+};
+
+type State = { status: "loading" } | { status: "error" } | { status: "ok"; rows: DailyRow[] };
+
+const DAYS = 30;
+
+function Body({ lang, rows }: { lang: Lang; rows: DailyRow[] }) {
+  const t = translations[lang];
+  const fmt = (n: number) => formatExactTokens(n, lang);
+  const series = useMemo(() => toSeries(rows, DAYS, todayZurichDate()), [rows]);
+  const sum = useMemo(() => summarizeSeries(series), [series]);
+  const b = useMemo(() => toBreakdown(rows, 5), [rows]);
+  if (sum.score === 0) return <p className="muted">{t.profileEmpty}</p>;
+  const max = Math.max(...series.map((p) => p.tokens));
+  const maxModel = b.topModels[0]?.tokens || 1;
+
+  return (
+    <>
+      <p className="day-total">
+        <span className="day-total-num">{fmt(sum.score)}</span>
+        <span className="muted">{t.profileScoreLabel}</span>
+      </p>
+      <dl className="day-kpis">
+        <div><dt>{t.profileActiveDays}</dt><dd>{sum.activeDays} / {DAYS}</dd></div>
+        <div>
+          <dt>{t.profileBestDay}</dt>
+          <dd>{sum.best ? `${formatShortDate(sum.best.date, lang)}` : "–"}</dd>
+        </div>
+        <div><dt>{t.tokenCache}</dt><dd className="day-dim">{fmt(b.byType.cache)}</dd></div>
+      </dl>
+
+      <div className="hour-chart" style={{ gridTemplateColumns: `repeat(${DAYS}, minmax(0, 1fr))` }} role="img" aria-label={t.profile30Days}>
+        {series.map((p) => (
+          <div key={p.date} className="hour-col" title={`${formatShortDate(p.date, lang)} · ${fmt(p.tokens)}`}>
+            <span className="hour-bar" style={{ height: p.tokens > 0 ? `${Math.max(4, (p.tokens / max) * 100)}%` : "0" }} />
+          </div>
+        ))}
+      </div>
+
+      {b.byTool.length > 0 && (
+        <>
+          <h3 className="day-h">{t.dayByTool}</h3>
+          <ul className="day-list">
+            {b.byTool.map((x) => (
+              <li key={x.key}>
+                <span>{TOOL_LABELS[x.key] ?? x.key}</span>
+                <span className="day-num">{fmt(x.tokens)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      <h3 className="day-h">{t.dayByModel}</h3>
+      <ul className="day-models">
+        {b.topModels.map((m) => (
+          <li key={m.key}>
+            <div className="day-model-top">
+              <span className="day-model-name">{m.key}</span>
+              <span className="day-num">{fmt(m.tokens)}</span>
+            </div>
+            <div className="day-bar" aria-hidden="true">
+              <span style={{ width: `${Math.max(2, (m.tokens / maxModel) * 100)}%` }} />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+export function ProfileModal({ lang, entry, loadUsage, onClose }: Props) {
+  const t = translations[lang];
+  const [state, setState] = useState<State>({ status: "loading" });
+  const userId = entry?.user_id;
+
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    setState({ status: "loading" });
+    loadUsage(userId).then(
+      (rows) => !cancelled && setState({ status: "ok", rows }),
+      () => !cancelled && setState({ status: "error" }),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, loadUsage]);
+
+  const name = entry?.username || t.unknownUser;
+  // Only a plain GitHub login may end up in the link.
+  const ghUrl = entry?.username && /^[A-Za-z0-9-]+$/.test(entry.username) ? `https://github.com/${entry.username}` : null;
+
+  return (
+    <Modal open={entry !== null} onClose={onClose} title={name} closeLabel={t.modalClose}>
+      {entry && (
+        <div className="profile-head">
+          {entry.avatar_url ? (
+            <img className="avatar avatar-lg" src={entry.avatar_url} alt="" />
+          ) : (
+            <span className="avatar avatar-lg avatar-fallback" aria-hidden="true">{name[0]?.toUpperCase()}</span>
+          )}
+          <div className="profile-head-meta">
+            <div className="profile-tools">
+              {entry.tools?.map((x) => <span key={x} className="lb-tool-pill">{TOOL_LABELS[x] ?? x}</span>)}
+            </div>
+            {ghUrl && (
+              <a className="btn btn-secondary btn-xs" href={ghUrl} target="_blank" rel="noopener noreferrer">
+                {t.profileGithub} ↗
+              </a>
+            )}
+          </div>
+        </div>
+      )}
+      <p className="muted profile-range">{t.profile30Days}</p>
+      {state.status === "loading" && <p className="muted">{t.profileLoading}</p>}
+      {state.status === "error" && <p className="muted">{t.profileError}</p>}
+      {state.status === "ok" && <Body lang={lang} rows={state.rows} />}
+    </Modal>
+  );
+}

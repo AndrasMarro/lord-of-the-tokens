@@ -4,13 +4,16 @@ export class GitHubRateLimitError extends Error {}
 
 type Kind = "followers" | "following";
 
-async function fetchLogins(
+/** `id` is the numeric GitHub id (stable); `login` is lowercase and can change on GitHub. */
+export type GitHubContact = { id: string; login: string };
+
+async function fetchContacts(
   login: string,
   kind: Kind,
   fetchImpl: typeof fetch,
   maxPages: number,
-): Promise<string[]> {
-  const out: string[] = [];
+): Promise<GitHubContact[]> {
+  const out: GitHubContact[] = [];
   for (let page = 1; page <= maxPages; page++) {
     const res = await fetchImpl(
       `${API}/users/${encodeURIComponent(login)}/${kind}?per_page=100&page=${page}`,
@@ -18,15 +21,15 @@ async function fetchLogins(
     );
     if (res.status === 403 || res.status === 429) throw new GitHubRateLimitError("rate limit");
     if (!res.ok) throw new Error(`GitHub ${res.status}`);
-    const data = (await res.json()) as Array<{ login?: string }>;
-    for (const u of data) if (u.login) out.push(u.login.toLowerCase());
+    const data = (await res.json()) as Array<{ login?: string; id?: number }>;
+    for (const u of data) if (u.login && typeof u.id === "number") out.push({ id: String(u.id), login: u.login.toLowerCase() });
     if (data.length < 100) break;
   }
   return out;
 }
 
 /**
- * Public GitHub follower + following logins (lowercase) of `login`. Needs no token:
+ * Public GitHub followers + following of `login` (deduplicated by id). Needs no token:
  * the lists are public. Unauthenticated limit is 60 requests/hour per IP.
  * ponytail: capped at 500 per list, raise maxPages if someone needs more.
  */
@@ -34,12 +37,12 @@ export async function fetchGitHubConnections(
   login: string,
   fetchImpl: typeof fetch = fetch,
   maxPages = 5,
-): Promise<Set<string>> {
+): Promise<GitHubContact[]> {
   const [followers, following] = await Promise.all([
-    fetchLogins(login, "followers", fetchImpl, maxPages),
-    fetchLogins(login, "following", fetchImpl, maxPages),
+    fetchContacts(login, "followers", fetchImpl, maxPages),
+    fetchContacts(login, "following", fetchImpl, maxPages),
   ]);
-  return new Set([...followers, ...following]);
+  return [...new Map([...followers, ...following].map((c) => [c.id, c])).values()];
 }
 
 const TTL_MS = 30 * 60 * 1000;
@@ -50,21 +53,22 @@ export async function getGitHubConnections(
   storage: Pick<Storage, "getItem" | "setItem"> = localStorage,
   fetchImpl: typeof fetch = fetch,
   now: number = Date.now(),
-): Promise<Set<string>> {
+): Promise<GitHubContact[]> {
   const key = `lott_gh_connections_${login.toLowerCase()}`;
   try {
-    const cached = JSON.parse(storage.getItem(key) ?? "null") as { t: number; logins: string[] } | null;
-    if (cached && now - cached.t < TTL_MS) return new Set(cached.logins);
+    const cached = JSON.parse(storage.getItem(key) ?? "null") as { t: number; contacts?: GitHubContact[] } | null;
+    // Entries written before ids were kept have no `contacts` and are simply refetched.
+    if (cached && Array.isArray(cached.contacts) && now - cached.t < TTL_MS) return cached.contacts;
   } catch {
     /* ignore a corrupt cache entry */
   }
-  const logins = await fetchGitHubConnections(login, fetchImpl);
+  const contacts = await fetchGitHubConnections(login, fetchImpl);
   try {
-    storage.setItem(key, JSON.stringify({ t: now, logins: [...logins] }));
+    storage.setItem(key, JSON.stringify({ t: now, contacts }));
   } catch {
     /* storage full or blocked: skip caching */
   }
-  return logins;
+  return contacts;
 }
 
 /** Removes every cached contacts list from this browser (used when an account is deleted). */

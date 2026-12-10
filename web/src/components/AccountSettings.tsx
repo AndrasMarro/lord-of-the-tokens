@@ -1,6 +1,9 @@
 import { translations, type Lang } from "../i18n";
 import { DeleteAccount } from "./DeleteAccount";
+import type { Visibility } from "./LeaderboardPage";
 import { Modal } from "./Modal";
+
+export type ConnectionsStatus = { state: "idle" | "syncing" | "rate" | "error"; count: number | null };
 
 type Props = {
   lang: Lang;
@@ -8,16 +11,31 @@ type Props = {
   onClose: () => void;
   displayName: string;
   avatarUrl: string | null;
-  visibility: "private" | "public" | undefined;
+  visibility: Visibility | undefined;
   savingVisibility: boolean;
-  onToggleVisibility: () => void;
+  onChangeVisibility: (v: Visibility) => void;
+  connections: ConnectionsStatus;
   deleting: boolean;
   onDelete: () => void;
 };
 
 export function AccountSettings(p: Props) {
   const t = translations[p.lang];
-  const vis = p.visibility === "private" ? "private" : "public";
+  const vis: Visibility = p.visibility === "private" || p.visibility === "connections" ? p.visibility : "public";
+  const label = { public: t.visibilityPublic, connections: t.visibilityConnections, private: t.visibilityPrivate };
+  const help = { public: t.settingsPublicHelp, connections: t.settingsConnectionsHelp, private: t.settingsPrivateHelp };
+  const status =
+    vis !== "connections"
+      ? null
+      : p.connections.state === "syncing"
+        ? t.connectionsSyncing
+        : p.connections.state === "rate"
+          ? t.connectionsRate
+          : p.connections.state === "error"
+            ? t.connectionsFailed
+            : p.connections.count !== null
+              ? t.connectionsCount(p.connections.count)
+              : null;
 
   return (
     <Modal open={p.open} onClose={p.onClose} title={t.settingsTitle} closeLabel={t.modalClose}>
@@ -32,7 +50,7 @@ export function AccountSettings(p: Props) {
 
       <h3 className="day-h">{t.settingsVisibilityTitle}</h3>
       <div className="segmented" role="radiogroup" aria-label={t.settingsVisibilityTitle}>
-        {(["public", "private"] as const).map((v) => (
+        {(["public", "connections", "private"] as const).map((v) => (
           <button
             key={v}
             type="button"
@@ -40,13 +58,14 @@ export function AccountSettings(p: Props) {
             aria-checked={vis === v}
             className={`seg-btn ${vis === v ? "seg-btn-active" : ""}`}
             disabled={p.savingVisibility}
-            onClick={() => vis !== v && p.onToggleVisibility()}
+            onClick={() => vis !== v && p.onChangeVisibility(v)}
           >
-            {v === "public" ? t.visibilityPublic : t.visibilityPrivate}
+            {label[v]}
           </button>
         ))}
       </div>
-      <p className="muted settings-help">{vis === "public" ? t.settingsPublicHelp : t.settingsPrivateHelp}</p>
+      <p className="muted settings-help">{help[vis]}</p>
+      {status && <p className="muted settings-help" role="status">{status}</p>}
 
       <details className="settings-danger">
         <summary>{t.deleteTitle}</summary>

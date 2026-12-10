@@ -24,16 +24,18 @@ import {
 } from "./motion";
 import { formatExactTokens, UsageBarChart } from "./components/UsageChart";
 import { SyncPanel } from "./components/SyncPanel";
-import { AccountSettings } from "./components/AccountSettings";
+import { AccountSettings, type ConnectionsStatus } from "./components/AccountSettings";
+import { ProfileModal } from "./components/ProfileModal";
 import { DayDetail } from "./components/DayDetail";
 import { PrivacyPage } from "./components/PrivacyPage";
 import { ToolFilter } from "./components/ToolFilter";
-import { clearGitHubConnectionsCache } from "./githubGraph";
+import { clearGitHubConnectionsCache, getGitHubConnections, GitHubRateLimitError } from "./githubGraph";
 import { UsageBreakdown } from "./components/UsageBreakdown";
 import {
   LeaderboardPage,
   type LeaderboardEntry,
   type TimeframeDays,
+  type Visibility,
 } from "./components/LeaderboardPage";
 import "./App.css";
 import "./layout.css";
@@ -42,7 +44,7 @@ import "./modal.css";
 type Profile = {
   username: string | null;
   avatar_url: string | null;
-  visibility?: "private" | "public";
+  visibility?: Visibility;
 };
 
 type Route = "overview" | "leaderboard" | "privacy";
@@ -94,6 +96,21 @@ function buildDemoRows(): DailyRow[] {
     }
   }
   return rows;
+}
+
+// Dev demo only: a stable, slightly different history per demo person.
+function buildDemoUsage(userId: string): DailyRow[] {
+  let h = 0;
+  for (const c of userId) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const scale = 0.4 + (h % 7) / 6;
+  return buildDemoRows()
+    .filter((_, i) => (i + h) % 5 !== 0)
+    .map((r) => ({
+      ...r,
+      input_tokens: Math.round(r.input_tokens * scale),
+      output_tokens: Math.round(r.output_tokens * scale),
+      cache_tokens: Math.round(r.cache_tokens * scale),
+    }));
 }
 
 function buildDemoLeaderboard(days: TimeframeDays): LeaderboardEntry[] {
@@ -259,6 +276,8 @@ export default function App() {
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [accountDeleted, setAccountDeleted] = useState(false);
   const [savingVisibility, setSavingVisibility] = useState(false);
+  const [selectedProfile, setSelectedProfile] = useState<LeaderboardEntry | null>(null);
+  const [connections, setConnections] = useState<ConnectionsStatus>({ state: "idle", count: null });
 
   const gridGlowRef = useRef<HTMLDivElement | null>(null);
 
@@ -594,8 +613,7 @@ export default function App() {
     if (signOutErr) setError(signOutErr.message);
   }
 
-  async function handleToggleVisibility() {
-    const nextVis = profile?.visibility === "private" ? "public" : "private";
+  async function handleChangeVisibility(nextVis: Visibility) {
     if (demoMode) {
       setProfile((prev) => ({
         username: prev?.username ?? null,
@@ -611,11 +629,18 @@ export default function App() {
       .from("profiles")
       .update({ visibility: nextVis })
       .eq("id", session.user.id);
-    setSavingVisibility(false);
     if (updErr) {
+      setSavingVisibility(false);
       setError(updErr.message);
       return;
     }
+    // The contacts link only exists while "connections" is chosen; drop it otherwise.
+    if (nextVis !== "connections") {
+      const { error: clearErr } = await supabase.rpc("set_my_connections", { p_github_ids: [] });
+      if (clearErr) setError(clearErr.message);
+      setConnections({ state: "idle", count: null });
+    }
+    setSavingVisibility(false);
     setProfile((prev) => ({
       username: prev?.username ?? null,
       avatar_url: prev?.avatar_url ?? null,
@@ -623,6 +648,48 @@ export default function App() {
     }));
     setLeaderboardTick((n) => n + 1);
   }
+
+  // "Connections only" is enforced by the database from a list of GitHub ids that only this
+  // browser can read from GitHub, so refresh it whenever the page opens with that setting.
+  const connectionsUser = profile?.username ?? null;
+  const connectionsActive = profile?.visibility === "connections";
+  useEffect(() => {
+    const client = supabase;
+    if (demoMode || !client || !session?.user || !connectionsActive || !connectionsUser) return;
+    let live = true;
+    setConnections((c) => ({ ...c, state: "syncing" }));
+    getGitHubConnections(connectionsUser)
+      .then((list) => client.rpc("set_my_connections", { p_github_ids: list.map((c) => c.id) }))
+      .then(({ data, error: rpcErr }) => {
+        if (!live) return;
+        if (rpcErr) throw new Error(rpcErr.message);
+        setConnections({ state: "idle", count: Number(data) });
+        setLeaderboardTick((n) => n + 1);
+      })
+      .catch((err) => {
+        if (live) setConnections((c) => ({ ...c, state: err instanceof GitHubRateLimitError ? "rate" : "error" }));
+      });
+    return () => {
+      live = false;
+    };
+  }, [demoMode, session?.user, connectionsActive, connectionsUser]);
+
+  // Daily rows of one person for the profile modal; the database decides who may see whom.
+  const loadProfileUsage = useCallback(
+    async (userId: string): Promise<DailyRow[]> => {
+      if (demoMode) return userId === "demo-me" ? rowsRef.current : buildDemoUsage(userId);
+      if (!supabase) return [];
+      const { data, error: usageErr } = await supabase.rpc("get_user_usage", { p_user_id: userId, p_days: 30 });
+      if (usageErr) throw new Error(usageErr.message);
+      return ((data ?? []) as DailyRow[]).map((r) => ({
+        ...r,
+        input_tokens: Number(r.input_tokens),
+        output_tokens: Number(r.output_tokens),
+        cache_tokens: Number(r.cache_tokens),
+      }));
+    },
+    [demoMode],
+  );
 
   async function handleCreateToken() {
     if (demoMode) {
@@ -950,8 +1017,8 @@ export default function App() {
                 tool={leaderboardTool}
                 onChangeTool={setLeaderboardTool}
                 visibility={profile?.visibility}
-                savingVisibility={savingVisibility}
-                onToggleVisibility={handleToggleVisibility}
+                onOpenSettings={() => setSettingsOpen(true)}
+                onSelectProfile={setSelectedProfile}
                 realtimeLive={realtimeLive}
                 lastSynced={lastSynced}
               />
@@ -961,6 +1028,7 @@ export default function App() {
         {isAuthenticated && (
           <>
             <DayDetail lang={lang} date={selectedDay} rows={rows} loadHours={loadHours} onClose={() => setSelectedDay(null)} />
+            <ProfileModal lang={lang} entry={selectedProfile} loadUsage={loadProfileUsage} onClose={() => setSelectedProfile(null)} />
             <AccountSettings
               lang={lang}
               open={settingsOpen}
@@ -969,7 +1037,8 @@ export default function App() {
               avatarUrl={avatarUrl}
               visibility={profile?.visibility}
               savingVisibility={savingVisibility}
-              onToggleVisibility={handleToggleVisibility}
+              onChangeVisibility={handleChangeVisibility}
+              connections={connections}
               deleting={deletingAccount}
               onDelete={handleDeleteAccount}
             />

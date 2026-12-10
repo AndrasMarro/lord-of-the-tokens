@@ -54,6 +54,23 @@ export function toSeries(
   return series;
 }
 
+/** Score total, number of active days and the strongest day of a series (ties: the later day). */
+export function summarizeSeries(series: SeriesPoint[]): {
+  score: number;
+  activeDays: number;
+  best: SeriesPoint | null;
+} {
+  let score = 0;
+  let activeDays = 0;
+  let best: SeriesPoint | null = null;
+  for (const p of series) {
+    score += p.tokens;
+    if (p.tokens > 0) activeDays++;
+    if (p.tokens > 0 && (!best || p.tokens >= best.tokens)) best = p;
+  }
+  return { score, activeDays, best };
+}
+
 export type Share = { key: string; tokens: number };
 
 export type UsageBreakdown = {

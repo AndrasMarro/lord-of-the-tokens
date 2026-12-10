@@ -26,6 +26,8 @@ export type LeaderboardEntry = {
 
 export type TimeframeDays = 1 | 7 | 30 | null;
 
+export type Visibility = "private" | "connections" | "public";
+
 type LeaderboardPageProps = {
   lang: Lang;
   entries: LeaderboardEntry[];
@@ -34,9 +36,9 @@ type LeaderboardPageProps = {
   onChangeDays: (days: TimeframeDays) => void;
   tool: string | null;
   onChangeTool: (tool: string | null) => void;
-  visibility: "private" | "public" | undefined;
-  savingVisibility: boolean;
-  onToggleVisibility: () => void;
+  visibility: Visibility | undefined;
+  onOpenSettings: () => void;
+  onSelectProfile: (entry: LeaderboardEntry) => void;
   realtimeLive: boolean;
   lastSynced: Date | null;
 };
@@ -55,8 +57,8 @@ export function LeaderboardPage({
   tool,
   onChangeTool,
   visibility,
-  savingVisibility,
-  onToggleVisibility,
+  onOpenSettings,
+  onSelectProfile,
   realtimeLive,
   lastSynced,
 }: LeaderboardPageProps) {
@@ -81,7 +83,7 @@ export function LeaderboardPage({
     getGitHubConnections(myLogin)
       .then((set) => {
         if (!live) return;
-        setContacts(set);
+        setContacts(new Set(set.map((c) => c.login)));
         setContactsState("idle");
       })
       .catch((err) => {
@@ -213,13 +215,12 @@ export function LeaderboardPage({
               </button>
             ))}
           </div>
-          <button
-            className="btn btn-secondary btn-xs"
-            onClick={onToggleVisibility}
-            disabled={savingVisibility}
-            title={t.visibilityTitle}
-          >
-            {visibility === "private" ? t.visibilityPrivate : t.visibilityPublic}
+          <button className="btn btn-secondary btn-xs" onClick={onOpenSettings} title={t.visibilityTitle}>
+            {visibility === "private"
+              ? t.visibilityPrivate
+              : visibility === "connections"
+                ? t.visibilityConnections
+                : t.visibilityPublic}
           </button>
         </div>
       </div>
@@ -253,7 +254,9 @@ export function LeaderboardPage({
                   if (node) rowRefs.current.set(entry.user_id, node);
                   else rowRefs.current.delete(entry.user_id);
                 }}
-                className={`lb-row ${isMe ? "lb-row-me" : ""} ${climbed ? "lb-row-overtake" : ""}`}
+                className={`lb-row lb-row-click ${isMe ? "lb-row-me" : ""} ${climbed ? "lb-row-overtake" : ""}`}
+                // Mouse users click anywhere on the row; keyboard users use the name button (its click bubbles up).
+                onClick={() => onSelectProfile(entry)}
               >
                 <span className={`lb-rank ${idx < 3 ? `lb-rank-${idx + 1}` : ""}`}>
                   {idx + 1}
@@ -274,9 +277,13 @@ export function LeaderboardPage({
 
                   <div className="lb-user-meta">
                     <div className="lb-name-row">
-                      <span className="lb-name">
+                      <button
+                        type="button"
+                        className="lb-name lb-name-btn"
+                        aria-label={t.profileOpenAria(entry.username || t.unknownUser)}
+                      >
                         {entry.username || t.unknownUser}
-                      </span>
+                      </button>
                       {isMe && <span className="lb-badge">{t.youBadge}</span>}
                       {entry.tools?.map((tool) => (
                         <span key={tool} className="lb-tool-pill">
