@@ -119,6 +119,9 @@ export type TutorialTexts = {
     laterReport: string;
     laterDry: string;
     laterStatus: string;
+    laterInit: string;
+    removeTitle: string;
+    remove: { windows: ReadonlyArray<string>; mac: ReadonlyArray<string>; linux: ReadonlyArray<string> };
   };
   issues: { title: string; items: ReadonlyArray<{ q: string; a: string }> };
 };
@@ -871,6 +874,25 @@ export const translations: Record<Lang, Translations> = {
         laterReport: "Auswertung im Terminal",
         laterDry: "Zeigt vorab, was gesendet würde",
         laterStatus: "Prüft Zugang, Hook und letzten Fehler",
+        laterInit: "Trägt nur den Claude-Code-Hook neu ein (der Setup-Befehl macht das schon)",
+        removeTitle: "Auto-Sync wieder entfernen",
+        remove: {
+          linux: [
+            "In ~/.claude/settings.json unter hooks → SessionEnd den Eintrag löschen, der auf lott.mjs zeigt. Eine Sicherung liegt in settings.json.bak.",
+            "Mit crontab -e die Zeile mit # lott-auto-sync löschen.",
+            "Optional den Ordner ~/.config/lott löschen. Deine hochgeladenen Zahlen bleiben, sie löschst du in den Konto-Einstellungen.",
+          ],
+          mac: [
+            "In ~/.claude/settings.json unter hooks → SessionEnd den Eintrag löschen, der auf lott.mjs zeigt. Eine Sicherung liegt in settings.json.bak.",
+            "Im Terminal launchctl unload ~/Library/LaunchAgents/com.lordofthetokens.sync.plist ausführen und die Datei danach löschen.",
+            "Optional den Ordner ~/.config/lott löschen. Deine hochgeladenen Zahlen bleiben, sie löschst du in den Konto-Einstellungen.",
+          ],
+          windows: [
+            "In %USERPROFILE%\\.claude\\settings.json unter hooks → SessionEnd den Eintrag löschen, der auf lott.mjs zeigt. Eine Sicherung liegt in settings.json.bak.",
+            "Einen Zeitplan gibt es unter Windows nicht, es ist nichts weiter zu entfernen.",
+            "Optional den Ordner %USERPROFILE%\\.config\\lott löschen. Deine hochgeladenen Zahlen bleiben, sie löschst du in den Konto-Einstellungen.",
+          ],
+        },
       },
       issues: {
         title: "Häufige Probleme",
@@ -1365,6 +1387,25 @@ export const translations: Record<Lang, Translations> = {
         laterReport: "Report in the terminal",
         laterDry: "Shows what would be sent beforehand",
         laterStatus: "Checks access, hook and last error",
+        laterInit: "Only re-adds the Claude Code hook (the setup command already does this)",
+        removeTitle: "Remove auto-sync again",
+        remove: {
+          linux: [
+            "In ~/.claude/settings.json delete the entry under hooks → SessionEnd that points to lott.mjs. A backup is saved as settings.json.bak.",
+            "Run crontab -e and delete the line containing # lott-auto-sync.",
+            "Optionally delete the folder ~/.config/lott. Your uploaded numbers stay, you delete them in the account settings.",
+          ],
+          mac: [
+            "In ~/.claude/settings.json delete the entry under hooks → SessionEnd that points to lott.mjs. A backup is saved as settings.json.bak.",
+            "In the terminal run launchctl unload ~/Library/LaunchAgents/com.lordofthetokens.sync.plist, then delete that file.",
+            "Optionally delete the folder ~/.config/lott. Your uploaded numbers stay, you delete them in the account settings.",
+          ],
+          windows: [
+            "In %USERPROFILE%\\.claude\\settings.json delete the entry under hooks → SessionEnd that points to lott.mjs. A backup is saved as settings.json.bak.",
+            "There is no schedule on Windows, so nothing else to remove.",
+            "Optionally delete the folder %USERPROFILE%\\.config\\lott. Your uploaded numbers stay, you delete them in the account settings.",
+          ],
+        },
       },
       issues: {
         title: "Common problems",

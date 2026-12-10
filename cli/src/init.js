@@ -16,10 +16,13 @@ export function shellQuote(value) {
 }
 
 /**
- * The command Claude Code hooks run.
+ * The command Claude Code hooks run. On Windows the shell may be cmd, PowerShell or Git Bash:
+ * only double quotes and forward slashes (Node accepts both) work in all of them, single quotes do not.
  * @param {string} entryPath
+ * @param {string} [platform]
  */
-export function hookCommand(entryPath) {
+export function hookCommand(entryPath, platform = process.platform) {
+  if (platform === "win32") return `node "${entryPath.replace(/\\/g, "/")}" sync --quiet`;
   return `node ${shellQuote(entryPath)} sync --quiet`;
 }
 
@@ -200,6 +203,10 @@ export async function installScheduler(entryPath) {
     } catch {
       return null;
     }
+  }
+
+  if (process.platform === "win32") {
+    return "Windows: kein Zeitplan eingerichtet. Der Claude-Code-Hook lädt nach jeder Sitzung hoch, Codex, Antigravity und Grok lädst du über die Webseite hoch.";
   }
 
   return null;

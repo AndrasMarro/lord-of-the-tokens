@@ -184,7 +184,7 @@ Yes. Edit a log, win a leaderboard among friends, live with it.
 Because the person with the longest sessions would always win. See [What counts](#what-counts), or flip *Incl. cache* on the leaderboard and watch the order change.
 
 **Does it work in Firefox and Safari?**
-The folder picker works in Chrome, Edge, Firefox and Safari. Not on phones. Chrome, Edge and Opera also **remember the folder** on this device, so the next refresh is one click (the browser asks for permission once after a restart). Firefox, Safari and usually Brave cannot do that: pick the folder again, or set up `lott init` to upload after every Claude Code session.
+The folder picker works in Chrome, Edge, Firefox and Safari. Not on phones. Chrome, Edge and Opera also **remember the folder** on this device, so the next refresh is one click (the browser asks for permission once after a restart). Firefox, Safari and usually Brave cannot do that: pick the folder again, or set up the optional **auto-sync** (Sync tab, or the guide: the command is shown for Linux, macOS and Windows) to upload after every Claude Code session. On Windows that covers Claude Code only; remove it again with the steps in the guide.
 
 **What about Perplexity, ChatGPT in the browser, or others without logs?**
 Perplexity works through a CSV import (the *No local log?* box under the folder picker). A tool needs either a local log folder or an export with date, model and token counts.

@@ -145,13 +145,19 @@ function Body(p: Props) {
           )}
           <h4 className="tut-sub">{t.auto.laterTitle}</h4>
           <ul className="tut-later">
-            {([["report", t.auto.laterReport], ["sync --dry-run", t.auto.laterDry], ["status", t.auto.laterStatus]] as const).map(([sub, what]) => (
+            {([["report", t.auto.laterReport], ["sync --dry-run", t.auto.laterDry], ["status", t.auto.laterStatus], ["init", t.auto.laterInit]] as const).map(([sub, what]) => (
               <li key={sub}>
                 <code>{cliCommand(p.os, sub)}</code>
                 <span className="muted">{what}</span>
               </li>
             ))}
           </ul>
+          <details className="tut-issue">
+            <summary>{t.auto.removeTitle}</summary>
+            <ol>
+              {t.auto.remove[p.os].map((x) => <li key={x}>{x}</li>)}
+            </ol>
+          </details>
         </section>
       )}
 

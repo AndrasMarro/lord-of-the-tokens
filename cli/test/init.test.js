@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { hookCommand, installHook } from "../src/init.js";
+import { hookCommand, installHook, installScheduler } from "../src/init.js";
 
 const testCommand = "node /abs/path/cli/src/index.js sync --quiet";
 
@@ -121,4 +121,22 @@ test("hookCommand quotes paths with spaces and quotes for sh", () => {
     "node '/Users/me/My Projects/lott.mjs' sync --quiet"
   );
   assert.equal(hookCommand("/tmp/it's/x.mjs"), "node '/tmp/it'\\''s/x.mjs' sync --quiet");
+});
+
+test("hookCommand on Windows uses double quotes and forward slashes, which cmd, PowerShell and Git Bash all accept", () => {
+  assert.equal(
+    hookCommand("C:\\Users\\Max Muster\\.config\\lott\\lott.mjs", "win32"),
+    'node "C:/Users/Max Muster/.config/lott/lott.mjs" sync --quiet'
+  );
+  assert.equal(hookCommand("C:\\lott.mjs", "win32"), 'node "C:/lott.mjs" sync --quiet');
+});
+
+test("on Windows the scheduler explains that nothing is scheduled", async () => {
+  const real = process.platform;
+  Object.defineProperty(process, "platform", { value: "win32" });
+  try {
+    assert.match(await installScheduler("C:\\lott.mjs"), /kein Zeitplan/);
+  } finally {
+    Object.defineProperty(process, "platform", { value: real });
+  }
 });

@@ -36,7 +36,7 @@ export function buildLoginCommand(os: OS, setupUrl: string, url: string, key: st
 }
 
 /** Runs the installed CLI later. There is no global `lott` command, setup.js only writes lott.mjs. */
-export function cliCommand(os: OS, sub: "sync" | "report" | "status" | "sync --dry-run"): string {
+export function cliCommand(os: OS, sub: "sync" | "report" | "status" | "init" | "sync --dry-run"): string {
   return os === "windows"
     ? `node "$env:USERPROFILE\\.config\\lott\\lott.mjs" ${sub}`
     : `node ~/.config/lott/lott.mjs ${sub}`;

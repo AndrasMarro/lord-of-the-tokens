@@ -138,6 +138,8 @@
 .tut-issue { border-top: 1px solid var(--border-subtle); padding: 0.5rem 0; }
 .tut-issue summary { cursor: pointer; font-weight: 600; }
 .tut-issue p { margin: 0.4rem 0 0; }
+.tut-issue ol { margin: 0.4rem 0 0; padding-left: 1.3rem; }
+.tut-issue li { margin: 0.25rem 0; }
 .tut-nav { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--border-subtle); }
 .tut-nav-spacer { flex: 1; }
 
