@@ -91,9 +91,9 @@ Not sure where the log folder is, or what the file window of your system looks l
   <img src="web/public/img/tour-dialog.jpg" width="49%" alt="Tour step: an animated picture of the system file window with the path typed in">
 </p>
 
-### A secret
+### The footprint
 
-There is a hidden screen that estimates the electricity, water and CO₂ behind your tokens, model by model. It is an estimate with at least a factor of three of uncertainty, and it says so, with sources. Finding it is on you.
+Under the value sits an estimate of the **electricity, water and CO₂** behind your tokens, model by model. Click it for the equivalents and how it was derived. It is an estimate with at least a factor of three of uncertainty, and it says so, with sources.
 
 ### And the rest
 
@@ -178,7 +178,7 @@ Yes. Edit a log, win a leaderboard among friends, live with it.
 Because the person with the longest sessions would always win. See [What counts](#what-counts), or flip *Incl. cache* on the leaderboard and watch the order change.
 
 **Does it work in Firefox and Safari?**
-The folder picker works in Chrome, Edge, Firefox and Safari. Not on phones.
+The folder picker works in Chrome, Edge, Firefox and Safari. Not on phones. Chrome, Edge and Opera also **remember the folder** on this device, so the next refresh is one click (the browser asks for permission once after a restart). Firefox, Safari and usually Brave cannot do that: pick the folder again, or set up `lott init` to upload after every Claude Code session.
 
 **What about Perplexity, ChatGPT in the browser, or others without logs?**
 Perplexity works through a CSV import (the *No local log?* box under the folder picker). A tool needs either a local log folder or an export with date, model and token counts.

@@ -61,6 +61,20 @@ export function ecoOf(rows: DailyRow[]): Eco {
   return { wh, waterMl: wh * WATER_ML_PER_WH, co2g: (wh / 1000) * CO2_G_PER_KWH, lines };
 }
 
+/** One number with a fitting unit: 850 Wh, 12.4 kWh, 3 mL, 1.2 L, 640 g, 4.8 kg. */
+export function ecoNumber(n: number, lang: "de" | "en", digits = 1): string {
+  return n.toLocaleString(lang === "de" ? "de-CH" : "en-GB", { maximumFractionDigits: digits });
+}
+export const formatWh = (wh: number, lang: "de" | "en") => (wh >= 1000 ? `${ecoNumber(wh / 1000, lang)} kWh` : `${ecoNumber(wh, lang, 0)} Wh`);
+
+export function ecoFigures(e: Eco, lang: "de" | "en") {
+  return {
+    energy: formatWh(e.wh, lang),
+    water: e.waterMl >= 1000 ? `${ecoNumber(e.waterMl / 1000, lang)} L` : `${ecoNumber(e.waterMl, lang, 0)} mL`,
+    co2: e.co2g >= 1000 ? `${ecoNumber(e.co2g / 1000, lang)} kg` : `${ecoNumber(e.co2g, lang, 0)} g`,
+  };
+}
+
 export function ecoEquivalents(e: Eco) {
   return {
     phoneCharges: e.wh / PHONE_CHARGE_WH,

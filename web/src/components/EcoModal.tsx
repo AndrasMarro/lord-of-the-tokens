@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { ecoEquivalents, ecoOf, CO2_G_PER_KWH, WATER_ML_PER_WH, WH_PER_MTOK, type EcoTier } from "../eco";
+import { ecoEquivalents, ecoFigures, ecoNumber, ecoOf, formatWh, CO2_G_PER_KWH, WATER_ML_PER_WH, WH_PER_MTOK, type EcoTier } from "../eco";
 import { translations, type Lang } from "../i18n";
 import type { DailyRow } from "../series";
 import { Modal } from "./Modal";
@@ -14,10 +14,8 @@ export function EcoModal({ lang, open, rows, onClose }: Props) {
   const t = translations[lang];
   const e = useMemo(() => ecoOf(rows), [rows]);
   const eq = useMemo(() => ecoEquivalents(e), [e]);
-  const num = (n: number, digits = 1) => n.toLocaleString(lang === "de" ? "de-CH" : "en-GB", { maximumFractionDigits: digits });
-  const energy = e.wh >= 1000 ? `${num(e.wh / 1000)} kWh` : `${num(e.wh, 0)} Wh`;
-  const water = e.waterMl >= 1000 ? `${num(e.waterMl / 1000)} L` : `${num(e.waterMl, 0)} mL`;
-  const co2 = e.co2g >= 1000 ? `${num(e.co2g / 1000)} kg` : `${num(e.co2g, 0)} g`;
+  const num = (n: number, digits = 1) => ecoNumber(n, lang, digits);
+  const { energy, water, co2 } = ecoFigures(e, lang);
   const max = e.lines[0]?.wh || 1;
 
   return (
@@ -49,7 +47,7 @@ export function EcoModal({ lang, open, rows, onClose }: Props) {
               <li key={`${l.tool}|${l.model}`}>
                 <div className="day-model-top">
                   <span className="day-model-name">{l.model}</span>
-                  <span className="day-num">{l.wh >= 1000 ? `${num(l.wh / 1000)} kWh` : `${num(l.wh, 0)} Wh`}</span>
+                  <span className="day-num">{formatWh(l.wh, lang)}</span>
                 </div>
                 <div className="day-bar" aria-hidden="true">
                   <span style={{ width: `${Math.max(2, (l.wh / max) * 100)}%` }} />

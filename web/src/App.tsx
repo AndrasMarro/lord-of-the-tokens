@@ -27,6 +27,8 @@ import { Tutorial } from "./components/Tutorial";
 import { buildLoginCommand, detectOS, type OS } from "./os";
 import { DayDetail } from "./components/DayDetail";
 import { EcoModal } from "./components/EcoModal";
+import { ecoFigures, ecoOf } from "./eco";
+import { canRememberFolders, ensureRead, filesOf, forgetFolders, loadFolders, pickFolder, rememberFolder, type Dir } from "./folderMemory";
 import { CostModal } from "./components/CostModal";
 import { costOf, formatUsd } from "./cost";
 import { Tour } from "./components/Tour";
@@ -334,7 +336,7 @@ export default function App() {
     applyTheme(theme);
   }, [theme]);
 
-  // Secret, keyboard version: typing "eco" anywhere outside a text field.
+  // Shortcut next to the visible button: typing "eco" anywhere outside a text field.
   useEffect(() => {
     let typed = "";
     const onKey = (e: KeyboardEvent) => {
@@ -599,6 +601,7 @@ export default function App() {
     [rows, activeTool]
   );
   const cost = useMemo(() => costOf(shownRows), [shownRows]);
+  const eco = useMemo(() => ecoOf(rows), [rows]);
   const newestDay = useMemo(() => rows.reduce<string | null>((m, r) => (m === null || r.date > m ? r.date : m), null), [rows]);
   const todayTokens = series[series.length - 1]?.tokens ?? 0;
   const activeDays = useMemo(
@@ -661,9 +664,58 @@ export default function App() {
     }
   }
 
-  async function handleFolderPicked(e: ChangeEvent<HTMLInputElement>) {
+  function handleFolderPicked(e: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []);
     e.target.value = "";
+    return importFiles(files);
+  }
+
+  // Remembered folders (Chrome, Edge, Opera): pick once, refresh with one click later.
+  const [savedDirs, setSavedDirs] = useState<Dir[]>([]);
+  useEffect(() => {
+    if (canRememberFolders) loadFolders().then(setSavedDirs).catch(() => {});
+  }, []);
+
+  async function handlePickRemembered() {
+    try {
+      const dir = await pickFolder();
+      setSavedDirs(await rememberFolder(dir));
+      await importFiles(await filesOf(dir));
+    } catch (err) {
+      if ((err as Error).name !== "AbortError") setError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  async function handleRefreshSaved() {
+    setError(null);
+    const files: File[] = [];
+    const missing: string[] = [];
+    // Ask for every folder first, while the click is still fresh.
+    const ok: Dir[] = [];
+    for (const dir of savedDirs) {
+      try {
+        (await ensureRead(dir)) ? ok.push(dir) : missing.push(dir.name);
+      } catch {
+        missing.push(dir.name);
+      }
+    }
+    for (const dir of ok) {
+      try {
+        files.push(...(await filesOf(dir)));
+      } catch {
+        missing.push(dir.name);
+      }
+    }
+    if (missing.length > 0) setError(translations[langRef.current].folderAccessMissing(missing.join(", ")));
+    if (files.length > 0) await importFiles(files);
+  }
+
+  async function handleForgetFolders() {
+    await forgetFolders();
+    setSavedDirs([]);
+  }
+
+  async function importFiles(files: File[]) {
     if (!supabase || files.length === 0) return;
     const msgs = translations[langRef.current];
     setError(null);
@@ -900,7 +952,7 @@ export default function App() {
             onClick={(e) => {
               e.preventDefault();
               navigate("overview");
-              // Secret: five quick clicks on the logo (the keyboard version is typing "eco", see below).
+              // Shortcut next to the visible button: five quick clicks on the logo.
               const now = Date.now();
               brandClicks.current = [...brandClicks.current.filter((x) => now - x < 2500), now];
               if (brandClicks.current.length >= 5) {
@@ -1076,6 +1128,12 @@ export default function App() {
                         <span>{t.cost.kpiHint}</span>
                       </button>
                     )}
+                    {eco.lines.length > 0 && (
+                      <button type="button" className="telemetry-cost telemetry-eco" onClick={() => setEcoOpen(true)}>
+                        <strong>≈ {ecoFigures(eco, lang).energy} · {ecoFigures(eco, lang).water} · {ecoFigures(eco, lang).co2}</strong>
+                        <span>{t.eco.kpiHint}</span>
+                      </button>
+                    )}
                     {!demoMode && (
                       <p className="telemetry-fresh muted">
                         {lastUpload && `${t.freshLastUpload(formatAgo(lastUpload, lang))} `}
@@ -1166,6 +1224,11 @@ export default function App() {
                   onCopyCommand={handleCopyCommand}
                   onFolderPicked={handleFolderPicked}
                   onCsvPicked={handleCsvPicked}
+                  canRemember={canRememberFolders}
+                  savedFolders={savedDirs.map((d) => d.name)}
+                  onPickRemembered={handlePickRemembered}
+                  onRefreshSaved={handleRefreshSaved}
+                  onForgetFolders={handleForgetFolders}
                 />
               </>
             )}

@@ -207,6 +207,12 @@ export type Translations = {
   folderDescOr: string;
   folderDescSuffix: string;
   chooseFolder: string;
+  folderRefresh: (n: number) => string;
+  folderRemembered: (names: string) => string;
+  folderForget: string;
+  folderAccessMissing: (names: string) => string;
+  folderRememberHint: string;
+  folderNoRemember: string;
   readingLogs: string;
   hiddenFoldersPrefix: string;
   noJsonlFound: string;
@@ -263,6 +269,7 @@ export type Translations = {
   };
   eco: {
     title: string;
+    kpiHint: string;
     lead: string;
     empty: string;
     period: string;
@@ -444,6 +451,12 @@ export const translations: Record<Lang, Translations> = {
     folderDescOr: "oder",
     folderDescSuffix: "direkt im Browser.",
     chooseFolder: "Ordner auswählen",
+    folderRefresh: (n) => (n === 1 ? "Gemerkten Ordner aktualisieren" : `${n} gemerkte Ordner aktualisieren`),
+    folderRemembered: (names) => `Gemerkt: ${names}`,
+    folderForget: "Vergessen",
+    folderAccessMissing: (names) => `Kein Zugriff auf ${names}. Klicke erneut und erlaube den Zugriff, oder wähle den Ordner neu aus.`,
+    folderRememberHint: "Dein Browser merkt sich die Ordner nur auf diesem Gerät. Nach einem Neustart fragt er einmal nach Erlaubnis, dann genügt ein Klick. Von allein hochladen kann eine Webseite nicht, dafür gibt es lott init.",
+    folderNoRemember: "Dein Browser kann sich Ordner nicht merken (Firefox, Safari und meist Brave). Wähle den Ordner bei jedem Upload neu aus, oder richte lott init ein, dann lädt jede Claude-Code-Sitzung von selbst hoch.",
     readingLogs: "Lese Logs…",
     hiddenFoldersPrefix: "Versteckte Ordner anzeigen:",
     noJsonlFound:
@@ -517,7 +530,8 @@ export const translations: Record<Lang, Translations> = {
     },
     eco: {
       title: "Strom, Wasser und CO₂ deiner Tokens",
-      lead: "Geheimes Extra gefunden. Hier steht eine grobe Schätzung, was deine Tokens in den Rechenzentren gekostet haben könnten. Ein Gedankenspiel, keine Messung.",
+      kpiHint: "Strom, Wasser und CO₂ deiner 30 Tage, grob geschätzt",
+      lead: "Eine grobe Schätzung, was deine Tokens in den Rechenzentren gekostet haben könnten. Ein Gedankenspiel, keine Messung.",
       empty: "Noch keine Nutzung in den letzten 30 Tagen. Lade zuerst Logs hoch.",
       period: "Deine letzten 30 Tage, alle Tools, inklusive Cache.",
       energy: "Strom",
@@ -860,6 +874,12 @@ export const translations: Record<Lang, Translations> = {
     folderDescOr: "or",
     folderDescSuffix: "directly in your browser.",
     chooseFolder: "Choose folder",
+    folderRefresh: (n) => (n === 1 ? "Refresh remembered folder" : `Refresh ${n} remembered folders`),
+    folderRemembered: (names) => `Remembered: ${names}`,
+    folderForget: "Forget",
+    folderAccessMissing: (names) => `No access to ${names}. Click again and allow access, or pick the folder anew.`,
+    folderRememberHint: "Your browser remembers the folders on this device only. After a restart it asks for permission once, then one click is enough. A web page cannot upload by itself; lott init does that.",
+    folderNoRemember: "Your browser cannot remember folders (Firefox, Safari and usually Brave). Pick the folder again for each upload, or set up lott init so every Claude Code session uploads by itself.",
     readingLogs: "Reading logs…",
     hiddenFoldersPrefix: "Show hidden folders:",
     noJsonlFound:
@@ -933,7 +953,8 @@ export const translations: Record<Lang, Translations> = {
     },
     eco: {
       title: "Power, water and CO₂ of your tokens",
-      lead: "You found the secret. This is a rough guess of what your tokens may have cost in the data centres. A thought experiment, not a measurement.",
+      kpiHint: "power, water and CO₂ of your 30 days, roughly estimated",
+      lead: "A rough guess of what your tokens may have cost in the data centres. A thought experiment, not a measurement.",
       empty: "No usage in the last 30 days yet. Upload your logs first.",
       period: "Your last 30 days, all tools, cache included.",
       energy: "Power",

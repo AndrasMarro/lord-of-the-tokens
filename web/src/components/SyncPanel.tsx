@@ -20,6 +20,12 @@ type SyncPanelProps = {
   onCopyCommand: () => void;
   onFolderPicked: (e: ChangeEvent<HTMLInputElement>) => void;
   onCsvPicked: (e: ChangeEvent<HTMLInputElement>) => void;
+  /** Browser can remember folders (File System Access API). */
+  canRemember: boolean;
+  savedFolders: string[];
+  onPickRemembered: () => void;
+  onRefreshSaved: () => void;
+  onForgetFolders: () => void;
 };
 
 export function SyncPanel({
@@ -40,6 +46,11 @@ export function SyncPanel({
   onCopyCommand,
   onFolderPicked,
   onCsvPicked,
+  canRemember,
+  savedFolders,
+  onPickRemembered,
+  onRefreshSaved,
+  onForgetFolders,
 }: SyncPanelProps) {
   const t = translations[lang];
 
@@ -148,21 +159,40 @@ export function SyncPanel({
                   <code>.gemini/antigravity/brain</code>, <code>.codex/sessions</code>{" "}
                   {t.folderDescOr} <code>.grok/sessions</code> {t.folderDescSuffix}
                 </p>
-                <label
-                  data-tour="folder"
-                  className={`btn btn-primary${importing ? " is-disabled" : ""}`}
-                >
-                  {importing ? t.readingLogs : t.chooseFolder}
-                  <input
-                    type="file"
-                    multiple
-                    disabled={importing}
-                    onChange={onFolderPicked}
-                    style={{ display: "none" }}
-                    {...({ webkitdirectory: "", directory: "" } as Record<string, string>)}
-                  />
-                </label>
+                {canRemember ? (
+                  <button type="button" data-tour="folder" className="btn btn-primary" disabled={importing} onClick={onPickRemembered}>
+                    {importing ? t.readingLogs : t.chooseFolder}
+                  </button>
+                ) : (
+                  <label
+                    data-tour="folder"
+                    className={`btn btn-primary${importing ? " is-disabled" : ""}`}
+                  >
+                    {importing ? t.readingLogs : t.chooseFolder}
+                    <input
+                      type="file"
+                      multiple
+                      disabled={importing}
+                      onChange={onFolderPicked}
+                      style={{ display: "none" }}
+                      {...({ webkitdirectory: "", directory: "" } as Record<string, string>)}
+                    />
+                  </label>
+                )}
               </div>
+
+              {savedFolders.length > 0 && (
+                <div className="sync-row folder-saved">
+                  <button type="button" className="btn btn-secondary" disabled={importing} onClick={onRefreshSaved}>
+                    {t.folderRefresh(savedFolders.length)}
+                  </button>
+                  <span className="muted folder-saved-names">{t.folderRemembered(savedFolders.join(", "))}</span>
+                  <button type="button" className="btn btn-secondary btn-xs" disabled={importing} onClick={onForgetFolders}>
+                    {t.folderForget}
+                  </button>
+                </div>
+              )}
+              <p className="hint-line">{canRemember ? t.folderRememberHint : t.folderNoRemember}</p>
 
               {importStatus && (
                 <p className="sync-status" role="status">

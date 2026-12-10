@@ -60,3 +60,7 @@
 
 /* Chip groups wrap instead of running out of the card on narrow screens */
 .segmented { flex-wrap: wrap; max-width: 100%; }
+
+/* Remembered folders: refresh button, names, forget */
+.folder-saved { align-items: center; flex-wrap: wrap; gap: 0.6rem; }
+.folder-saved-names { font-size: 0.8rem; }
