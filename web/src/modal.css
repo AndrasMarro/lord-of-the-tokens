@@ -98,3 +98,12 @@
   .day-total-num { font-size: 1.6rem; }
   .day-kpis { grid-template-columns: 1fr; }
 }
+
+/* Hour-of-day chart in the day detail */
+.day-peak { margin-bottom: 0.5rem; }
+.hour-chart { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 2px; height: 72px; align-items: end; }
+.hour-col { height: 100%; display: flex; align-items: flex-end; border-bottom: 1px solid var(--border-subtle); }
+.hour-bar { display: block; width: 100%; border-radius: 2px 2px 0 0; background: color-mix(in srgb, var(--gold-accent) 55%, transparent); }
+.hour-bar-peak { background: var(--gold-accent); }
+.hour-col:hover .hour-bar { background: var(--gold-accent); }
+.hour-axis { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 0.25rem; font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-muted); }

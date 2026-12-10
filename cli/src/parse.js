@@ -93,6 +93,25 @@ export function toZurichDate(ts) {
   return ZURICH_DATE_FMT.format(parsed);
 }
 
+const ZURICH_HOUR_FMT = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/Zurich",
+  hour: "2-digit",
+  hourCycle: "h23",
+});
+
+/**
+ * Swiss local hour (0-23) of an ISO timestamp, or null for bare dates and unparsable input.
+ * @param {unknown} ts
+ * @returns {number | null}
+ */
+export function toZurichHour(ts) {
+  if (typeof ts !== "string" || ts.length < 10 || /^\d{4}-\d{2}-\d{2}$/.test(ts)) return null;
+  const parsed = new Date(ts);
+  if (Number.isNaN(parsed.getTime())) return null;
+  const hour = Number(ZURICH_HOUR_FMT.format(parsed));
+  return Number.isInteger(hour) && hour >= 0 && hour <= 23 ? hour : null;
+}
+
 function sortUsageRows(rows) {
   return rows.sort((a, b) => {
     if (a.date !== b.date) return a.date < b.date ? -1 : 1;
@@ -102,24 +121,29 @@ function sortUsageRows(rows) {
   });
 }
 
+// Adds an item's input + output to the per-hour counters. Items carry either one `hour`
+// (a single message) or an `hours` object (already summed per file). Cache is never counted.
+function addHours(hours, item) {
+  if (item.hours) {
+    for (const [h, n] of Object.entries(item.hours)) hours[h] = (hours[h] ?? 0) + n;
+  } else if (Number.isInteger(item.hour) && item.input + item.output > 0) {
+    hours[item.hour] = (hours[item.hour] ?? 0) + item.input + item.output;
+  }
+}
+
 function sumByDayAndModel(items) {
   const buckets = new Map();
   for (const item of items) {
     const bucketKey = `${item.date}\0${item.model}`;
-    const existing = buckets.get(bucketKey);
-    if (!existing) {
-      buckets.set(bucketKey, {
-        date: item.date,
-        model: item.model,
-        input: item.input,
-        output: item.output,
-        cache: item.cache,
-      });
-    } else {
-      existing.input += item.input;
-      existing.output += item.output;
-      existing.cache += item.cache;
+    let bucket = buckets.get(bucketKey);
+    if (!bucket) {
+      bucket = { date: item.date, model: item.model, input: 0, output: 0, cache: 0, hours: {} };
+      buckets.set(bucketKey, bucket);
     }
+    bucket.input += item.input;
+    bucket.output += item.output;
+    bucket.cache += item.cache;
+    addHours(bucket.hours, item);
   }
   return [...buckets.values()];
 }
@@ -133,6 +157,7 @@ function aggregateByDayAndModel(items, tool) {
       input_tokens: item.input,
       output_tokens: item.output,
       cache_tokens: item.cache,
+      ...(Object.keys(item.hours).length > 0 ? { hours: item.hours } : {}),
     }))
   );
 }
@@ -222,6 +247,7 @@ export async function parseClaudeLogs(root = defaultLogRoot(), cache) {
   return aggregateByDayAndModel(
     [...merged.values()].map((item) => ({
       date: item.date,
+      hour: item.hour,
       model: item.model,
       input: item.input,
       output: item.output,
@@ -265,6 +291,7 @@ async function parseClaudeFile(filePath) {
     if (!prev) {
       deduped.set(key, {
         date,
+        hour: toZurichHour(entry.timestamp),
         model,
         input,
         output,
@@ -327,7 +354,7 @@ export async function parseAntigravityLogs(root = defaultAntigravityRoot(), cach
 
       const prev = deduped.get(key);
       if (!prev) {
-        deduped.set(key, { date, model, input, output, cache });
+        deduped.set(key, { date, hour: toZurichHour(entry.created_at), model, input, output, cache });
       } else {
         prev.input = Math.max(prev.input, input);
         prev.output = Math.max(prev.output, output);
@@ -424,7 +451,7 @@ export async function parseCodexLogs(root = defaultCodexRoot(), cache) {
       const cache = cached;
       if (input === 0 && output === 0 && cache === 0) continue;
 
-      items.push({ date, model: currentModel, input, output, cache });
+      items.push({ date, hour: toZurichHour(entry.timestamp), model: currentModel, input, output, cache });
     }
     return sumByDayAndModel(items);
   });

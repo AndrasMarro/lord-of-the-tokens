@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
+import { buildDemoHours, type HourRow } from "./dayDetail";
 import { toSeries, type DailyRow } from "./series";
 import {
   isSupabaseConfigured,
@@ -230,6 +231,8 @@ export default function App() {
   const [rows, setRows] = useState<DailyRow[]>(() =>
     demoMode ? buildDemoRows() : []
   );
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
   const [loadingData, setLoadingData] = useState(false);
   const [syncExpanded, setSyncExpanded] = useState(false);
   const [syncToken, setSyncToken] = useState<string | null>(null);
@@ -546,6 +549,23 @@ export default function App() {
       setImporting(false);
     }
   }
+
+  // Hourly counters of one day. They live in their own table, so they are loaded on demand.
+  const loadHours = useCallback(
+    async (date: string): Promise<HourRow[]> => {
+      if (demoMode) {
+        const score = rowsRef.current
+          .filter((r) => r.date === date)
+          .reduce((n, r) => n + r.input_tokens + r.output_tokens, 0);
+        return buildDemoHours(date, score).map((tokens, hour) => ({ hour, tokens }));
+      }
+      if (!supabase) return [];
+      const { data, error: hourErr } = await supabase.from("hourly_usage").select("hour, tokens").eq("date", date);
+      if (hourErr) throw new Error(hourErr.message);
+      return data ?? [];
+    },
+    [demoMode],
+  );
 
   async function handleDeleteAccount() {
     if (!supabase || demoMode) return;
@@ -940,7 +960,7 @@ export default function App() {
 
         {isAuthenticated && (
           <>
-            <DayDetail lang={lang} date={selectedDay} rows={rows} onClose={() => setSelectedDay(null)} />
+            <DayDetail lang={lang} date={selectedDay} rows={rows} loadHours={loadHours} onClose={() => setSelectedDay(null)} />
             <AccountSettings
               lang={lang}
               open={settingsOpen}

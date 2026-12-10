@@ -1,6 +1,6 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { formatLongDate, translations, type Lang } from "../i18n";
-import { toDayDetail } from "../dayDetail";
+import { toDayDetail, toHourly, type HourRow } from "../dayDetail";
 import type { DailyRow } from "../series";
 import { Modal } from "./Modal";
 import { formatExactTokens, TOOL_LABELS } from "./UsageChart";
@@ -10,14 +10,56 @@ type Props = {
   /** ISO date of the selected day, or null when closed. */
   date: string | null;
   rows: DailyRow[];
+  /** Loads the hourly counters of one day. Must be a stable function (useCallback). */
+  loadHours: (date: string) => Promise<HourRow[]>;
   onClose: () => void;
 };
 
-export function DayDetail({ lang, date, rows, onClose }: Props) {
+type HoursState = { status: "loading" } | { status: "error" } | { status: "ok"; values: number[] };
+
+function HourChart({ lang, state }: { lang: Lang; state: HoursState }) {
+  const t = translations[lang];
+  if (state.status === "loading") return <p className="muted">{t.dayHoursLoading}</p>;
+  if (state.status === "error") return <p className="muted">{t.dayHoursError}</p>;
+  const max = Math.max(...state.values);
+  if (max === 0) return <p className="muted">{t.dayHoursNone}</p>;
+  const peak = state.values.indexOf(max);
+  return (
+    <>
+      <p className="muted day-peak">{t.dayHoursPeak(peak)}</p>
+      <div className="hour-chart" role="img" aria-label={t.dayHoursPeak(peak)}>
+        {state.values.map((n, h) => (
+          <div key={h} className="hour-col" title={`${String(h).padStart(2, "0")}:00 · ${formatExactTokens(n, lang)}`}>
+            <span className={h === peak ? "hour-bar hour-bar-peak" : "hour-bar"} style={{ height: n > 0 ? `${Math.max(4, (n / max) * 100)}%` : "0" }} />
+          </div>
+        ))}
+      </div>
+      <div className="hour-axis" aria-hidden="true">
+        {[0, 6, 12, 18].map((h) => <span key={h}>{String(h).padStart(2, "0")}</span>)}
+      </div>
+    </>
+  );
+}
+
+export function DayDetail({ lang, date, rows, loadHours, onClose }: Props) {
   const t = translations[lang];
   const d = useMemo(() => (date ? toDayDetail(rows, date) : null), [rows, date]);
   const fmt = (n: number) => formatExactTokens(n, lang);
   const maxModel = d?.models[0]?.score || 1;
+  const [hours, setHours] = useState<HoursState>({ status: "loading" });
+
+  useEffect(() => {
+    if (!date) return;
+    let cancelled = false;
+    setHours({ status: "loading" });
+    loadHours(date).then(
+      (r) => !cancelled && setHours({ status: "ok", values: toHourly(r) }),
+      () => !cancelled && setHours({ status: "error" }),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [date, loadHours]);
 
   return (
     <Modal open={date !== null} onClose={onClose} title={date ? formatLongDate(date, lang) : ""} closeLabel={t.modalClose}>
@@ -67,6 +109,9 @@ export function DayDetail({ lang, date, rows, onClose }: Props) {
               </li>
             ))}
           </ul>
+
+          <h3 className="day-h">{t.dayHoursTitle}</h3>
+          <HourChart lang={lang} state={hours} />
         </>
       )}
       <p className="muted day-note">{t.dayTimeNote}</p>

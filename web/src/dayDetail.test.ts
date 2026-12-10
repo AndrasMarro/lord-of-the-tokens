@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toDayDetail } from "./dayDetail";
+import { buildDemoHours, toDayDetail, toHourly } from "./dayDetail";
 import type { DailyRow } from "./series";
 
 const row = (date: string, tool: string, model: string, i: number, o: number, c: number): DailyRow => ({
@@ -36,5 +36,27 @@ describe("toDayDetail", () => {
     expect(d.models).toHaveLength(1);
     expect(d.models[0]).toMatchObject({ input: 5, output: 7, cache: 9, score: 12 });
     expect(toDayDetail(rows, "2000-01-01").models).toEqual([]);
+  });
+});
+
+describe("toHourly and buildDemoHours", () => {
+  it("sums per hour and ignores out-of-range hours", () => {
+    const h = toHourly([
+      { hour: 9, tokens: 10 }, { hour: 9, tokens: 5 }, { hour: 0, tokens: 1 },
+      { hour: 24, tokens: 99 }, { hour: -1, tokens: 99 }, { hour: 1.5, tokens: 99 },
+    ]);
+    expect(h).toHaveLength(24);
+    expect(h[9]).toBe(15);
+    expect(h[0]).toBe(1);
+    expect(h.reduce((a, b) => a + b, 0)).toBe(16);
+  });
+
+  it("demo hours add up to the day's score", () => {
+    for (const score of [0, 1, 306_180, 1_234_567]) {
+      const h = buildDemoHours("2026-12-09", score);
+      expect(h).toHaveLength(24);
+      expect(h.reduce((a, b) => a + b, 0)).toBe(score);
+      expect(h.every((n) => n >= 0)).toBe(true);
+    }
   });
 });

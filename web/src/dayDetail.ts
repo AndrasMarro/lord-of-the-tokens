@@ -41,3 +41,28 @@ export function toDayDetail(rows: DailyRow[], date: string): DayDetail {
   const sum = (f: (m: DayModel) => number) => models.reduce((n, m) => n + f(m), 0);
   return { date, score: sum((m) => m.score), input: sum((m) => m.input), output: sum((m) => m.output), cache: sum((m) => m.cache), tools, models };
 }
+
+export type HourRow = { hour: number; tokens: number };
+
+/** 24 slots (Swiss hours 0-23) with the summed tokens of the given rows. */
+export function toHourly(rows: HourRow[]): number[] {
+  const out = Array<number>(24).fill(0);
+  for (const r of rows) {
+    if (Number.isInteger(r.hour) && r.hour >= 0 && r.hour < 24) out[r.hour] += r.tokens;
+  }
+  return out;
+}
+
+// Typical working-day shape, only used by the dev demo mode.
+const DEMO_WEIGHTS = [0, 0, 0, 0, 0, 0, 1, 3, 7, 10, 9, 6, 3, 6, 9, 10, 11, 7, 4, 3, 3, 4, 2, 1];
+
+/** Deterministic fake hourly split of `score` for the demo mode; always sums to `score`. */
+export function buildDemoHours(date: string, score: number): number[] {
+  const seed = [...date].reduce((n, c) => n + c.charCodeAt(0), 0);
+  const weights = DEMO_WEIGHTS.map((w, h) => (w === 0 ? 0 : w * (1 + ((seed + h * 7) % 5) / 10)));
+  const total = weights.reduce((a, b) => a + b, 0);
+  const out = weights.map((w) => Math.floor((w / total) * score));
+  // Put the rounding remainder on the busiest hour so the sum is exact.
+  out[out.indexOf(Math.max(...out))] += score - out.reduce((a, b) => a + b, 0);
+  return out;
+}

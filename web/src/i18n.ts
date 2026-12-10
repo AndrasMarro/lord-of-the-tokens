@@ -105,6 +105,11 @@ export type Translations = {
   chartAriaLabel: string;
   chartHoverHint: string;
   chartPointLabel: (date: string, formattedTokens: string) => string;
+  dayHoursTitle: string;
+  dayHoursPeak: (hour: number) => string;
+  dayHoursNone: string;
+  dayHoursLoading: string;
+  dayHoursError: string;
   peakLabel: string;
   chartDeltaVsAvg: (pct: number) => string;
   syncTitle: string;
@@ -228,6 +233,11 @@ export const translations: Record<Lang, Translations> = {
     chartAriaLabel: "Tägliche Token-Nutzung der letzten 30 Tage",
     chartHoverHint: "Balken anklicken für Details",
     chartPointLabel: (date, formattedTokens) => `${date} · ${formattedTokens} Tokens`,
+    dayHoursTitle: "Aktivität nach Stunde",
+    dayHoursPeak: (hour) => `Meiste Nutzung: ${String(hour).padStart(2, "0")}–${String((hour + 1) % 24).padStart(2, "0")} Uhr`,
+    dayHoursNone: "Für diesen Tag liegen keine Stundendaten vor. Lade deine Logs erneut hoch, dann werden sie ergänzt.",
+    dayHoursLoading: "Lade Stundendaten …",
+    dayHoursError: "Die Stundendaten konnten nicht geladen werden.",
     peakLabel: "Peak",
     chartDeltaVsAvg: (pct) => `${pct >= 0 ? "+" : ""}${pct}% vs Ø`,
     syncTitle: "Sync",
@@ -282,7 +292,7 @@ export const translations: Record<Lang, Translations> = {
     participantFallbackAlt: "Teilnehmende Person",
     unknownUser: "Unbekannt",
     youBadge: "Du",
-    footerPrivacyNote: "Nur aggregierte Tageszahlen · keine Prompts oder Pfade",
+    footerPrivacyNote: "Nur aggregierte Zähler pro Tag und Stunde · keine Prompts oder Pfade",
     privacyNavAriaLabel: "Datenschutz",
     gdprLabel: "DSGVO (EU)",
     fadpLabel: "DSG (CH)",
@@ -292,7 +302,7 @@ export const translations: Record<Lang, Translations> = {
     dayByTool: "Nach Tool",
     dayByModel: "Nach Modell",
     dayEmpty: "Keine Nutzung an diesem Tag.",
-    dayTimeNote: "Die Uhrzeit einzelner Anfragen wird nicht gespeichert. Aus Datenschutzgründen gibt es nur Tageszahlen.",
+    dayTimeNote: "Zeiten in Schweizer Zeit. Gespeichert werden nur Zähler pro volle Stunde, keine genauen Uhrzeiten. Nur du siehst sie.",
     settingsTitle: "Konto-Einstellungen",
     settingsOpen: "Konto-Einstellungen öffnen",
     settingsSignedInAs: "Angemeldet als",
@@ -300,7 +310,7 @@ export const translations: Record<Lang, Translations> = {
     settingsPublicHelp: "Andere angemeldete Nutzer sehen dich in der Rangliste mit deinen Summen.",
     settingsPrivateHelp: "Nur du siehst deine Zahlen. Du erscheinst nicht in der Rangliste anderer.",
     deleteTitle: "Konto und Daten löschen",
-    deleteIntro: "Löscht dein Konto endgültig: Profil, Sync-Token und alle hochgeladenen Tageszahlen. Das kann nicht rückgängig gemacht werden. Deine lokalen Log-Dateien bleiben unberührt.",
+    deleteIntro: "Löscht dein Konto endgültig: Profil, Sync-Token und alle hochgeladenen Zahlen. Das kann nicht rückgängig gemacht werden. Deine lokalen Log-Dateien bleiben unberührt.",
     deleteStart: "Konto und alle Daten löschen",
     deleteConfirmText: "Bist du sicher? Alle deine Daten werden sofort und endgültig gelöscht.",
     deleteConfirm: "Ja, endgültig löschen",
@@ -317,16 +327,17 @@ export const translations: Record<Lang, Translations> = {
       ] },
       { heading: "Was gespeichert wird", paragraphs: [
         "Bei der Anmeldung mit GitHub speichern wir deine GitHub-ID, deinen GitHub-Benutzernamen und die Adresse deines Profilbilds sowie deine Sichtbarkeits-Einstellung.",
-        "Wenn du Nutzungsdaten hochlädst, speichern wir pro Tag, Tool (Claude Code, Codex, Antigravity) und Modell nur drei Zahlen: Eingabe-, Ausgabe- und Cache-Tokens.",
+        "Wenn du Nutzungsdaten hochlädst, speichern wir pro Tag, Tool (Claude Code, Codex, Antigravity) und Modell nur drei Zahlen: Eingabe-, Ausgabe- und Cache-Tokens. Zusätzlich speichern wir pro Stunde (Schweizer Zeit) einen Zähler mit Eingabe plus Ausgabe, damit dir die Tagesansicht zeigt, wann ungefähr du ein Tool genutzt hast. Genaue Uhrzeiten werden nicht gespeichert.",
         "Nicht gespeichert werden Prompts, Antworten, Dateinamen, Projektpfade oder Quellcode.",
         "Deine E-Mail-Adresse übermittelt GitHub bei der Anmeldung an unseren Anmeldedienst (Supabase). Sie wird dort intern geführt. Wir verwenden sie nicht und zeigen sie nirgends an.",
       ] },
       { heading: "Wie die Zahlen entstehen", paragraphs: [
-        "Deine Log-Dateien werden ausschließlich auf deinem Gerät gelesen: in deinem Browser, wenn du einen Ordner auswählst, oder durch das optionale Kommandozeilen-Programm. Die Dateien selbst verlassen dein Gerät nie. Übertragen werden nur die zusammengefassten Tageszahlen.",
+        "Deine Log-Dateien werden ausschließlich auf deinem Gerät gelesen: in deinem Browser, wenn du einen Ordner auswählst, oder durch das optionale Kommandozeilen-Programm. Die Dateien selbst verlassen dein Gerät nie. Übertragen werden nur die zusammengefassten Zähler pro Tag und Stunde.",
       ] },
       { heading: "Wer deine Daten sieht", paragraphs: [
         "Standardmäßig ist dein Profil öffentlich für angemeldete Nutzer: Sie sehen in der Rangliste deinen Benutzernamen, dein Profilbild, deine Token-Zahlen (Eingabe, Ausgabe, Cache) und welche Tools du nutzt. Nicht angemeldete Besucher sehen nichts davon.",
         "Du kannst dich in der Rangliste jederzeit auf „privat“ stellen. Dann sehen nur du selbst deine Zahlen.",
+        "Die Stundenzähler sehen ausschließlich du selbst, in deiner Tagesansicht. Sie erscheinen nie in der Rangliste und sind für andere Nutzer nicht abrufbar, unabhängig von deiner Sichtbarkeits-Einstellung.",
       ] },
       { heading: "Meine GitHub-Kontakte", paragraphs: [
         "Wählst du in der Rangliste „Meine GitHub-Kontakte“, ruft dein Browser die öffentliche Liste deiner Follower und Gefolgten direkt bei GitHub (api.github.com) ab. Dabei erhält GitHub deine IP-Adresse. Die Liste wird 30 Minuten in deinem Browser zwischengespeichert und nicht an uns übertragen.",
@@ -341,7 +352,7 @@ export const translations: Record<Lang, Translations> = {
         "Die Verarbeitung erfolgt zur Bereitstellung des Dienstes (Art. 6 Abs. 1 lit. b DSGVO) und auf Grundlage deiner Einwilligung, wenn du Daten hochlädst und dein Profil sichtbar lässt (Art. 6 Abs. 1 lit. a DSGVO). Für Nutzende in der Schweiz gelten die entsprechenden Grundsätze des DSG.",
       ] },
       { heading: "Deine Rechte", paragraphs: [
-        "Du hast nach der DSGVO (EU) und dem DSG (Schweiz) das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung, Widerspruch und Datenübertragbarkeit. Du kannst dein Konto jederzeit selbst löschen (Klick auf deinen Namen oben rechts, dann „Konto und Daten löschen“ in den Konto-Einstellungen). Dabei werden Profil, Sync-Token und alle Tageszahlen sofort und endgültig entfernt. Außerdem kannst du dich bei der zuständigen Datenschutz-Aufsichtsbehörde beschweren (in der Schweiz beim EDÖB).",
+        "Du hast nach der DSGVO (EU) und dem DSG (Schweiz) das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung, Widerspruch und Datenübertragbarkeit. Du kannst dein Konto jederzeit selbst löschen (Klick auf deinen Namen oben rechts, dann „Konto und Daten löschen“ in den Konto-Einstellungen). Dabei werden Profil, Sync-Token und alle Zahlen (auch die Stundenzähler) sofort und endgültig entfernt. Außerdem kannst du dich bei der zuständigen Datenschutz-Aufsichtsbehörde beschweren (in der Schweiz beim EDÖB).",
       ] },
     ],
   },
@@ -384,6 +395,11 @@ export const translations: Record<Lang, Translations> = {
     chartAriaLabel: "Daily token usage over the last 30 days",
     chartHoverHint: "Click a bar for details",
     chartPointLabel: (date, formattedTokens) => `${date} · ${formattedTokens} tokens`,
+    dayHoursTitle: "Activity by hour",
+    dayHoursPeak: (hour) => `Busiest: ${String(hour).padStart(2, "0")}:00–${String((hour + 1) % 24).padStart(2, "0")}:00`,
+    dayHoursNone: "There is no hourly data for this day. Upload your logs again to add it.",
+    dayHoursLoading: "Loading hourly data …",
+    dayHoursError: "The hourly data could not be loaded.",
     peakLabel: "Peak",
     chartDeltaVsAvg: (pct) => `${pct >= 0 ? "+" : ""}${pct}% vs Ø`,
     syncTitle: "Sync",
@@ -438,7 +454,7 @@ export const translations: Record<Lang, Translations> = {
     participantFallbackAlt: "Participant",
     unknownUser: "Unknown",
     youBadge: "You",
-    footerPrivacyNote: "Aggregated daily counts only · no prompts or paths",
+    footerPrivacyNote: "Aggregated counts per day and hour only · no prompts or paths",
     privacyNavAriaLabel: "Privacy",
     gdprLabel: "GDPR (EU)",
     fadpLabel: "FADP (CH)",
@@ -448,7 +464,7 @@ export const translations: Record<Lang, Translations> = {
     dayByTool: "By tool",
     dayByModel: "By model",
     dayEmpty: "No usage on this day.",
-    dayTimeNote: "The time of individual requests is not stored. For privacy, only daily totals are kept.",
+    dayTimeNote: "Times are Swiss time. Only counters per full hour are stored, never exact times. Only you can see them.",
     settingsTitle: "Account settings",
     settingsOpen: "Open account settings",
     settingsSignedInAs: "Signed in as",
@@ -456,7 +472,7 @@ export const translations: Record<Lang, Translations> = {
     settingsPublicHelp: "Other signed-in users see you on the leaderboard with your totals.",
     settingsPrivateHelp: "Only you see your numbers. You do not appear on other people's leaderboard.",
     deleteTitle: "Delete account and data",
-    deleteIntro: "Permanently deletes your account: profile, sync token and all uploaded daily counts. This cannot be undone. Your local log files are not touched.",
+    deleteIntro: "Permanently deletes your account: profile, sync token and all uploaded counts. This cannot be undone. Your local log files are not touched.",
     deleteStart: "Delete account and all data",
     deleteConfirmText: "Are you sure? All your data will be deleted immediately and permanently.",
     deleteConfirm: "Yes, delete permanently",
@@ -473,16 +489,17 @@ export const translations: Record<Lang, Translations> = {
       ] },
       { heading: "What is stored", paragraphs: [
         "When you sign in with GitHub we store your GitHub ID, your GitHub username, the address of your profile picture and your visibility setting.",
-        "When you upload usage data we store, per day, tool (Claude Code, Codex, Antigravity) and model, only three numbers: input, output and cache tokens.",
+        "When you upload usage data we store, per day, tool (Claude Code, Codex, Antigravity) and model, only three numbers: input, output and cache tokens. In addition we store, per hour (Swiss time), one counter with input plus output, so the day view can show roughly when you used a tool. Exact times are not stored.",
         "We do not store prompts, replies, file names, project paths or source code.",
         "GitHub passes your email address to our sign-in service (Supabase) when you sign in. It is held there internally. We do not use it and never display it.",
       ] },
       { heading: "How the numbers are created", paragraphs: [
-        "Your log files are read only on your own device: in your browser when you pick a folder, or by the optional command-line program. The files themselves never leave your device. Only the summarized daily counts are transmitted.",
+        "Your log files are read only on your own device: in your browser when you pick a folder, or by the optional command-line program. The files themselves never leave your device. Only the summarized counters per day and hour are transmitted.",
       ] },
       { heading: "Who sees your data", paragraphs: [
         "By default your profile is public to signed-in users: on the leaderboard they see your username, profile picture, token counts (input, output, cache) and which tools you use. Visitors who are not signed in see none of it.",
         "You can switch yourself to “private” on the leaderboard at any time. Then only you can see your numbers.",
+        "Only you can see the hourly counters, in your day view. They never appear on the leaderboard and other users cannot retrieve them, whatever your visibility setting.",
       ] },
       { heading: "My GitHub contacts", paragraphs: [
         "If you choose “My GitHub contacts” on the leaderboard, your browser fetches the public list of your followers and followed accounts directly from GitHub (api.github.com). GitHub receives your IP address in the process. The list is cached in your browser for 30 minutes and is not sent to us.",
@@ -497,7 +514,7 @@ export const translations: Record<Lang, Translations> = {
         "Processing is based on providing the service (Art. 6(1)(b) GDPR) and on your consent when you upload data and keep your profile visible (Art. 6(1)(a) GDPR). For users in Switzerland the corresponding principles of the FADP apply.",
       ] },
       { heading: "Your rights", paragraphs: [
-        "Under the GDPR (EU) and the FADP (Switzerland) you have the right to access, rectification, erasure, restriction, objection and data portability. You can delete your account yourself at any time (click your name at the top right, then “Delete account and data” in the account settings). This removes your profile, sync token and all daily counts immediately and permanently. You may also lodge a complaint with your competent data protection authority (in Switzerland, the FDPIC).",
+        "Under the GDPR (EU) and the FADP (Switzerland) you have the right to access, rectification, erasure, restriction, objection and data portability. You can delete your account yourself at any time (click your name at the top right, then “Delete account and data” in the account settings). This removes your profile, sync token and all counts (including the hourly counters) immediately and permanently. You may also lodge a complaint with your competent data protection authority (in Switzerland, the FDPIC).",
       ] },
     ],
   },

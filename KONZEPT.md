@@ -10,7 +10,7 @@ Tools: Claude Code (Start), Antigravity (Phase 4).
 | Login | GitHub OAuth über Supabase Auth (kein Google) |
 | Backend | Supabase (Postgres + RLS), Region EU (Irland, eu-west-1), kein eigener Server |
 | Frontend | Vite + React, statisch, GitHub Pages (Hash-Routing wegen SPA) |
-| Datenquelle | Lokales Sync-Tool liest Logs, aggregiert lokal, sendet nur Tageszahlen |
+| Datenquelle | Lokales Sync-Tool liest Logs, aggregiert lokal, sendet nur Zähler pro Tag und Stunde |
 | Auto-Sync | Claude-Code-Hook (`SessionEnd`) ruft `lott sync` auf, einmal einrichten |
 | Fallback ohne CLI | Browser-Upload der Logs (File System Access API, nur Chromium), Parsing im Browser |
 | Datenschutz | DSGVO (EU) + DSG/nDSG (CH), beides im Footer verlinkt |

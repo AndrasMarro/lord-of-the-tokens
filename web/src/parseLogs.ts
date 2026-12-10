@@ -7,10 +7,14 @@ export type UsageRow = {
   input_tokens: number;
   output_tokens: number;
   cache_tokens: number;
+  /** Optional: input + output tokens per Europe/Zurich hour ("0".."23"). Cache is never counted. */
+  hours?: Record<string, number>;
 };
 
 type Counts = {
   date: string;
+  /** Europe/Zurich hour 0-23 of the message, null when the log has no usable timestamp. */
+  hour: number | null;
   tool: UsageTool;
   model: string;
   input: number;
@@ -40,6 +44,21 @@ export function toZurichDate(ts: unknown): string | null {
   const parsed = new Date(ts);
   if (Number.isNaN(parsed.getTime())) return null;
   return ZURICH_DATE_FMT.format(parsed);
+}
+
+const ZURICH_HOUR_FMT = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/Zurich",
+  hour: "2-digit",
+  hourCycle: "h23",
+});
+
+/** Swiss local hour (0-23) of an ISO timestamp, or null for bare dates and unparsable input. */
+export function toZurichHour(ts: unknown): number | null {
+  if (typeof ts !== "string" || ts.length < 10 || /^\d{4}-\d{2}-\d{2}$/.test(ts)) return null;
+  const parsed = new Date(ts);
+  if (Number.isNaN(parsed.getTime())) return null;
+  const hour = Number(ZURICH_HOUR_FMT.format(parsed));
+  return Number.isInteger(hour) && hour >= 0 && hour <= 23 ? hour : null;
 }
 
 /** Returns YYYY-MM-DD for `now` in Europe/Zurich time. */
@@ -112,7 +131,7 @@ export class UsageAggregator {
 
       const prev = this.seen.get(key);
       if (!prev) {
-        this.seen.set(key, { date, tool: "claude-code", model, input, output, cache });
+        this.seen.set(key, { date, hour: toZurichHour(e.timestamp), tool: "claude-code", model, input, output, cache });
       } else {
         prev.input = Math.max(prev.input, input);
         prev.output = Math.max(prev.output, output);
@@ -139,7 +158,7 @@ export class UsageAggregator {
 
       const prev = this.seen.get(key);
       if (!prev) {
-        this.seen.set(key, { date, tool: "antigravity", model, input, output, cache });
+        this.seen.set(key, { date, hour: toZurichHour(e.created_at), tool: "antigravity", model, input, output, cache });
       } else {
         prev.input = Math.max(prev.input, input);
         prev.output = Math.max(prev.output, output);
@@ -194,6 +213,7 @@ export class UsageAggregator {
 
       this.codexItems.push({
         date,
+        hour: toZurichHour(e.timestamp),
         tool: "codex",
         model: state.model,
         input,
@@ -207,20 +227,17 @@ export class UsageAggregator {
     const buckets = new Map<string, UsageRow>();
     for (const c of [...this.seen.values(), ...this.codexItems]) {
       const k = `${c.date}\0${c.tool}\0${c.model}`;
-      const b = buckets.get(k);
+      let b = buckets.get(k);
       if (!b) {
-        buckets.set(k, {
-          date: c.date,
-          tool: c.tool,
-          model: c.model,
-          input_tokens: c.input,
-          output_tokens: c.output,
-          cache_tokens: c.cache,
-        });
-      } else {
-        b.input_tokens += c.input;
-        b.output_tokens += c.output;
-        b.cache_tokens += c.cache;
+        b = { date: c.date, tool: c.tool, model: c.model, input_tokens: 0, output_tokens: 0, cache_tokens: 0 };
+        buckets.set(k, b);
+      }
+      b.input_tokens += c.input;
+      b.output_tokens += c.output;
+      b.cache_tokens += c.cache;
+      if (c.hour !== null && c.input + c.output > 0) {
+        const hours = (b.hours ??= {});
+        hours[c.hour] = (hours[c.hour] ?? 0) + c.input + c.output;
       }
     }
     return [...buckets.values()].sort((a, b) => {
@@ -232,13 +249,24 @@ export class UsageAggregator {
   }
 }
 
+/**
+ * True for real session logs. Antigravity stores every conversation four times with identical
+ * content (transcript.jsonl, transcript_full.jsonl and one copy of each under chunks/);
+ * counting more than transcript.jsonl would multiply the tokens. The CLI reads only transcript.jsonl too.
+ */
+export function isUsageLog(filePath: string): boolean {
+  const p = filePath.replace(/\\/g, "/");
+  const name = p.slice(p.lastIndexOf("/") + 1);
+  return name.endsWith(".jsonl") && name !== "transcript_full.jsonl" && !p.split("/").includes("chunks");
+}
+
 /** Reads the chosen folder's .jsonl files in the browser. Nothing leaves the machine here. */
 export async function parseFiles(
   files: File[],
   onProgress?: (done: number, total: number) => void,
 ): Promise<UsageRow[]> {
-  const jsonl = files.filter(
-    (f) => f.name.endsWith(".jsonl") && f.name !== "transcript_full.jsonl",
+  const jsonl = files.filter((f) =>
+    isUsageLog((f as File & { webkitRelativePath?: string }).webkitRelativePath || f.name),
   );
   const agg = new UsageAggregator();
   for (let i = 0; i < jsonl.length; i++) {

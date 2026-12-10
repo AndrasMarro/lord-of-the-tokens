@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { UsageAggregator } from "./parseLogs";
+import { isUsageLog, parseFiles, toZurichHour, UsageAggregator } from "./parseLogs";
 
 const rec = (o: object) => JSON.stringify(o);
 const asst = (id: string, req: string, ts: string, usage: object, model = "claude-opus-5-5") =>
@@ -25,13 +25,14 @@ describe("UsageAggregator", () => {
     expect(run(lines)[0]).toEqual({
       date: "2026-12-02", tool: "claude-code", model: "claude-opus-5-5",
       input_tokens: 10, output_tokens: 20, cache_tokens: 150,
+      hours: { "9": 30 },
     });
   });
 
   it("buckets by Europe/Zurich day", () => {
     const rows = run(lines);
     expect(rows).toHaveLength(2);
-    expect(rows[1]).toMatchObject({ date: "2026-12-03", input_tokens: 1, output_tokens: 2, cache_tokens: 0 });
+    expect(rows[1]).toMatchObject({ date: "2026-12-03", input_tokens: 1, output_tokens: 2, cache_tokens: 0, hours: { "2": 3 } });
   });
 
   it("rolls late-evening UTC timestamps to next Swiss day (CET and CEST)", () => {
@@ -43,6 +44,35 @@ describe("UsageAggregator", () => {
       { date: "2026-07-03", input: 20 },
       { date: "2026-12-03", input: 10 },
     ]);
+  });
+
+  it("splits a day into Europe/Zurich hours (input + output, cache never counted)", () => {
+    const rows = run([
+      asst("h1", "r1", "2026-12-02T08:30:00Z", { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 999 }),
+      asst("h2", "r2", "2026-12-02T08:45:00Z", { input_tokens: 1, output_tokens: 1 }),
+      asst("h3", "r3", "2026-12-02T09:30:00Z", { input_tokens: 4, output_tokens: 4 }),
+      asst("h4", "r4", "2026-12-02T10:00:00Z", { cache_read_input_tokens: 500 }),
+    ]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].hours).toEqual({ "9": 17, "10": 8 });
+  });
+
+  it("uses hour 0, never 24, at Swiss midnight, in winter and summer time", () => {
+    const rows = run([
+      asst("w", "r1", "2026-12-02T23:00:00Z", { input_tokens: 3, output_tokens: 0 }),
+      asst("s", "r2", "2026-07-02T22:00:00Z", { input_tokens: 5, output_tokens: 0 }),
+    ]);
+    expect(rows.map((r) => [r.date, r.hours])).toEqual([
+      ["2026-07-03", { "0": 5 }],
+      ["2026-12-03", { "0": 3 }],
+    ]);
+  });
+
+  it("toZurichHour handles bad input", () => {
+    expect(toZurichHour("2026-12-02T08:00:00Z")).toBe(9);
+    expect(toZurichHour("2026-12-02")).toBeNull();
+    expect(toZurichHour("garbage-timestamp")).toBeNull();
+    expect(toZurichHour(undefined)).toBeNull();
   });
 
   it("skips synthetic, non-assistant and malformed lines", () => {
@@ -66,6 +96,7 @@ describe("UsageAggregator", () => {
         input_tokens: 12,
         output_tokens: 8,
         cache_tokens: 40,
+        hours: { "11": 20 },
       },
     ]);
   });
@@ -98,7 +129,37 @@ describe("UsageAggregator", () => {
         input_tokens: 90,
         output_tokens: 25,
         cache_tokens: 60,
+        hours: { "12": 115 },
       },
     ]);
+  });
+});
+
+describe("parseFiles file selection", () => {
+  // parseFiles only uses name, webkitRelativePath and text(), so a plain object stands in for File.
+  const file = (relPath: string, text: string) =>
+    ({ name: relPath.split("/").pop()!, webkitRelativePath: relPath, text: async () => text }) as unknown as File;
+  const step = rec({ step_index: 1, type: "PLANNER_RESPONSE", status: "DONE", created_at: "2026-12-10T10:00:02Z", model: "gemini-4-neon", input_tokens: 12, output_tokens: 8, cache_read_tokens: 40 });
+
+  it("counts an Antigravity conversation once, although it is stored in four identical files", async () => {
+    const base = "brain/conv-1/.system_generated/logs";
+    const rows = await parseFiles([
+      file(`${base}/transcript.jsonl`, step),
+      file(`${base}/transcript_full.jsonl`, step),
+      file(`${base}/chunks/transcript/00000000.jsonl`, step),
+      file(`${base}/chunks/transcript_full/00000000.jsonl`, step),
+    ]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ tool: "antigravity", input_tokens: 12, output_tokens: 8, cache_tokens: 40 });
+  });
+
+  it("isUsageLog accepts session logs, rejects copies and other files (also with backslashes)", () => {
+    expect(isUsageLog("projects/a/s1.jsonl")).toBe(true);
+    expect(isUsageLog("sessions/2026/12/10/rollout.jsonl")).toBe(true);
+    expect(isUsageLog("brain\\c\\.system_generated\\logs\\transcript.jsonl")).toBe(true);
+    expect(isUsageLog("brain/c/.system_generated/logs/transcript_full.jsonl")).toBe(false);
+    expect(isUsageLog("brain/c/.system_generated/logs/chunks/transcript/00000000.jsonl")).toBe(false);
+    expect(isUsageLog("brain\\c\\logs\\chunks\\transcript\\00000000.jsonl")).toBe(false);
+    expect(isUsageLog("notes.txt")).toBe(false);
   });
 });

@@ -21,13 +21,15 @@ Andras und Oleh arbeiten parallel, jeweils mit einem Agenten, und pushen beide d
 
 ## Datenbank (Supabase)
 - Änderungen nur als neue Datei `supabase/migrations/NNNN_name.sql`. Nummer vorher auf `origin/main` prüfen, nie eine bestehende Migration ändern.
-- **Stand 2026-12-10:** Alle Migrationen `0001`–`0011` sind in der Live-Datenbank angewendet (geprüft mit `list_migrations`). Es gibt nichts nachzuholen.
+- Wer eine bestehende Funktion per `create or replace` ändert, startet immer vom **neuesten** Stand (z. B. `_upsert_usage`, zuletzt in `0012_hourly_usage.sql`), sonst gehen die Änderungen der anderen verloren.
+- **Stand 2026-12-10:** Alle Migrationen `0001`–`0012` sind in der Live-Datenbank angewendet (geprüft mit `list_migrations`). Es gibt nichts nachzuholen.
 - **Kein blindes `supabase db push`.** Die Migrationen wurden über den Supabase-Connector (`apply_migration`) eingespielt, die Live-Historie führt deshalb Zeitstempel-Versionen (`20261210…`) statt `0001`…`0011`. Die CLI hält die lokalen Dateien dann für neu und würde alles erneut ausführen. Neue Migrationen deshalb ebenfalls über den Connector einspielen (`apply_migration`) oder die Historie vorher mit `supabase migration repair` angleichen.
-- Repo und Live-Datenbank müssen übereinstimmen. Nach jedem Pull prüfen, ob neue Migrationen fehlen (`list_migrations`), und diese einspielen. Jede neue Funktion braucht Zugriffsrechte (`revoke … from public, anon`, dann gezielt `grant`) und einen Test mit Rollback.
+- Repo und Live-Datenbank müssen übereinstimmen. Tests liegen in `supabase/tests/` (`rls.sql`, `hourly.sql`), laufen in einer Transaktion mit Rollback und müssen nach jeder Änderung an den Upload-Funktionen alle durchlaufen. Nach jedem Pull prüfen, ob neue Migrationen fehlen (`list_migrations`), und diese einspielen. Jede neue Funktion braucht Zugriffsrechte (`revoke … from public, anon`, dann gezielt `grant`) und einen Test mit Rollback.
 
 ## Projektregeln
 - **Wertung = Eingabe + Ausgabe, ohne Cache.** Im Dashboard, in der Rangliste und in `lott report`. Cache wird nur angezeigt ("nicht gewertet").
-- **Datensparsamkeit:** nur Tageszahlen speichern (Datum, Tool, Modell, Tokens). Nie Prompts, Antworten, Pfade oder E-Mail-Adressen.
+- **Datensparsamkeit:** nur Zähler speichern: pro Tag, Tool und Modell die Tokens, dazu pro volle Stunde (Zürcher Zeit) ein Zähler mit Eingabe + Ausgabe (`hourly_usage`). Keine genauen Zeitstempel. Stundenzähler darf nur der Besitzer lesen (RLS), sie erscheinen nie in der Rangliste. Nie Prompts, Antworten, Pfade oder E-Mail-Adressen.
+- **Zwei Parser, ein Ergebnis:** `web/src/parseLogs.ts` (Browser) und `cli/src/parse.js` (CLI) müssen auf denselben Logs identische Zeilen liefern. Ändert sich einer, immer den anderen mit anpassen, `setup.js` neu erzeugen und bei geänderter Ausgabe `CACHE_VERSION` in `cli/src/cache.js` erhöhen. Antigravity legt jede Unterhaltung vierfach ab: gelesen wird nur `transcript.jsonl`, nie `transcript_full.jsonl` oder `chunks/`.
 - Texte immer in **Deutsch und Englisch** (`web/src/i18n.ts`).
 - Keine Secrets ins Repo oder in den Chat. `.env.local` bleibt lokal.
 - Commit-Mail ist die GitHub-noreply-Adresse, nie die echte.

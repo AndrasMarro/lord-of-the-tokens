@@ -9,6 +9,7 @@ import {
   parseAntigravityLogs,
   parseClaudeLogs,
   parseCodexLogs,
+  toZurichHour,
 } from "../src/parse.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -23,6 +24,7 @@ test("deduplicates streaming snapshots and keeps max per field", async () => {
     input_tokens: 10,
     output_tokens: 20,
     cache_tokens: 150,
+    hours: { 9: 30 },
   });
 });
 
@@ -36,6 +38,7 @@ test("buckets by Europe/Zurich day", async () => {
     input_tokens: 1,
     output_tokens: 2,
     cache_tokens: 0,
+    hours: { 2: 3 },
   });
 });
 
@@ -107,6 +110,7 @@ test("parses Antigravity transcript.jsonl, dedupes step_index and ignores transc
         input_tokens: 100,
         output_tokens: 75,
         cache_tokens: 300,
+        hours: { 10: 175 },
       },
     ]);
   } finally {
@@ -182,6 +186,7 @@ test("parses Codex session logs with total_token_usage deltas and cached_input_t
         input_tokens: 350, // (500-200) + ((800-500)-(450-200)) = 300 + 50
         output_tokens: 90,
         cache_tokens: 450,
+        hours: { 11: 440 }, // all events fall into 11:00 Swiss time; the zero-delta duplicate adds nothing
       },
     ]);
   } finally {
@@ -289,4 +294,47 @@ test("rolls late-evening UTC timestamps to next Swiss day (CET and CEST)", async
   } finally {
     await fs.rm(tmpDir, { recursive: true, force: true });
   }
+});
+
+test("splits a day into Europe/Zurich hours: input + output only, hour 0 at midnight, no cache-only hours", async () => {
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "lott-hours-"));
+  try {
+    const msg = (id, ts, usage) =>
+      JSON.stringify({
+        type: "assistant",
+        timestamp: ts,
+        requestId: `r-${id}`,
+        message: { id, model: "claude-opus-5-5", usage },
+      });
+    await fs.writeFile(
+      path.join(tmpDir, "s.jsonl"),
+      [
+        msg("a", "2026-12-02T08:30:00Z", { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 999 }),
+        msg("b", "2026-12-02T08:45:00Z", { input_tokens: 1, output_tokens: 1 }),
+        msg("c", "2026-12-02T09:30:00Z", { input_tokens: 4, output_tokens: 4 }),
+        msg("d", "2026-12-02T10:00:00Z", { cache_read_input_tokens: 500 }),
+        // 23:00 UTC in December is 00:00 CET the next day: hour 0, not 24
+        msg("e", "2026-12-02T23:00:00Z", { input_tokens: 3 }),
+      ].join("\n")
+    );
+    const rows = await parseClaudeLogs(tmpDir);
+    assert.deepEqual(
+      rows.map((r) => [r.date, r.hours]),
+      [
+        ["2026-12-02", { 9: 17, 10: 8 }],
+        ["2026-12-03", { 0: 3 }],
+      ]
+    );
+    assert.equal(rows[0].cache_tokens, 1499);
+  } finally {
+    await fs.rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("toZurichHour handles winter time, summer time and bad input", () => {
+  assert.equal(toZurichHour("2026-12-02T08:00:00Z"), 9);
+  assert.equal(toZurichHour("2026-07-02T08:00:00Z"), 10);
+  assert.equal(toZurichHour("2026-12-02"), null);
+  assert.equal(toZurichHour("garbage-timestamp"), null);
+  assert.equal(toZurichHour(undefined), null);
 });
