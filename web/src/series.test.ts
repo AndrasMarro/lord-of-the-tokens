@@ -32,9 +32,9 @@ describe("toSeries", () => {
     ];
 
     expect(toSeries(rows, 3, "2026-12-03")).toEqual([
-      { date: "2026-12-01", tokens: 16 },
+      { date: "2026-12-01", tokens: 13 }, // (1+2) + 10, cache ignored
       { date: "2026-12-02", tokens: 0 },
-      { date: "2026-12-03", tokens: 20 },
+      { date: "2026-12-03", tokens: 12 }, // 5+7, cache 8 ignored
     ]);
   });
 
@@ -75,14 +75,14 @@ describe("toBreakdown", () => {
       row("claude-code", "opus", 0, 0, 100),
     ]);
     expect(b.byTool).toEqual([
-      { key: "claude-code", tokens: 110 },
-      { key: "codex", tokens: 60 },
+      { key: "codex", tokens: 30 },
+      { key: "claude-code", tokens: 7 },
     ]);
     expect(b.byType).toEqual({ input: 15, output: 22, cache: 133 });
     expect(b.topModels).toEqual([
-      { key: "opus", tokens: 106 },
-      { key: "gpt", tokens: 60 },
+      { key: "gpt", tokens: 30 },
       { key: "sonnet", tokens: 4 },
+      { key: "opus", tokens: 3 },
     ]);
   });
 

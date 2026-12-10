@@ -33,10 +33,8 @@ export function toSeries(
 
   const totalsByDate = new Map<string, number>();
   for (const row of rows) {
-    const sum =
-      (row.input_tokens || 0) +
-      (row.output_tokens || 0) +
-      (row.cache_tokens || 0);
+    // Score = input + output. Cache reads are shown separately, never counted.
+    const sum = (row.input_tokens || 0) + (row.output_tokens || 0);
     totalsByDate.set(row.date, (totalsByDate.get(row.date) ?? 0) + sum);
   }
 
@@ -83,7 +81,7 @@ export function toBreakdown(rows: DailyRow[], modelLimit = 5): UsageBreakdown {
     const input = row.input_tokens || 0;
     const output = row.output_tokens || 0;
     const cache = row.cache_tokens || 0;
-    const sum = input + output + cache;
+    const sum = input + output; // cache is reported in byType only
     byType.input += input;
     byType.output += output;
     byType.cache += cache;
