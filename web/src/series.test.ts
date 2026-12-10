@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { toBreakdown, toSeries, type DailyRow } from "./series";
-import { niceCeiling } from "./components/UsageChart";
+import { formatCompactTokens, niceCeiling } from "./components/UsageChart";
 
 describe("toSeries", () => {
   it("sums models per day and fills missing days ascending", () => {
@@ -106,5 +106,16 @@ describe("niceCeiling", () => {
     expect(niceCeiling(0)).toBe(4);
     expect(niceCeiling(1_890_000)).toBe(2_000_000);
     expect(niceCeiling(900)).toBe(1_000);
+  });
+});
+
+describe("formatCompactTokens", () => {
+  it("switches unit where rounding would print 1000 of the smaller one", () => {
+    expect(formatCompactTokens(999)).toBe("999");
+    expect(formatCompactTokens(999_949)).toBe("999.9k");
+    expect(formatCompactTokens(999_950)).toBe("1M");
+    expect(formatCompactTokens(1_250_000)).toBe("1.3M");
+    expect(formatCompactTokens(999_950_000)).toBe("1B");
+    expect(formatCompactTokens(2_340_000_000)).toBe("2.3B");
   });
 });

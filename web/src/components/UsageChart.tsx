@@ -24,12 +24,18 @@ export const TOOL_LABELS: Record<string, string> = {
   codex: "Codex",
 };
 
+const COMPACT_UNITS: [number, string][] = [
+  [1_000_000_000, "B"],
+  [1_000_000, "M"],
+  [1_000, "k"],
+];
+
 export function formatCompactTokens(value: number): string {
-  if (value >= 1_000_000) {
-    return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
-  }
-  if (value >= 1_000) {
-    return `${(value / 1_000).toFixed(1).replace(/\.0$/, "")}k`;
+  for (const [size, suffix] of COMPACT_UNITS) {
+    // Start the bigger unit where toFixed(1) of the smaller one would round up to "1000".
+    if (value >= size - size / 20_000) {
+      return `${(value / size).toFixed(1).replace(/\.0$/, "")}${suffix}`;
+    }
   }
   return String(value);
 }
