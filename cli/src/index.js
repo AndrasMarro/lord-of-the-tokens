@@ -1,5 +1,29 @@
 #!/usr/bin/env node
+import { configPath, loadConfig, saveConfig } from "./config.js";
 import { defaultLogRoot, parseClaudeLogs } from "./parse.js";
+import { syncUsage } from "./sync.js";
+
+function parseFlags(args) {
+  const flags = {};
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (!arg.startsWith("--")) continue;
+    const eq = arg.indexOf("=");
+    if (eq !== -1) {
+      flags[arg.slice(2, eq)] = arg.slice(eq + 1);
+      continue;
+    }
+    const key = arg.slice(2);
+    const next = args[i + 1];
+    if (next !== undefined && !next.startsWith("--")) {
+      flags[key] = next;
+      i++;
+    } else {
+      flags[key] = true;
+    }
+  }
+  return flags;
+}
 
 async function runReport() {
   const root = process.env.LOTT_LOG_ROOT || defaultLogRoot();
@@ -15,10 +39,72 @@ async function runReport() {
   }
 }
 
+async function runLogin(args) {
+  const flags = parseFlags(args);
+  const url = typeof flags.url === "string" ? flags.url.trim() : "";
+  const anonKey = typeof flags.key === "string" ? flags.key.trim() : "";
+  const token = typeof flags.token === "string" ? flags.token.trim() : "";
+
+  if (!url || !anonKey || !token) {
+    console.error("Verwendung: lott login --url <url> --key <key> --token <token>");
+    process.exitCode = 1;
+    return;
+  }
+
+  const target = configPath();
+  await saveConfig({ url, anonKey, token }, target);
+  console.log(`Konfiguration gespeichert unter ${target}`);
+}
+
+async function runSync(args) {
+  const flags = parseFlags(args);
+  const dryRun = Boolean(flags["dry-run"]);
+  const quiet = Boolean(flags.quiet);
+
+  try {
+    const cfg = await loadConfig();
+    if (!cfg) {
+      if (!quiet) {
+        console.error("erst `lott login` ausführen");
+        process.exitCode = 1;
+      }
+      return;
+    }
+
+    const root = process.env.LOTT_LOG_ROOT || defaultLogRoot();
+    const rows = await parseClaudeLogs(root);
+    const result = await syncUsage({
+      rows,
+      cfg,
+      dryRun,
+      log: quiet ? () => {} : console.log,
+    });
+
+    if (!quiet && !dryRun) {
+      console.log(`${result.sent} Zeilen synchronisiert`);
+    }
+  } catch (err) {
+    if (quiet) {
+      process.exitCode = 0;
+      return;
+    }
+    console.error(err?.message || String(err));
+    process.exitCode = 1;
+  }
+}
+
 async function main() {
-  const [command] = process.argv.slice(2);
+  const [command, ...rest] = process.argv.slice(2);
   if (command === "report" || !command) {
     await runReport();
+    return;
+  }
+  if (command === "login") {
+    await runLogin(rest);
+    return;
+  }
+  if (command === "sync") {
+    await runSync(rest);
     return;
   }
   console.error(`Unbekannter Befehl: ${command}`);
