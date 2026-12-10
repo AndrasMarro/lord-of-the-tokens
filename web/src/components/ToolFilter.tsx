@@ -11,7 +11,7 @@ type ToolFilterProps = {
 /** Segmented chips: "All" plus one per tool. */
 export function ToolFilter({ tools, value, onChange, allLabel, ariaLabel }: ToolFilterProps) {
   return (
-    <div className="segmented" role="group" aria-label={ariaLabel}>
+    <div className="segmented" role="group" aria-label={ariaLabel} data-tour="tools">
       <button
         type="button"
         className={`seg-btn ${value === null ? "seg-btn-active" : ""}`}

@@ -1,3 +1,5 @@
+import type { OS } from "./os";
+import type { StepId } from "./tour";
 import type { LordTitle } from "./lords";
 export type Lang = "de" | "en";
 
@@ -207,6 +209,20 @@ export type Translations = {
   includeCache: string;
   includeCacheTitle: string;
   lordTitles: Record<LordTitle, string>;
+  tour: {
+    start: string;
+    startHint: string;
+    steps: Record<StepId, { title: string; text: string }>;
+    dialog: {
+      toolLabel: string;
+      windowTitle: Record<OS, string>;
+      pathLabel: Record<OS, string>;
+      button: Record<OS, string>;
+      cancel: Record<OS, string>;
+      hints: Record<OS, string[]>;
+      chromeNote: string;
+    };
+  };
   eco: {
     title: string;
     lead: string;
@@ -399,6 +415,32 @@ export const translations: Record<Lang, Translations> = {
     leaderboardSubtitleCache: "Alle angemeldeten Teilnehmenden · Ansicht: Eingabe + Ausgabe + Cache",
     includeCache: "Inkl. Cache",
     includeCacheTitle: "Cache in die Reihenfolge dieser Ansicht einrechnen. Die Titel zählen weiterhin ohne Cache.",
+    tour: {
+      start: "Zeig es mir auf der Seite",
+      startHint: "Lieber ansehen als lesen? Die Tour hebt auf der echten Seite hervor, wo du klickst, und zeigt, was in deinem Systemfenster passiert.",
+      steps: {
+        folder: { title: "Hier startest du", text: "Klick auf „Ordner auswählen“. Dann öffnet sich das Fenster deines Systems, in dem du den Log-Ordner deines Tools wählst. Wir haben die Karte für dich aufgeklappt." },
+        dialog: { title: "Im Fenster deines Systems", text: "So läuft es ab: den Pfad eintippen, Enter drücken, bestätigen. Wähle dein System und dein Tool, dann siehst du den passenden Pfad." },
+        chart: { title: "Danach: dein Verlauf", text: "Nach dem Upload erscheinen hier deine letzten 30 Tage. Ein Klick auf einen Balken öffnet die Tagesansicht mit Modellen und der ungefähren Uhrzeit." },
+        tools: { title: "Tools getrennt ansehen", text: "Nutzt du mehrere Tools, erscheint über dem Diagramm ein Filter: Alle, Claude Code, Codex, Antigravity, Grok. So siehst du jedes Tool für sich." },
+        leaderboard: { title: "Die Rangliste", text: "Hier vergleichst du dich mit anderen. Du kannst auf deine GitHub-Kontakte filtern und den Cache zuschalten. Wer vorne liegt, trägt den Titel Lord des Tages, der Woche, des Monats oder Lord of the Tokens." },
+        account: { title: "Deine Einstellungen", text: "Ein Klick auf deinen Namen öffnet die Konto-Einstellungen: Sichtbarkeit (öffentlich, nur Kontakte oder privat), Titel ausrüsten und Konto löschen." },
+        done: { title: "Das war es schon", text: "Die Tour kannst du jederzeit über „Guide“ wiederholen. Prompts, Antworten und Pfade verlassen deinen Rechner nie, hochgeladen werden nur Zähler." },
+      },
+      dialog: {
+        toolLabel: "Tool",
+        windowTitle: { linux: "Ordner auswählen", mac: "Hochladen", windows: "Ordner auswählen" },
+        pathLabel: { linux: "Pfad:", mac: "Gehe zu:", windows: "Adresse:" },
+        button: { linux: "Öffnen", mac: "Hochladen", windows: "Ordner auswählen" },
+        cancel: { linux: "Abbrechen", mac: "Abbrechen", windows: "Abbrechen" },
+        hints: {
+          linux: ["Drücke Strg+L und tippe den Pfad (oder füge ihn ein).", "Drücke Enter.", "Klicke auf „Öffnen“ oder „Auswählen“."],
+          mac: ["Drücke Cmd+Shift+G und tippe den Pfad (oder füge ihn ein).", "Drücke Enter.", "Klicke auf „Hochladen“ oder „Öffnen“."],
+          windows: ["Klicke oben in die Adresszeile des Fensters und füge den Pfad ein.", "Drücke Enter.", "Klicke auf „Ordner auswählen“."],
+        },
+        chromeNote: "Chrome und Edge fragen danach, ob sie Dateien hochladen sollen. Bestätige mit „Hochladen“. Es wird nichts gesendet, die Seite liest die Dateien nur lokal. Die genauen Beschriftungen der Knöpfe können je nach Version abweichen.",
+      },
+    },
     eco: {
       title: "Strom, Wasser und CO₂ deiner Tokens",
       lead: "Geheimes Extra gefunden. Hier steht eine grobe Schätzung, was deine Tokens in den Rechenzentren gekostet haben könnten. Ein Gedankenspiel, keine Messung.",
@@ -752,6 +794,32 @@ export const translations: Record<Lang, Translations> = {
     leaderboardSubtitleCache: "All signed-up participants · View: input + output + cache",
     includeCache: "Incl. cache",
     includeCacheTitle: "Count cache in the order of this view. Titles still count without cache.",
+    tour: {
+      start: "Show me on the page",
+      startHint: "Would you rather watch than read? The tour highlights where to click on the real page and shows what happens in your system window.",
+      steps: {
+        folder: { title: "Start here", text: "Click \"Choose folder\". Your system's file window opens, where you pick your tool's log folder. We opened the card for you." },
+        dialog: { title: "In your system window", text: "This is how it goes: type the path, press Enter, confirm. Pick your system and your tool to see the matching path." },
+        chart: { title: "Afterwards: your history", text: "After the upload your last 30 days appear here. A click on a bar opens the day view with models and roughly when you worked." },
+        tools: { title: "See each tool on its own", text: "If you use several tools, a filter appears above the chart: All, Claude Code, Codex, Antigravity, Grok. That shows each tool by itself." },
+        leaderboard: { title: "The leaderboard", text: "This is where you compare with others. You can filter to your GitHub contacts and switch the cache on. Whoever leads holds the title Lord of the Day, Week, Month or Lord of the Tokens." },
+        account: { title: "Your settings", text: "A click on your name opens the account settings: visibility (public, contacts only or private), equip a title and delete your account." },
+        done: { title: "That is all", text: "You can repeat the tour any time via \"Guide\". Prompts, answers and paths never leave your computer, only counters are uploaded." },
+      },
+      dialog: {
+        toolLabel: "Tool",
+        windowTitle: { linux: "Select folder", mac: "Upload", windows: "Select Folder" },
+        pathLabel: { linux: "Location:", mac: "Go to:", windows: "Address:" },
+        button: { linux: "Open", mac: "Upload", windows: "Select Folder" },
+        cancel: { linux: "Cancel", mac: "Cancel", windows: "Cancel" },
+        hints: {
+          linux: ["Press Ctrl+L and type the path (or paste it).", "Press Enter.", "Click \"Open\" or \"Select\"."],
+          mac: ["Press Cmd+Shift+G and type the path (or paste it).", "Press Enter.", "Click \"Upload\" or \"Open\"."],
+          windows: ["Click the address bar at the top of the window and paste the path.", "Press Enter.", "Click \"Select Folder\"."],
+        },
+        chromeNote: "Chrome and Edge then ask whether to upload files. Confirm with \"Upload\". Nothing is sent, the page only reads the files locally. Button labels can differ slightly between versions.",
+      },
+    },
     eco: {
       title: "Power, water and CO₂ of your tokens",
       lead: "You found the secret. This is a rough guess of what your tokens may have cost in the data centres. A thought experiment, not a measurement.",

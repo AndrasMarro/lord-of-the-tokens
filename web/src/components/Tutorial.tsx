@@ -20,6 +20,7 @@ type Props = {
   loginCommand: string;
   copied: boolean;
   onCopyCommand: () => void;
+  onStartTour: () => void;
 };
 
 const STEPS = 4;
@@ -75,6 +76,12 @@ function Body(p: Props) {
           </ol>
           <h3 className="day-h">{t.intro.scoreTitle}</h3>
           <p>{t.intro.scoreText}</p>
+          <div className="tut-tour">
+            <p className="muted">{translations[p.lang].tour.startHint}</p>
+            <button type="button" className="btn btn-secondary" onClick={p.onStartTour}>
+              {translations[p.lang].tour.start}
+            </button>
+          </div>
         </section>
       )}
 

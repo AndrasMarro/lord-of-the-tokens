@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent } from "react";
+import type { ChangeEvent } from "react";
 import { translations, type Lang } from "../i18n";
 import type { OS } from "../os";
 
@@ -6,6 +6,8 @@ type SyncPanelProps = {
   lang: Lang;
   expanded: boolean;
   onToggleExpanded: () => void;
+  tab: "auto" | "manual";
+  onTabChange: (tab: "auto" | "manual") => void;
   syncToken: string | null;
   creatingToken: boolean;
   loginCommand: string;
@@ -24,6 +26,8 @@ export function SyncPanel({
   lang,
   expanded,
   onToggleExpanded,
+  tab,
+  onTabChange,
   syncToken,
   creatingToken,
   loginCommand,
@@ -37,7 +41,6 @@ export function SyncPanel({
   onFolderPicked,
   onCsvPicked,
 }: SyncPanelProps) {
-  const [tab, setTab] = useState<"auto" | "manual">("auto");
   const t = translations[lang];
 
   return (
@@ -84,7 +87,7 @@ export function SyncPanel({
                 role="tab"
                 aria-selected={tab === "auto"}
                 className={`seg-btn ${tab === "auto" ? "seg-btn-active" : ""}`}
-                onClick={() => setTab("auto")}
+                onClick={() => onTabChange("auto")}
               >
                 {t.syncTabAuto}
               </button>
@@ -92,7 +95,7 @@ export function SyncPanel({
                 role="tab"
                 aria-selected={tab === "manual"}
                 className={`seg-btn ${tab === "manual" ? "seg-btn-active" : ""}`}
-                onClick={() => setTab("manual")}
+                onClick={() => onTabChange("manual")}
               >
                 {t.syncTabManual}
               </button>
@@ -146,6 +149,7 @@ export function SyncPanel({
                   {t.folderDescOr} <code>.grok/sessions</code> {t.folderDescSuffix}
                 </p>
                 <label
+                  data-tour="folder"
                   className={`btn btn-primary${importing ? " is-disabled" : ""}`}
                 >
                   {importing ? t.readingLogs : t.chooseFolder}

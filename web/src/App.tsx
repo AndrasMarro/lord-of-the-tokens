@@ -33,6 +33,8 @@ import { Tutorial } from "./components/Tutorial";
 import { buildLoginCommand, detectOS, type OS } from "./os";
 import { DayDetail } from "./components/DayDetail";
 import { EcoModal } from "./components/EcoModal";
+import { Tour } from "./components/Tour";
+import type { StepId } from "./tour";
 import { PrivacyPage } from "./components/PrivacyPage";
 import { ToolFilter } from "./components/ToolFilter";
 import { clearGitHubConnectionsCache, getGitHubConnections, GitHubRateLimitError } from "./githubGraph";
@@ -306,6 +308,8 @@ export default function App() {
   const [os, setOs] = useState<OS>(detectedOS);
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const [ecoOpen, setEcoOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+  const [syncTab, setSyncTab] = useState<"auto" | "manual">("auto");
   const brandClicks = useRef<number[]>([]);
   const [connections, setConnections] = useState<ConnectionsStatus>({ state: "idle", count: null });
 
@@ -908,6 +912,7 @@ export default function App() {
               </a>
               <a
                 href="#/leaderboard"
+                data-tour="nav-leaderboard"
                 className={`nav-link ${route === "leaderboard" ? "nav-link-active" : ""}`}
                 onClick={(e) => {
                   e.preventDefault();
@@ -958,6 +963,7 @@ export default function App() {
                 <button
                   type="button"
                   className="user-pill-btn"
+                  data-tour="account"
                   aria-label={t.settingsOpen}
                   title={t.settingsOpen}
                   onClick={() => setSettingsOpen(true)}
@@ -1076,7 +1082,7 @@ export default function App() {
                   </div>
                 </section>
 
-                <section className="card chart-card">
+                <section className="card chart-card" data-tour="chart">
                   {!loadingData && toolsInRows.length > 1 && (
                     <ToolFilter
                       tools={toolsInRows}
@@ -1116,6 +1122,8 @@ export default function App() {
                   lang={lang}
                   expanded={syncExpanded}
                   onToggleExpanded={() => setSyncExpanded((prev) => !prev)}
+                  tab={syncTab}
+                  onTabChange={setSyncTab}
                   syncToken={syncToken}
                   creatingToken={creatingToken}
                   loginCommand={loginCommand}
@@ -1156,6 +1164,19 @@ export default function App() {
 
         {isAuthenticated && (
           <>
+            <Tour
+              lang={lang}
+              open={tourOpen}
+              os={os}
+              onChangeOs={setOs}
+              onStep={(id: StepId) => {
+                if (id === "folder" || id === "dialog") {
+                  setSyncExpanded(true);
+                  setSyncTab("manual");
+                }
+              }}
+              onClose={() => setTourOpen(false)}
+            />
             <EcoModal lang={lang} open={ecoOpen} rows={rows} onClose={() => setEcoOpen(false)} />
             <DayDetail lang={lang} date={selectedDay} rows={rows} loadHours={loadHours} onClose={() => setSelectedDay(null)} />
             <ProfileModal lang={lang} entry={selectedProfile} title={selectedProfile ? equippedTitle(lords, selectedProfile.user_id) : null} loadUsage={loadProfileUsage} onClose={() => setSelectedProfile(null)} />
@@ -1169,6 +1190,11 @@ export default function App() {
               importing={importing}
               importStatus={importStatus}
               onFolderPicked={handleFolderPicked}
+              onStartTour={() => {
+                closeTutorial();
+                navigate("overview");
+                setTourOpen(true);
+              }}
               syncToken={syncToken}
               creatingToken={creatingToken}
               onCreateToken={handleCreateToken}
