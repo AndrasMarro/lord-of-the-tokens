@@ -15,6 +15,7 @@ import {
   translations,
   type Lang,
 } from "./i18n";
+import { startViewTransitionSafe, useAnimatedNumber } from "./motion";
 import { formatExactTokens, UsageBarChart } from "./components/UsageChart";
 import { SyncPanel } from "./components/SyncPanel";
 import {
@@ -38,33 +39,151 @@ function readHashRoute(): Route {
     : "overview";
 }
 
+function isDevDemoMode(): boolean {
+  if (!import.meta.env.DEV || typeof window === "undefined") return false;
+  return (
+    window.location.search.includes("preview=demo") ||
+    window.location.hash.includes("preview=demo")
+  );
+}
+
+function buildDemoRows(): DailyRow[] {
+  const now = new Date();
+  const rows: DailyRow[] = [];
+  const pattern = [
+    180_000, 420_000, 310_000, 0, 590_000, 740_000, 620_000, 210_000, 0, 480_000,
+    920_000, 1_150_000, 840_000, 530_000, 0, 390_000, 1_420_000, 1_080_000,
+    760_000, 610_000, 0, 890_000, 1_240_000, 1_680_000, 1_310_000, 940_000,
+    470_000, 1_510_000, 1_890_000, 1_120_000,
+  ];
+  for (let i = 0; i < 30; i++) {
+    const val = pattern[i];
+    if (val === 0) continue;
+    const d = new Date(now.getTime() - (29 - i) * 86_400_000);
+    rows.push({
+      date: d.toISOString().slice(0, 10),
+      model: "claude-opus-5-5",
+      input_tokens: Math.round(val * 0.04),
+      output_tokens: Math.round(val * 0.14),
+      cache_tokens: Math.round(val * 0.82),
+    });
+  }
+  return rows;
+}
+
+function buildDemoLeaderboard(days: TimeframeDays): LeaderboardEntry[] {
+  const factor = days === 1 ? 0.14 : days === 7 ? 0.45 : days === 30 ? 1 : 2.3;
+  const orderSwap = days === 1 || days === 7;
+  const base: LeaderboardEntry[] = [
+    {
+      user_id: "demo-1",
+      username: "andras",
+      avatar_url: null,
+      input_tokens: Math.round(1_240_000 * factor),
+      output_tokens: Math.round(3_420_000 * factor),
+      cache_tokens: Math.round(24_800_000 * factor),
+      total_tokens: Math.round(29_460_000 * factor),
+      tools: ["claude-code", "antigravity"],
+    },
+    {
+      user_id: "demo-me",
+      username: "not-oleh",
+      avatar_url: null,
+      input_tokens: Math.round((orderSwap ? 1_900_000 : 980_000) * factor),
+      output_tokens: Math.round((orderSwap ? 4_100_000 : 2_890_000) * factor),
+      cache_tokens: Math.round((orderSwap ? 27_500_000 : 19_600_000) * factor),
+      total_tokens: Math.round((orderSwap ? 33_500_000 : 23_470_000) * factor),
+      tools: ["claude-code", "antigravity", "codex"],
+    },
+    {
+      user_id: "demo-3",
+      username: "lena-dev",
+      avatar_url: null,
+      input_tokens: Math.round(740_000 * factor),
+      output_tokens: Math.round(1_950_000 * factor),
+      cache_tokens: Math.round(14_200_000 * factor),
+      total_tokens: Math.round(16_890_000 * factor),
+      tools: ["codex", "claude-code"],
+    },
+    {
+      user_id: "demo-4",
+      username: "milan",
+      avatar_url: null,
+      input_tokens: Math.round(410_000 * factor),
+      output_tokens: Math.round(1_120_000 * factor),
+      cache_tokens: Math.round(8_900_000 * factor),
+      total_tokens: Math.round(10_430_000 * factor),
+      tools: ["claude-code"],
+    },
+  ];
+  return base.sort((a, b) => b.total_tokens - a.total_tokens);
+}
+
+function BrandEmblem() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M8 1.5L14 5V11L8 14.5L2 11V5L8 1.5Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M8 1.5V8M8 8L14 5M8 8L2 5M8 8V14.5"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export default function App() {
+  const demoMode = isDevDemoMode();
   const [lang, setLang] = useState<Lang>(() => detectInitialLang());
   const langRef = useRef<Lang>(lang);
   langRef.current = lang;
 
   const [route, setRoute] = useState<Route>(() => readHashRoute());
   const [session, setSession] = useState<Session | null>(null);
-  const [authReady, setAuthReady] = useState(!isSupabaseConfigured);
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [rows, setRows] = useState<DailyRow[]>([]);
+  const [authReady, setAuthReady] = useState(demoMode || !isSupabaseConfigured);
+  const [profile, setProfile] = useState<Profile | null>(() =>
+    demoMode
+      ? { username: "not-oleh", avatar_url: null, visibility: "public" }
+      : null
+  );
+  const [rows, setRows] = useState<DailyRow[]>(() =>
+    demoMode ? buildDemoRows() : []
+  );
   const [loadingData, setLoadingData] = useState(false);
   const [syncToken, setSyncToken] = useState<string | null>(null);
   const [creatingToken, setCreatingToken] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [lastSynced, setLastSynced] = useState<Date | null>(null);
-  const [realtimeLive, setRealtimeLive] = useState(false);
+  const [lastSynced, setLastSynced] = useState<Date | null>(() =>
+    demoMode ? new Date() : null
+  );
+  const [realtimeLive, setRealtimeLive] = useState(demoMode);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [importStatus, setImportStatus] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
-  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [leaderboardDays, setLeaderboardDays] = useState<TimeframeDays>(30);
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>(() =>
+    demoMode ? buildDemoLeaderboard(30) : []
+  );
   const leaderboardDaysRef = useRef<TimeframeDays>(30);
   leaderboardDaysRef.current = leaderboardDays;
   const [savingVisibility, setSavingVisibility] = useState(false);
 
   const t = translations[lang];
+  const isAuthenticated = demoMode || Boolean(session);
+  const effectiveUserId = demoMode ? "demo-me" : (session?.user.id ?? "");
 
   useEffect(() => {
     persistLang(lang);
@@ -72,22 +191,29 @@ export default function App() {
 
   useEffect(() => {
     function handleHashChange() {
-      setRoute(readHashRoute());
+      const next = readHashRoute();
+      startViewTransitionSafe(() => {
+        setRoute(next);
+      });
     }
     window.addEventListener("hashchange", handleHashChange);
     return () => window.removeEventListener("hashchange", handleHashChange);
   }, []);
 
   function navigate(next: Route) {
-    const targetHash = next === "leaderboard" ? "#/leaderboard" : "#/";
+    const suffix = demoMode ? "?preview=demo" : "";
+    const targetHash = next === "leaderboard" ? `#/leaderboard${suffix}` : `#/${suffix}`;
     if (window.location.hash !== targetHash) {
-      window.location.hash = targetHash;
+      window.history.replaceState(null, "", targetHash);
     }
-    setRoute(next);
+    if (route === next) return;
+    startViewTransitionSafe(() => {
+      setRoute(next);
+    });
   }
 
   useEffect(() => {
-    if (!supabase) return;
+    if (demoMode || !supabase) return;
 
     let mounted = true;
     supabase.auth.getSession().then(({ data, error: sessionErr }) => {
@@ -114,10 +240,10 @@ export default function App() {
       mounted = false;
       listener.subscription.unsubscribe();
     };
-  }, []);
+  }, [demoMode]);
 
   useEffect(() => {
-    if (!supabase || !session?.user) return;
+    if (demoMode || !supabase || !session?.user) return;
     const client = supabase;
     const userId = session.user.id;
     let mounted = true;
@@ -205,9 +331,13 @@ export default function App() {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       client.removeChannel(channel);
     };
-  }, [session?.user?.id, reloadKey]);
+  }, [demoMode, session?.user?.id, reloadKey]);
 
   useEffect(() => {
+    if (demoMode) {
+      setLeaderboard(buildDemoLeaderboard(leaderboardDays));
+      return;
+    }
     if (!supabase || !session?.user) return;
     let mounted = true;
     supabase
@@ -219,7 +349,7 @@ export default function App() {
     return () => {
       mounted = false;
     };
-  }, [session?.user?.id, leaderboardDays]);
+  }, [demoMode, session?.user?.id, leaderboardDays]);
 
   const todayUtc = new Date().toISOString().slice(0, 10);
   const series = useMemo(
@@ -236,6 +366,10 @@ export default function App() {
     () => series.filter((p) => p.tokens > 0).length,
     [series]
   );
+
+  const animatedTotal = useAnimatedNumber(totalTokens, 520);
+  const animatedToday = useAnimatedNumber(todayTokens, 440);
+  const animatedActiveDays = useAnimatedNumber(activeDays, 360);
 
   async function handleGitHubLogin() {
     if (!supabase) return;
@@ -298,8 +432,16 @@ export default function App() {
   }
 
   async function handleToggleVisibility() {
-    if (!supabase || !session?.user) return;
     const nextVis = profile?.visibility === "private" ? "public" : "private";
+    if (demoMode) {
+      setProfile((prev) => ({
+        username: prev?.username ?? null,
+        avatar_url: prev?.avatar_url ?? null,
+        visibility: nextVis,
+      }));
+      return;
+    }
+    if (!supabase || !session?.user) return;
     setSavingVisibility(true);
     setError(null);
     const { error: updErr } = await supabase
@@ -320,6 +462,10 @@ export default function App() {
   }
 
   async function handleCreateToken() {
+    if (demoMode) {
+      setSyncToken("demo_64_char_sync_token_preview");
+      return;
+    }
     if (!supabase) return;
     setCreatingToken(true);
     setCopied(false);
@@ -343,7 +489,7 @@ export default function App() {
   ).toString();
 
   const loginCommand = syncToken
-    ? `curl -fsSL ${setupScriptUrl} | node - --url ${supabaseUrl} --key ${supabaseAnonKey} --token ${syncToken}`
+    ? `curl -fsSL ${setupScriptUrl} | node - --url ${supabaseUrl || "https://example.supabase.co"} --key ${supabaseAnonKey || "anon-key"} --token ${syncToken}`
     : "";
 
   async function handleCopyCommand() {
@@ -376,13 +522,13 @@ export default function App() {
             navigate("overview");
           }}
         >
-          <span className="brand-mark" aria-hidden="true">
-            ◈
+          <span className="brand-mark">
+            <BrandEmblem />
           </span>
           <span className="brand-name">Lord of the Tokens</span>
         </a>
 
-        {session && (
+        {isAuthenticated && (
           <nav className="topnav" aria-label={t.navAriaLabel}>
             <a
               href="#/"
@@ -425,10 +571,14 @@ export default function App() {
             </button>
           </div>
 
-          {session && (
+          {isAuthenticated && (
             <div className="user-pill">
-              {avatarUrl && (
+              {avatarUrl ? (
                 <img className="avatar" src={avatarUrl} alt={displayName} />
+              ) : (
+                <span className="avatar avatar-fallback" aria-hidden="true">
+                  {displayName[0].toUpperCase()}
+                </span>
               )}
               <span className="username">{displayName}</span>
               <button className="btn-logout" onClick={handleLogout}>
@@ -439,14 +589,15 @@ export default function App() {
         </div>
       </header>
 
-      <main className="main">
-        {!isSupabaseConfigured && (
+      <main className="main page-stage">
+        {!demoMode && !isSupabaseConfigured && (
           <section className="card">
             <h2>{t.missingConfigTitle}</h2>
             <p className="muted">
               {t.missingConfigPrefix} <code>web/.env.local</code>{" "}
               {t.missingConfigAnd} <code>VITE_SUPABASE_URL</code> &amp;{" "}
-              <code>VITE_SUPABASE_ANON_KEY</code> {t.missingConfigSuffix}
+              <code>VITE_SUPABASE_ANON_KEY</code>
+              {t.missingConfigSuffix}
             </p>
           </section>
         )}
@@ -457,13 +608,13 @@ export default function App() {
           </div>
         )}
 
-        {isSupabaseConfigured && !authReady && (
+        {(demoMode || isSupabaseConfigured) && !authReady && (
           <section className="card">
             <p className="muted">{t.loadingSession}</p>
           </section>
         )}
 
-        {isSupabaseConfigured && authReady && !session && (
+        {(demoMode || isSupabaseConfigured) && authReady && !isAuthenticated && (
           <section className="card hero">
             <div className="hero-pills">
               <span className="hero-pill">Claude Code</span>
@@ -478,58 +629,92 @@ export default function App() {
           </section>
         )}
 
-        {isSupabaseConfigured &&
+        {(demoMode || isSupabaseConfigured) &&
           authReady &&
-          session &&
+          isAuthenticated &&
           route === "overview" && (
             <>
               <section className="kpi-grid">
                 <div className="card kpi-card">
                   <span className="kpi-label">{t.kpi30Days}</span>
                   <span className="kpi-value">
-                    {formatExactTokens(totalTokens, lang)}
+                    {formatExactTokens(animatedTotal, lang)}
                   </span>
                 </div>
                 <div className="card kpi-card">
                   <span className="kpi-label">{t.kpiTodayUtc}</span>
                   <span className="kpi-value">
-                    {formatExactTokens(todayTokens, lang)}
+                    {formatExactTokens(animatedToday, lang)}
                   </span>
                 </div>
                 <div className="card kpi-card">
                   <span className="kpi-label">{t.kpiActiveDays}</span>
-                  <span className="kpi-value">{activeDays} / 30</span>
+                  <span className="kpi-value">{animatedActiveDays} / 30</span>
                 </div>
               </section>
 
               <section className="card chart-card">
-                <div className="chart-topbar">
-                  <div className="live-status">
-                    <span
-                      className={`live-dot ${realtimeLive ? "live-dot-on" : ""}`}
-                      aria-hidden="true"
-                    />
-                    <span>{realtimeLive ? t.liveLabel : t.autoRefreshLabel}</span>
-                    {lastSynced && (
-                      <span className="live-time">
-                        · {lastSynced.toLocaleTimeString(numberLocale(lang))}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
                 {loadingData ? (
-                  <p className="muted">{t.loadingUsage}</p>
+                  <>
+                    <div className="chart-topbar">
+                      <div className="live-status">
+                        <span
+                          className={`live-dot ${realtimeLive ? "live-dot-on" : ""}`}
+                          aria-hidden="true"
+                        />
+                        <span>{realtimeLive ? t.liveLabel : t.autoRefreshLabel}</span>
+                        {lastSynced && (
+                          <span className="live-time">
+                            · {lastSynced.toLocaleTimeString(numberLocale(lang))}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <p className="muted">{t.loadingUsage}</p>
+                  </>
                 ) : rows.length === 0 ? (
-                  <div className="empty-state">
-                    <p>
-                      {t.emptyUsageBefore}{" "}
-                      <strong>{t.emptyUsageStrong}</strong>{" "}
-                      {t.emptyUsageAfter}
-                    </p>
-                  </div>
+                  <>
+                    <div className="chart-topbar">
+                      <div className="live-status">
+                        <span
+                          className={`live-dot ${realtimeLive ? "live-dot-on" : ""}`}
+                          aria-hidden="true"
+                        />
+                        <span>{realtimeLive ? t.liveLabel : t.autoRefreshLabel}</span>
+                        {lastSynced && (
+                          <span className="live-time">
+                            · {lastSynced.toLocaleTimeString(numberLocale(lang))}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="empty-state">
+                      <p>
+                        {t.emptyUsageBefore}{" "}
+                        <strong>{t.emptyUsageStrong}</strong>{" "}
+                        {t.emptyUsageAfter}
+                      </p>
+                    </div>
+                  </>
                 ) : (
-                  <UsageBarChart series={series} lang={lang} />
+                  <UsageBarChart
+                    series={series}
+                    lang={lang}
+                    headerRight={
+                      <div className="live-status">
+                        <span
+                          className={`live-dot ${realtimeLive ? "live-dot-on" : ""}`}
+                          aria-hidden="true"
+                        />
+                        <span>{realtimeLive ? t.liveLabel : t.autoRefreshLabel}</span>
+                        {lastSynced && (
+                          <span className="live-time">
+                            · {lastSynced.toLocaleTimeString(numberLocale(lang))}
+                          </span>
+                        )}
+                      </div>
+                    }
+                  />
                 )}
               </section>
 
@@ -548,14 +733,14 @@ export default function App() {
             </>
           )}
 
-        {isSupabaseConfigured &&
+        {(demoMode || isSupabaseConfigured) &&
           authReady &&
-          session &&
+          isAuthenticated &&
           route === "leaderboard" && (
             <LeaderboardPage
               lang={lang}
               entries={leaderboard}
-              currentUserId={session.user.id}
+              currentUserId={effectiveUserId}
               days={leaderboardDays}
               onChangeDays={setLeaderboardDays}
               visibility={profile?.visibility}

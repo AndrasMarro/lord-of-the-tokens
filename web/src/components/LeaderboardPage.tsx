@@ -1,4 +1,10 @@
+import { useLayoutEffect, useRef, useState } from "react";
 import { numberLocale, translations, type Lang } from "../i18n";
+import {
+  prefersReducedMotion,
+  springKeyframes,
+  useAnimatedNumber,
+} from "../motion";
 import {
   formatCompactTokens,
   formatExactTokens,
@@ -31,6 +37,11 @@ type LeaderboardPageProps = {
   lastSynced: Date | null;
 };
 
+function AnimatedScore({ value, lang }: { value: number; lang: Lang }) {
+  const animated = useAnimatedNumber(value, 460);
+  return <span className="lb-total">{formatExactTokens(animated, lang)}</span>;
+}
+
 export function LeaderboardPage({
   lang,
   entries,
@@ -50,6 +61,58 @@ export function LeaderboardPage({
     { label: t.timeframe30d, days: 30 },
     { label: t.timeframeAll, days: null },
   ];
+
+  const rowRefs = useRef<Map<string, HTMLLIElement>>(new Map());
+  const prevTopsRef = useRef<Map<string, number>>(new Map());
+  const prevRanksRef = useRef<Map<string, number>>(new Map());
+  const [overtakenIds, setOvertakenIds] = useState<Set<string>>(() => new Set());
+
+  useLayoutEffect(() => {
+    const nextTops = new Map<string, number>();
+    const nextRanks = new Map<string, number>();
+    const climbed = new Set<string>();
+    const reduced = prefersReducedMotion();
+
+    entries.forEach((entry, index) => {
+      const el = rowRefs.current.get(entry.user_id);
+      if (!el) return;
+      const top = el.getBoundingClientRect().top;
+      nextTops.set(entry.user_id, top);
+      nextRanks.set(entry.user_id, index);
+
+      const prevTop = prevTopsRef.current.get(entry.user_id);
+      const prevRank = prevRanksRef.current.get(entry.user_id);
+
+      if (!reduced && prevTop !== undefined) {
+        const deltaY = prevTop - top;
+        if (Math.abs(deltaY) > 1 && typeof el.animate === "function") {
+          const frames = springKeyframes(deltaY, 0, {
+            stiffness: 290,
+            damping: 25,
+            steps: 34,
+          });
+          el.animate(
+            frames.map((y) => ({ transform: `translateY(${y}px)` })),
+            { duration: 540, easing: "linear" }
+          );
+        }
+        if (prevRank !== undefined && index < prevRank) {
+          climbed.add(entry.user_id);
+        }
+      }
+    });
+
+    prevTopsRef.current = nextTops;
+    prevRanksRef.current = nextRanks;
+
+    if (climbed.size > 0) {
+      setOvertakenIds(climbed);
+      const timer = window.setTimeout(() => {
+        setOvertakenIds(new Set());
+      }, 950);
+      return () => window.clearTimeout(timer);
+    }
+  }, [entries]);
 
   const maxTokens = Math.max(
     1,
@@ -111,11 +174,16 @@ export function LeaderboardPage({
             const total = Number(entry.total_tokens) || 0;
             const pct = total > 0 ? Math.max(3, (total / maxTokens) * 100) : 0;
             const isMe = entry.user_id === currentUserId;
+            const climbed = overtakenIds.has(entry.user_id);
 
             return (
               <li
                 key={entry.user_id}
-                className={`lb-row ${isMe ? "lb-row-me" : ""}`}
+                ref={(node) => {
+                  if (node) rowRefs.current.set(entry.user_id, node);
+                  else rowRefs.current.delete(entry.user_id);
+                }}
+                className={`lb-row ${isMe ? "lb-row-me" : ""} ${climbed ? "lb-row-overtake" : ""}`}
               >
                 <span className={`lb-rank ${idx < 3 ? `lb-rank-${idx + 1}` : ""}`}>
                   {idx + 1}
@@ -153,7 +221,7 @@ export function LeaderboardPage({
                 </div>
 
                 <div className="lb-score">
-                  <span className="lb-total">{formatExactTokens(total, lang)}</span>
+                  <AnimatedScore value={total} lang={lang} />
                   <span className="lb-breakdown">
                     {formatCompactTokens(Number(entry.input_tokens) || 0)} in ·{" "}
                     {formatCompactTokens(Number(entry.output_tokens) || 0)} out ·{" "}

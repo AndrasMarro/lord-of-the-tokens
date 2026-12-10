@@ -115,7 +115,7 @@ export const translations: Record<Lang, Translations> = {
     missingConfigTitle: "Supabase-Konfiguration fehlt",
     missingConfigPrefix: "Lege",
     missingConfigAnd: "mit",
-    missingConfigSuffix: "an.",
+    missingConfigSuffix: " an.",
     loadingSession: "Sitzung wird geladen…",
     heroTitle: "Deine KI-Tokens auf einen Blick.",
     heroCopy:
