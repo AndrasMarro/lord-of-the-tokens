@@ -37,7 +37,18 @@ function homeDir() {
 }
 
 export function defaultLogRoot() {
-  return path.join(homeDir(), ".claude", "projects");
+  return process.env.LOTT_LOG_ROOT || path.join(homeDir(), ".claude", "projects");
+}
+
+export function defaultAntigravityRoot() {
+  return (
+    process.env.LOTT_ANTIGRAVITY_ROOT ||
+    path.join(homeDir(), ".gemini", "antigravity", "brain")
+  );
+}
+
+export function defaultCodexRoot() {
+  return process.env.LOTT_CODEX_ROOT || path.join(homeDir(), ".codex", "sessions");
 }
 
 export function configPath() {
@@ -66,7 +77,7 @@ async function loadConfig(filePath = configPath()) {
   }
 }
 
-async function collectJsonlFiles(dir) {
+async function collectFiles(dir, predicate) {
   let entries;
   try {
     entries = await fs.readdir(dir, { withFileTypes: true });
@@ -78,12 +89,21 @@ async function collectJsonlFiles(dir) {
   for (const entry of entries) {
     const fullPath = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      files.push(...(await collectJsonlFiles(fullPath)));
-    } else if (entry.isFile() && entry.name.endsWith(".jsonl")) {
+      files.push(...(await collectFiles(fullPath, predicate)));
+    } else if (entry.isFile() && predicate(entry.name)) {
       files.push(fullPath);
     }
   }
   return files;
+}
+
+async function readLinesSafe(filePath) {
+  try {
+    return (await fs.readFile(filePath, "utf8")).split("\\n");
+  } catch (err) {
+    if (err && err.code === "ENOENT") return [];
+    throw err;
+  }
 }
 
 function nonNegInt(value) {
@@ -92,7 +112,45 @@ function nonNegInt(value) {
     : 0;
 }
 
-function dedupeKey(entry, filePath, lineIndex) {
+function validUtcDate(ts) {
+  if (typeof ts !== "string" || ts.length < 10) return null;
+  const date = ts.slice(0, 10);
+  return /^\\d{4}-\\d{2}-\\d{2}$/.test(date) ? date : null;
+}
+
+function sortUsageRows(rows) {
+  return rows.sort((a, b) => {
+    if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+    if (a.tool !== b.tool) return a.tool < b.tool ? -1 : 1;
+    if (a.model !== b.model) return a.model < b.model ? -1 : 1;
+    return 0;
+  });
+}
+
+function aggregateByDayAndModel(items, tool) {
+  const buckets = new Map();
+  for (const item of items) {
+    const bucketKey = \`\${item.date}\\0\${item.model}\`;
+    const existing = buckets.get(bucketKey);
+    if (!existing) {
+      buckets.set(bucketKey, {
+        date: item.date,
+        tool,
+        model: item.model,
+        input_tokens: item.input,
+        output_tokens: item.output,
+        cache_tokens: item.cache,
+      });
+    } else {
+      existing.input_tokens += item.input;
+      existing.output_tokens += item.output;
+      existing.cache_tokens += item.cache;
+    }
+  }
+  return sortUsageRows([...buckets.values()]);
+}
+
+function claudeDedupeKey(entry, filePath, lineIndex) {
   const msgId = entry.message?.id;
   const reqId = entry.requestId;
   if (msgId || reqId) return \`\${msgId ?? ""}:\${reqId ?? ""}\`;
@@ -101,49 +159,35 @@ function dedupeKey(entry, filePath, lineIndex) {
 }
 
 export async function parseClaudeLogs(root = defaultLogRoot()) {
-  const files = await collectJsonlFiles(root);
+  const files = await collectFiles(root, (name) => name.endsWith(".jsonl"));
   if (files.length === 0) return [];
 
   const deduped = new Map();
   for (const filePath of files) {
-    let content;
-    try {
-      content = await fs.readFile(filePath, "utf8");
-    } catch (err) {
-      if (err && err.code === "ENOENT") continue;
-      throw err;
-    }
-
-    const lines = content.split("\\n");
+    const lines = await readLinesSafe(filePath);
     for (let i = 0; i < lines.length; i++) {
       const raw = lines[i].trim();
       if (!raw) continue;
-
       let entry;
       try {
         entry = JSON.parse(raw);
       } catch {
         continue;
       }
-
       if (!entry || entry.type !== "assistant") continue;
-      if (typeof entry.timestamp !== "string" || entry.timestamp.length < 10) continue;
-
+      const date = validUtcDate(entry.timestamp);
+      if (!date) continue;
       const model = entry.message?.model;
       if (typeof model !== "string" || !model || model === "<synthetic>") continue;
-
       const usage = entry.message?.usage;
       if (!usage || typeof usage !== "object") continue;
-
-      const date = entry.timestamp.slice(0, 10);
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) continue;
 
       const input = nonNegInt(usage.input_tokens);
       const output = nonNegInt(usage.output_tokens);
       const cacheCreate = nonNegInt(usage.cache_creation_input_tokens);
       const cacheRead = nonNegInt(usage.cache_read_input_tokens);
 
-      const key = dedupeKey(entry, filePath, i);
+      const key = claudeDedupeKey(entry, filePath, i);
       const prev = deduped.get(key);
       if (!prev) {
         deduped.set(key, { date, model, input, output, cacheCreate, cacheRead });
@@ -156,32 +200,148 @@ export async function parseClaudeLogs(root = defaultLogRoot()) {
     }
   }
 
-  const buckets = new Map();
-  for (const item of deduped.values()) {
-    const bucketKey = \`\${item.date}\\0\${item.model}\`;
-    const existing = buckets.get(bucketKey);
-    const cache = item.cacheCreate + item.cacheRead;
-    if (!existing) {
-      buckets.set(bucketKey, {
-        date: item.date,
-        tool: "claude-code",
-        model: item.model,
-        input_tokens: item.input,
-        output_tokens: item.output,
-        cache_tokens: cache,
-      });
-    } else {
-      existing.input_tokens += item.input;
-      existing.output_tokens += item.output;
-      existing.cache_tokens += cache;
+  return aggregateByDayAndModel(
+    [...deduped.values()].map((item) => ({
+      date: item.date,
+      model: item.model,
+      input: item.input,
+      output: item.output,
+      cache: item.cacheCreate + item.cacheRead,
+    })),
+    "claude-code"
+  );
+}
+
+export async function parseAntigravityLogs(root = defaultAntigravityRoot()) {
+  const files = await collectFiles(root, (name) => name === "transcript.jsonl");
+  if (files.length === 0) return [];
+
+  const deduped = new Map();
+  for (const filePath of files) {
+    const lines = await readLinesSafe(filePath);
+    const relDir = path.relative(root, path.dirname(filePath)) || ".";
+    for (let i = 0; i < lines.length; i++) {
+      const raw = lines[i].trim();
+      if (!raw) continue;
+      let entry;
+      try {
+        entry = JSON.parse(raw);
+      } catch {
+        continue;
+      }
+      if (!entry || entry.type !== "PLANNER_RESPONSE" || entry.status !== "DONE") continue;
+      const date = validUtcDate(entry.created_at);
+      if (!date) continue;
+      const model = entry.model;
+      if (typeof model !== "string" || !model || model === "<synthetic>") continue;
+
+      const input = nonNegInt(entry.input_tokens);
+      const output = nonNegInt(entry.output_tokens);
+      const cache = nonNegInt(entry.cache_read_tokens);
+      if (input === 0 && output === 0 && cache === 0) continue;
+
+      const key =
+        entry.step_index !== undefined && entry.step_index !== null
+          ? \`\${relDir}:\${entry.step_index}\`
+          : \`line:\${filePath}:\${i}\`;
+      const prev = deduped.get(key);
+      if (!prev) {
+        deduped.set(key, { date, model, input, output, cache });
+      } else {
+        prev.input = Math.max(prev.input, input);
+        prev.output = Math.max(prev.output, output);
+        prev.cache = Math.max(prev.cache, cache);
+      }
     }
   }
 
-  return [...buckets.values()].sort((a, b) => {
-    if (a.date !== b.date) return a.date < b.date ? -1 : 1;
-    if (a.model !== b.model) return a.model < b.model ? -1 : 1;
-    return 0;
-  });
+  return aggregateByDayAndModel([...deduped.values()], "antigravity");
+}
+
+function dateFromCodexPath(filePath) {
+  const match = filePath.match(/(\\d{4})[\\\\/](\\d{2})[\\\\/](\\d{2})/);
+  return match ? \`\${match[1]}-\${match[2]}-\${match[3]}\` : null;
+}
+
+export async function parseCodexLogs(root = defaultCodexRoot()) {
+  const files = await collectFiles(root, (name) => name.endsWith(".jsonl"));
+  if (files.length === 0) return [];
+
+  const items = [];
+  for (const filePath of files) {
+    const lines = await readLinesSafe(filePath);
+    let currentModel = "codex-unknown";
+    const prevTotal = { input: 0, output: 0, cached: 0 };
+    const fallbackDate = dateFromCodexPath(filePath);
+
+    for (let i = 0; i < lines.length; i++) {
+      const raw = lines[i].trim();
+      if (!raw) continue;
+      let entry;
+      try {
+        entry = JSON.parse(raw);
+      } catch {
+        continue;
+      }
+      if (!entry || typeof entry !== "object") continue;
+
+      if (
+        (entry.type === "turn_context" || entry.type === "session_meta") &&
+        typeof entry.payload?.model === "string" &&
+        entry.payload.model
+      ) {
+        currentModel = entry.payload.model;
+        continue;
+      }
+
+      if (entry.type !== "event_msg" || entry.payload?.type !== "token_count") continue;
+      const date = validUtcDate(entry.timestamp) || fallbackDate;
+      if (!date) continue;
+      const info = entry.payload?.info;
+      if (!info || typeof info !== "object") continue;
+
+      let rawInput = 0;
+      let output = 0;
+      let cached = 0;
+
+      if (info.total_token_usage && typeof info.total_token_usage === "object") {
+        const curInput = nonNegInt(info.total_token_usage.input_tokens);
+        const curOutput = nonNegInt(info.total_token_usage.output_tokens);
+        const curCached = nonNegInt(info.total_token_usage.cached_input_tokens);
+
+        rawInput = Math.max(0, curInput - prevTotal.input);
+        output = Math.max(0, curOutput - prevTotal.output);
+        cached = Math.max(0, curCached - prevTotal.cached);
+
+        prevTotal.input = Math.max(prevTotal.input, curInput);
+        prevTotal.output = Math.max(prevTotal.output, curOutput);
+        prevTotal.cached = Math.max(prevTotal.cached, curCached);
+      } else if (info.last_token_usage && typeof info.last_token_usage === "object") {
+        rawInput = nonNegInt(info.last_token_usage.input_tokens);
+        output = nonNegInt(info.last_token_usage.output_tokens);
+        cached = nonNegInt(info.last_token_usage.cached_input_tokens);
+      } else {
+        continue;
+      }
+
+      const input = Math.max(0, rawInput - cached);
+      const cache = cached;
+      if (input === 0 && output === 0 && cache === 0) continue;
+
+      items.push({ date, model: currentModel, input, output, cache });
+    }
+  }
+
+  return aggregateByDayAndModel(items, "codex");
+}
+
+export async function parseAllLogs() {
+  const [claudeRows, agRows, codexRows] = await Promise.all([
+    parseClaudeLogs(),
+    parseAntigravityLogs(),
+    parseCodexLogs(),
+  ]);
+  return sortUsageRows([...claudeRows, ...agRows, ...codexRows]);
 }
 
 async function syncUsage({ rows, cfg, dryRun = false, log = console.log }) {
@@ -225,13 +385,13 @@ function parseArgs(args) {
 }
 
 async function runReport() {
-  const rows = await parseClaudeLogs(process.env.LOTT_LOG_ROOT || defaultLogRoot());
+  const rows = await parseAllLogs();
   if (rows.length === 0) {
     console.log("keine Logs gefunden");
     return;
   }
   for (const row of rows) {
-    console.log(\`\${row.date}  \${row.model}  \${row.input_tokens}/\${row.output_tokens}/\${row.cache_tokens}\`);
+    console.log(\`\${row.date}  \${row.tool}  \${row.model}  \${row.input_tokens}/\${row.output_tokens}/\${row.cache_tokens}\`);
   }
 }
 
@@ -250,7 +410,7 @@ async function runSync(args) {
       return;
     }
 
-    const rows = await parseClaudeLogs(process.env.LOTT_LOG_ROOT || defaultLogRoot());
+    const rows = await parseAllLogs();
     const result = await syncUsage({
       rows,
       cfg,
@@ -350,6 +510,84 @@ function installHooks(settingsPath, command) {
   return "added";
 }
 
+function escapeXml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function installBackgroundScheduler(home, scriptPath) {
+  const platform = process.platform;
+  if (platform === "darwin") {
+    const launchAgentsDir = path.join(home, "Library", "LaunchAgents");
+    const plistPath = path.join(launchAgentsDir, "com.lordofthetokens.sync.plist");
+    const plist = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.lordofthetokens.sync</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>${escapeXml(process.execPath)}</string>
+    <string>${escapeXml(scriptPath)}</string>
+    <string>sync</string>
+    <string>--quiet</string>
+  </array>
+  <key>StartInterval</key>
+  <integer>60</integer>
+  <key>RunAtLoad</key>
+  <true/>
+</dict>
+</plist>
+`;
+    fs.mkdirSync(launchAgentsDir, { recursive: true });
+    fs.writeFileSync(plistPath, plist, "utf8");
+    try {
+      execFileSync("launchctl", ["unload", plistPath], { stdio: "ignore" });
+    } catch {
+      // Ignore if not currently loaded
+    }
+    try {
+      execFileSync("launchctl", ["load", plistPath], { stdio: "ignore" });
+      return `launchd (alle 60s) aktiv: ${plistPath}`;
+    } catch {
+      return `LaunchAgent geschrieben: ${plistPath}`;
+    }
+  }
+
+  if (platform === "linux") {
+    const quotedNode = process.execPath.includes(" ")
+      ? JSON.stringify(process.execPath)
+      : process.execPath;
+    const quotedScript = scriptPath.includes(" ")
+      ? JSON.stringify(scriptPath)
+      : scriptPath;
+    const marker = "# lott-auto-sync";
+    const line = `* * * * * ${quotedNode} ${quotedScript} sync --quiet ${marker}`;
+    try {
+      let existing = "";
+      try {
+        existing = execFileSync("crontab", ["-l"], { encoding: "utf8" });
+      } catch {
+        existing = "";
+      }
+      const filtered = existing
+        .split("\n")
+        .filter((l) => l.trim() && !l.includes(marker));
+      filtered.push(line);
+      execFileSync("crontab", ["-"], { input: `${filtered.join("\n")}\n` });
+      return "Cron-Job (alle 60s) eingerichtet";
+    } catch {
+      return null;
+    }
+  }
+
+  return null;
+}
+
 function main() {
   const flags = parseFlags(process.argv.slice(2));
   const url = typeof flags.url === "string" ? flags.url.trim() : "";
@@ -386,12 +624,17 @@ function main() {
   const hookCommand = `node ${quotedScript} sync --quiet`;
   const hookStatus = installHooks(settingsPath, hookCommand);
 
-  console.log(`Sync-Skript gespeichert unter ${scriptPath}`);
+  console.log(`Sync-Skript (Claude Code, Antigravity & Codex) gespeichert unter ${scriptPath}`);
   console.log(
     hookStatus === "added"
-      ? `Auto-Sync Hooks (Stop + SessionEnd) installiert in ${settingsPath}`
-      : `Auto-Sync Hooks bereits vorhanden in ${settingsPath}`
+      ? `Claude-Code-Hooks (Stop + SessionEnd) installiert in ${settingsPath}`
+      : `Claude-Code-Hooks bereits vorhanden in ${settingsPath}`
   );
+
+  if (!skipSync && process.env.LOTT_SKIP_SCHEDULER !== "1") {
+    const schedMsg = installBackgroundScheduler(home, scriptPath);
+    if (schedMsg) console.log(schedMsg);
+  }
 
   if (!skipSync) {
     execFileSync(process.execPath, [scriptPath, "sync"], { stdio: "inherit" });

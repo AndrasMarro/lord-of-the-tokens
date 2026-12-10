@@ -4,7 +4,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { configPath, loadConfig, saveConfig } from "./config.js";
 import { installHook } from "./init.js";
-import { defaultLogRoot, parseClaudeLogs } from "./parse.js";
+import {
+  defaultAntigravityRoot,
+  defaultCodexRoot,
+  defaultLogRoot,
+  parseAllLogs,
+} from "./parse.js";
 import { syncUsage } from "./sync.js";
 
 function parseFlags(args) {
@@ -29,16 +34,24 @@ function parseFlags(args) {
   return flags;
 }
 
+async function collectUsageRows() {
+  return parseAllLogs({
+    claudeRoot: process.env.LOTT_LOG_ROOT || defaultLogRoot(),
+    antigravityRoot:
+      process.env.LOTT_ANTIGRAVITY_ROOT || defaultAntigravityRoot(),
+    codexRoot: process.env.LOTT_CODEX_ROOT || defaultCodexRoot(),
+  });
+}
+
 async function runReport() {
-  const root = process.env.LOTT_LOG_ROOT || defaultLogRoot();
-  const rows = await parseClaudeLogs(root);
+  const rows = await collectUsageRows();
   if (rows.length === 0) {
     console.log("keine Logs gefunden");
     return;
   }
   for (const row of rows) {
     console.log(
-      `${row.date}  ${row.model}  ${row.input_tokens}/${row.output_tokens}/${row.cache_tokens}`
+      `${row.date}  ${row.tool}  ${row.model}  ${row.input_tokens}/${row.output_tokens}/${row.cache_tokens}`
     );
   }
 }
@@ -75,8 +88,7 @@ async function runSync(args) {
       return;
     }
 
-    const root = process.env.LOTT_LOG_ROOT || defaultLogRoot();
-    const rows = await parseClaudeLogs(root);
+    const rows = await collectUsageRows();
     const result = await syncUsage({
       rows,
       cfg,

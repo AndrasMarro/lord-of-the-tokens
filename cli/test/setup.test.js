@@ -10,15 +10,56 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const setupPath = path.join(__dirname, "..", "..", "web", "public", "setup.js");
 const fixtureRoot = path.join(__dirname, "fixtures", "projects");
 
-test("setup.js piped to node - installs standalone lott.mjs, 0600 config, and Stop+SessionEnd hooks", async () => {
+test("setup.js piped to node - installs standalone lott.mjs (3 tools), 0600 config, and Stop+SessionEnd hooks", async () => {
   const tmpHome = await fs.mkdtemp(path.join(os.tmpdir(), "lott-setup-"));
+  const agDir = path.join(tmpHome, "ag-brain", "conv-1", ".system_generated", "logs");
+  const codexDir = path.join(tmpHome, "codex-sessions", "2026", "12", "02");
 
   try {
+    await fs.mkdir(agDir, { recursive: true });
+    await fs.writeFile(
+      path.join(agDir, "transcript.jsonl"),
+      JSON.stringify({
+        step_index: 0,
+        type: "PLANNER_RESPONSE",
+        status: "DONE",
+        created_at: "2026-12-02T12:00:00Z",
+        model: "gemini-4-neon",
+        input_tokens: 5,
+        output_tokens: 6,
+        cache_read_tokens: 7,
+      })
+    );
+
+    await fs.mkdir(codexDir, { recursive: true });
+    await fs.writeFile(
+      path.join(codexDir, "rollout.jsonl"),
+      [
+        JSON.stringify({ type: "turn_context", payload: { model: "gpt-5-codex" } }),
+        JSON.stringify({
+          timestamp: "2026-12-02T14:00:00Z",
+          type: "event_msg",
+          payload: {
+            type: "token_count",
+            info: {
+              last_token_usage: {
+                input_tokens: 20,
+                cached_input_tokens: 8,
+                output_tokens: 3,
+              },
+            },
+          },
+        }),
+      ].join("\n")
+    );
+
     const setupSource = await fs.readFile(setupPath, "utf8");
     const env = {
       ...process.env,
       HOME: tmpHome,
       LOTT_LOG_ROOT: fixtureRoot,
+      LOTT_ANTIGRAVITY_ROOT: path.join(tmpHome, "ag-brain"),
+      LOTT_CODEX_ROOT: path.join(tmpHome, "codex-sessions"),
     };
     delete env.LOTT_CONFIG;
 
@@ -72,8 +113,10 @@ test("setup.js piped to node - installs standalone lott.mjs, 0600 config, and St
     assert.equal(
       reportRes.stdout.trim(),
       [
-        "2026-12-02  claude-opus-5-5  10/20/150",
-        "2026-12-03  claude-opus-5-5  1/2/0",
+        "2026-12-02  antigravity  gemini-4-neon  5/6/7",
+        "2026-12-02  claude-code  claude-opus-5-5  10/20/150",
+        "2026-12-02  codex  gpt-5-codex  12/3/8",
+        "2026-12-03  claude-code  claude-opus-5-5  1/2/0",
       ].join("\n")
     );
 

@@ -1,8 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseClaudeLogs } from "../src/parse.js";
+import {
+  parseAllLogs,
+  parseAntigravityLogs,
+  parseClaudeLogs,
+  parseCodexLogs,
+} from "../src/parse.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const fixtureRoot = path.join(__dirname, "fixtures", "projects");
@@ -41,4 +48,209 @@ test("skips synthetic, non-assistant and malformed lines", async () => {
 test("returns [] for missing root", async () => {
   const rows = await parseClaudeLogs("/nonexistent");
   assert.deepEqual(rows, []);
+});
+
+test("parses Antigravity transcript.jsonl, dedupes step_index and ignores transcript_full.jsonl", async () => {
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "lott-ag-"));
+  const logDir = path.join(tmpDir, "conv-1", ".system_generated", "logs");
+  await fs.mkdir(logDir, { recursive: true });
+
+  try {
+    const transcriptLines = [
+      JSON.stringify({
+        step_index: 0,
+        type: "USER_INPUT",
+        status: "DONE",
+        created_at: "2026-12-10T09:00:00Z",
+      }),
+      JSON.stringify({
+        step_index: 1,
+        type: "PLANNER_RESPONSE",
+        status: "RUNNING",
+        created_at: "2026-12-10T09:00:05Z",
+        model: "gemini-4-neon",
+        input_tokens: 9999,
+        output_tokens: 9999,
+      }),
+      JSON.stringify({
+        step_index: 1,
+        type: "PLANNER_RESPONSE",
+        status: "DONE",
+        created_at: "2026-12-10T09:00:10Z",
+        model: "gemini-4-neon",
+        input_tokens: 100,
+        output_tokens: 50,
+        cache_read_tokens: 300,
+      }),
+      JSON.stringify({
+        step_index: 1,
+        type: "PLANNER_RESPONSE",
+        status: "DONE",
+        created_at: "2026-12-10T09:00:10Z",
+        model: "gemini-4-neon",
+        input_tokens: 100,
+        output_tokens: 75,
+        cache_read_tokens: 300,
+      }),
+      "{broken",
+    ].join("\n");
+
+    await fs.writeFile(path.join(logDir, "transcript.jsonl"), transcriptLines);
+    await fs.writeFile(path.join(logDir, "transcript_full.jsonl"), transcriptLines);
+
+    const rows = await parseAntigravityLogs(tmpDir);
+    assert.deepEqual(rows, [
+      {
+        date: "2026-12-10",
+        tool: "antigravity",
+        model: "gemini-4-neon",
+        input_tokens: 100,
+        output_tokens: 75,
+        cache_tokens: 300,
+      },
+    ]);
+  } finally {
+    await fs.rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("parses Codex session logs with total_token_usage deltas and cached_input_tokens split", async () => {
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "lott-codex-"));
+  const dayDir = path.join(tmpDir, "2026", "12", "10");
+  await fs.mkdir(dayDir, { recursive: true });
+
+  try {
+    const lines = [
+      JSON.stringify({
+        timestamp: "2026-12-10T10:00:00Z",
+        type: "turn_context",
+        payload: { model: "gpt-5-codex" },
+      }),
+      JSON.stringify({
+        timestamp: "2026-12-10T10:01:00Z",
+        type: "event_msg",
+        payload: {
+          type: "token_count",
+          info: {
+            total_token_usage: {
+              input_tokens: 500,
+              cached_input_tokens: 200,
+              output_tokens: 40,
+            },
+          },
+        },
+      }),
+      // Duplicate cumulative snapshot -> zero delta
+      JSON.stringify({
+        timestamp: "2026-12-10T10:01:05Z",
+        type: "event_msg",
+        payload: {
+          type: "token_count",
+          info: {
+            total_token_usage: {
+              input_tokens: 500,
+              cached_input_tokens: 200,
+              output_tokens: 40,
+            },
+          },
+        },
+      }),
+      JSON.stringify({
+        timestamp: "2026-12-10T10:02:00Z",
+        type: "event_msg",
+        payload: {
+          type: "token_count",
+          info: {
+            total_token_usage: {
+              input_tokens: 800,
+              cached_input_tokens: 450,
+              output_tokens: 90,
+            },
+          },
+        },
+      }),
+    ].join("\n");
+
+    await fs.writeFile(path.join(dayDir, "rollout-1.jsonl"), lines);
+
+    const rows = await parseCodexLogs(tmpDir);
+    assert.deepEqual(rows, [
+      {
+        date: "2026-12-10",
+        tool: "codex",
+        model: "gpt-5-codex",
+        input_tokens: 350, // (500-200) + ((800-500)-(450-200)) = 300 + 50
+        output_tokens: 90,
+        cache_tokens: 450,
+      },
+    ]);
+  } finally {
+    await fs.rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("parseAllLogs combines claude-code, antigravity, and codex sorted by date, tool, model", async () => {
+  const tmpAg = await fs.mkdtemp(path.join(os.tmpdir(), "lott-all-ag-"));
+  const tmpCodex = await fs.mkdtemp(path.join(os.tmpdir(), "lott-all-codex-"));
+
+  try {
+    const agDir = path.join(tmpAg, "c1", ".system_generated", "logs");
+    await fs.mkdir(agDir, { recursive: true });
+    await fs.writeFile(
+      path.join(agDir, "transcript.jsonl"),
+      JSON.stringify({
+        step_index: 0,
+        type: "PLANNER_RESPONSE",
+        status: "DONE",
+        created_at: "2026-12-02T12:00:00Z",
+        model: "gemini-4-neon",
+        input_tokens: 5,
+        output_tokens: 6,
+        cache_read_tokens: 7,
+      })
+    );
+
+    const codexDir = path.join(tmpCodex, "2026", "12", "02");
+    await fs.mkdir(codexDir, { recursive: true });
+    await fs.writeFile(
+      path.join(codexDir, "s.jsonl"),
+      [
+        JSON.stringify({ type: "turn_context", payload: { model: "gpt-5-codex" } }),
+        JSON.stringify({
+          timestamp: "2026-12-02T15:00:00Z",
+          type: "event_msg",
+          payload: {
+            type: "token_count",
+            info: {
+              last_token_usage: {
+                input_tokens: 15,
+                cached_input_tokens: 5,
+                output_tokens: 4,
+              },
+            },
+          },
+        }),
+      ].join("\n")
+    );
+
+    const rows = await parseAllLogs({
+      claudeRoot: fixtureRoot,
+      antigravityRoot: tmpAg,
+      codexRoot: tmpCodex,
+    });
+
+    assert.equal(rows.length, 4);
+    assert.deepEqual(
+      rows.map((r) => `${r.date}:${r.tool}`),
+      [
+        "2026-12-02:antigravity",
+        "2026-12-02:claude-code",
+        "2026-12-02:codex",
+        "2026-12-03:claude-code",
+      ]
+    );
+  } finally {
+    await fs.rm(tmpAg, { recursive: true, force: true });
+    await fs.rm(tmpCodex, { recursive: true, force: true });
+  }
 });
