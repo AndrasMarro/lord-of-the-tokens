@@ -161,6 +161,18 @@ export type Translations = {
   gdprLabel: string;
   fadpLabel: string;
   privacyLink: string;
+  modalClose: string;
+  dayScoreLabel: string;
+  dayByTool: string;
+  dayByModel: string;
+  dayEmpty: string;
+  dayTimeNote: string;
+  settingsTitle: string;
+  settingsOpen: string;
+  settingsSignedInAs: string;
+  settingsVisibilityTitle: string;
+  settingsPublicHelp: string;
+  settingsPrivateHelp: string;
   deleteTitle: string;
   deleteIntro: string;
   deleteStart: string;
@@ -214,7 +226,7 @@ export const translations: Record<Lang, Translations> = {
     emptyOpenSyncCta: "Sync einrichten",
     chartTitle: "Verlauf (30 Tage)",
     chartAriaLabel: "Tägliche Token-Nutzung der letzten 30 Tage",
-    chartHoverHint: "Balken für Details berühren",
+    chartHoverHint: "Balken anklicken für Details",
     chartPointLabel: (date, formattedTokens) => `${date} · ${formattedTokens} Tokens`,
     peakLabel: "Peak",
     chartDeltaVsAvg: (pct) => `${pct >= 0 ? "+" : ""}${pct}% vs Ø`,
@@ -275,6 +287,18 @@ export const translations: Record<Lang, Translations> = {
     gdprLabel: "DSGVO (EU)",
     fadpLabel: "DSG (CH)",
     privacyLink: "Datenschutz",
+    modalClose: "Schließen",
+    dayScoreLabel: "Tokens (Eingabe + Ausgabe)",
+    dayByTool: "Nach Tool",
+    dayByModel: "Nach Modell",
+    dayEmpty: "Keine Nutzung an diesem Tag.",
+    dayTimeNote: "Die Uhrzeit einzelner Anfragen wird nicht gespeichert. Aus Datenschutzgründen gibt es nur Tageszahlen.",
+    settingsTitle: "Konto-Einstellungen",
+    settingsOpen: "Konto-Einstellungen öffnen",
+    settingsSignedInAs: "Angemeldet als",
+    settingsVisibilityTitle: "Sichtbarkeit",
+    settingsPublicHelp: "Andere angemeldete Nutzer sehen dich in der Rangliste mit deinen Summen.",
+    settingsPrivateHelp: "Nur du siehst deine Zahlen. Du erscheinst nicht in der Rangliste anderer.",
     deleteTitle: "Konto und Daten löschen",
     deleteIntro: "Löscht dein Konto endgültig: Profil, Sync-Token und alle hochgeladenen Tageszahlen. Das kann nicht rückgängig gemacht werden. Deine lokalen Log-Dateien bleiben unberührt.",
     deleteStart: "Konto und alle Daten löschen",
@@ -317,7 +341,7 @@ export const translations: Record<Lang, Translations> = {
         "Die Verarbeitung erfolgt zur Bereitstellung des Dienstes (Art. 6 Abs. 1 lit. b DSGVO) und auf Grundlage deiner Einwilligung, wenn du Daten hochlädst und dein Profil sichtbar lässt (Art. 6 Abs. 1 lit. a DSGVO). Für Nutzende in der Schweiz gelten die entsprechenden Grundsätze des DSG.",
       ] },
       { heading: "Deine Rechte", paragraphs: [
-        "Du hast nach der DSGVO (EU) und dem DSG (Schweiz) das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung, Widerspruch und Datenübertragbarkeit. Du kannst dein Konto jederzeit selbst löschen (Schaltfläche „Konto und alle Daten löschen“ auf der Übersichtsseite). Dabei werden Profil, Sync-Token und alle Tageszahlen sofort und endgültig entfernt. Außerdem kannst du dich bei der zuständigen Datenschutz-Aufsichtsbehörde beschweren (in der Schweiz beim EDÖB).",
+        "Du hast nach der DSGVO (EU) und dem DSG (Schweiz) das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung, Widerspruch und Datenübertragbarkeit. Du kannst dein Konto jederzeit selbst löschen (Klick auf deinen Namen oben rechts, dann „Konto und Daten löschen“ in den Konto-Einstellungen). Dabei werden Profil, Sync-Token und alle Tageszahlen sofort und endgültig entfernt. Außerdem kannst du dich bei der zuständigen Datenschutz-Aufsichtsbehörde beschweren (in der Schweiz beim EDÖB).",
       ] },
     ],
   },
@@ -358,7 +382,7 @@ export const translations: Record<Lang, Translations> = {
     emptyOpenSyncCta: "Configure sync",
     chartTitle: "History (30 days)",
     chartAriaLabel: "Daily token usage over the last 30 days",
-    chartHoverHint: "Hover over bars for details",
+    chartHoverHint: "Click a bar for details",
     chartPointLabel: (date, formattedTokens) => `${date} · ${formattedTokens} tokens`,
     peakLabel: "Peak",
     chartDeltaVsAvg: (pct) => `${pct >= 0 ? "+" : ""}${pct}% vs Ø`,
@@ -419,6 +443,18 @@ export const translations: Record<Lang, Translations> = {
     gdprLabel: "GDPR (EU)",
     fadpLabel: "FADP (CH)",
     privacyLink: "Privacy",
+    modalClose: "Close",
+    dayScoreLabel: "tokens (input + output)",
+    dayByTool: "By tool",
+    dayByModel: "By model",
+    dayEmpty: "No usage on this day.",
+    dayTimeNote: "The time of individual requests is not stored. For privacy, only daily totals are kept.",
+    settingsTitle: "Account settings",
+    settingsOpen: "Open account settings",
+    settingsSignedInAs: "Signed in as",
+    settingsVisibilityTitle: "Visibility",
+    settingsPublicHelp: "Other signed-in users see you on the leaderboard with your totals.",
+    settingsPrivateHelp: "Only you see your numbers. You do not appear on other people's leaderboard.",
     deleteTitle: "Delete account and data",
     deleteIntro: "Permanently deletes your account: profile, sync token and all uploaded daily counts. This cannot be undone. Your local log files are not touched.",
     deleteStart: "Delete account and all data",
@@ -461,7 +497,7 @@ export const translations: Record<Lang, Translations> = {
         "Processing is based on providing the service (Art. 6(1)(b) GDPR) and on your consent when you upload data and keep your profile visible (Art. 6(1)(a) GDPR). For users in Switzerland the corresponding principles of the FADP apply.",
       ] },
       { heading: "Your rights", paragraphs: [
-        "Under the GDPR (EU) and the FADP (Switzerland) you have the right to access, rectification, erasure, restriction, objection and data portability. You can delete your account yourself at any time (button “Delete account and all data” on the overview page). This removes your profile, sync token and all daily counts immediately and permanently. You may also lodge a complaint with your competent data protection authority (in Switzerland, the FDPIC).",
+        "Under the GDPR (EU) and the FADP (Switzerland) you have the right to access, rectification, erasure, restriction, objection and data portability. You can delete your account yourself at any time (click your name at the top right, then “Delete account and data” in the account settings). This removes your profile, sync token and all daily counts immediately and permanently. You may also lodge a complaint with your competent data protection authority (in Switzerland, the FDPIC).",
       ] },
     ],
   },

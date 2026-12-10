@@ -23,7 +23,8 @@ import {
 } from "./motion";
 import { formatExactTokens, UsageBarChart } from "./components/UsageChart";
 import { SyncPanel } from "./components/SyncPanel";
-import { DeleteAccount } from "./components/DeleteAccount";
+import { AccountSettings } from "./components/AccountSettings";
+import { DayDetail } from "./components/DayDetail";
 import { PrivacyPage } from "./components/PrivacyPage";
 import { ToolFilter } from "./components/ToolFilter";
 import { clearGitHubConnectionsCache } from "./githubGraph";
@@ -35,6 +36,7 @@ import {
 } from "./components/LeaderboardPage";
 import "./App.css";
 import "./layout.css";
+import "./modal.css";
 
 type Profile = {
   username: string | null;
@@ -250,6 +252,8 @@ export default function App() {
   const [leaderboardTick, setLeaderboardTick] = useState(0);
   const [dashTool, setDashTool] = useState<string | null>(null);
   const [deletingAccount, setDeletingAccount] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [accountDeleted, setAccountDeleted] = useState(false);
   const [savingVisibility, setSavingVisibility] = useState(false);
 
@@ -558,6 +562,7 @@ export default function App() {
     await supabase.auth.signOut({ scope: "local" });
     setDeletingAccount(false);
     setAccountDeleted(true);
+    setSettingsOpen(false);
     setSyncToken(null);
     navigate("overview");
   }
@@ -727,14 +732,22 @@ export default function App() {
 
             {isAuthenticated && (
               <div className="user-pill">
-                {avatarUrl ? (
-                  <img className="avatar" src={avatarUrl} alt={displayName} />
-                ) : (
-                  <span className="avatar avatar-fallback" aria-hidden="true">
-                    {displayName[0].toUpperCase()}
-                  </span>
-                )}
-                <span className="username">{displayName}</span>
+                <button
+                  type="button"
+                  className="user-pill-btn"
+                  aria-label={t.settingsOpen}
+                  title={t.settingsOpen}
+                  onClick={() => setSettingsOpen(true)}
+                >
+                  {avatarUrl ? (
+                    <img className="avatar" src={avatarUrl} alt="" />
+                  ) : (
+                    <span className="avatar avatar-fallback" aria-hidden="true">
+                      {displayName[0].toUpperCase()}
+                    </span>
+                  )}
+                  <span className="username">{displayName}</span>
+                </button>
                 <button className="btn-logout" onClick={handleLogout}>
                   {t.signOut}
                 </button>
@@ -879,7 +892,7 @@ export default function App() {
                       </button>
                     </div>
                   ) : (
-                    <UsageBarChart series={series} lang={lang} theme={theme} />
+                    <UsageBarChart series={series} lang={lang} theme={theme} onSelectDay={setSelectedDay} />
                   )}
                 </section>
 
@@ -901,14 +914,6 @@ export default function App() {
                   onCopyCommand={handleCopyCommand}
                   onFolderPicked={handleFolderPicked}
                 />
-
-                {!demoMode && (
-                  <DeleteAccount
-                    lang={lang}
-                    deleting={deletingAccount}
-                    onDelete={handleDeleteAccount}
-                  />
-                )}
               </>
             )}
 
@@ -932,6 +937,24 @@ export default function App() {
               />
             )}
         </main>
+
+        {isAuthenticated && (
+          <>
+            <DayDetail lang={lang} date={selectedDay} rows={rows} onClose={() => setSelectedDay(null)} />
+            <AccountSettings
+              lang={lang}
+              open={settingsOpen}
+              onClose={() => setSettingsOpen(false)}
+              displayName={displayName}
+              avatarUrl={avatarUrl}
+              visibility={profile?.visibility}
+              savingVisibility={savingVisibility}
+              onToggleVisibility={handleToggleVisibility}
+              deleting={deletingAccount}
+              onDelete={handleDeleteAccount}
+            />
+          </>
+        )}
 
         <footer className="footer">
           <span>{t.footerPrivacyNote}</span>

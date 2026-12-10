@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type MouseEvent,
   type PointerEvent,
   type ReactNode,
 } from "react";
@@ -107,11 +108,14 @@ export function UsageBarChart({
   lang,
   theme = "light",
   headerRight,
+  onSelectDay,
 }: {
   series: SeriesPoint[];
   lang: Lang;
   theme?: Theme;
   headerRight?: ReactNode;
+  /** Called with the ISO date when a bar is clicked, or Enter is pressed on a focused bar. */
+  onSelectDay?: (date: string) => void;
 }) {
   const t = translations[lang];
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -647,7 +651,15 @@ export function UsageBarChart({
       setActiveIndex(series.length - 1);
     } else if (e.key === "Escape") {
       setActiveIndex(null);
+    } else if ((e.key === "Enter" || e.key === " ") && activeIndex !== null && series[activeIndex]) {
+      e.preventDefault();
+      onSelectDay?.(series[activeIndex].date);
     }
+  }
+
+  function handleClick(e: MouseEvent<HTMLCanvasElement>) {
+    const idx = indexFromClientX(e.clientX);
+    if (idx !== null && series[idx]) onSelectDay?.(series[idx].date);
   }
 
   const activePoint =
@@ -707,12 +719,13 @@ export function UsageBarChart({
         <canvas
           ref={canvasRef}
           className="chart-canvas"
-          style={{ width: `${size.width}px`, height: `${size.height}px` }}
+          style={{ width: `${size.width}px`, height: `${size.height}px`, cursor: onSelectDay ? "pointer" : undefined }}
           tabIndex={0}
           role="img"
           aria-label={t.chartAriaLabel}
           onPointerMove={handlePointerMove}
           onPointerDown={handlePointerDown}
+          onClick={handleClick}
           onPointerLeave={() => setActiveIndex(null)}
           onBlur={() => setActiveIndex(null)}
           onKeyDown={handleKeyDown}
