@@ -115,15 +115,17 @@ test("setup.js piped to node - installs lott.mjs (3 tools), 0600 config, and a S
       encoding: "utf8",
     });
     assert.equal(reportRes.status, 0, reportRes.stderr);
-    assert.equal(
-      reportRes.stdout.trim(),
-      [
-        "2026-12-02  antigravity  gemini-4-neon  5/6/7",
-        "2026-12-02  claude-code  claude-opus-5-5  10/20/150",
-        "2026-12-02  codex  gpt-5-codex  12/3/8",
-        "2026-12-03  claude-code  claude-opus-5-5  1/2/0",
-      ].join("\n")
-    );
+    // Format is covered by report.test.js; here: the installed CLI sees all three tools.
+    const dataRows = reportRes.stdout
+      .split("\n")
+      .filter((l) => /^\d{4}-\d{2}-\d{2}\s/.test(l))
+      .map((l) => l.trim().split(/\s{2,}/));
+    assert.deepEqual(dataRows, [
+      ["2026-12-02", "Antigravity", "gemini-4-neon", "5", "6", "11", "7"],
+      ["2026-12-02", "Claude Code", "claude-opus-5-5", "10", "20", "30", "150"],
+      ["2026-12-02", "Codex", "gpt-5-codex", "12", "3", "15", "8"],
+      ["2026-12-03", "Claude Code", "claude-opus-5-5", "1", "2", "3", "0"],
+    ]);
 
     const quietSyncRes = spawnSync(
       process.execPath,

@@ -16,6 +16,7 @@ import {
   defaultLogRoot,
   parseAllLogs,
 } from "./parse.js";
+import { formatReport } from "./report.js";
 import { syncUsage } from "./sync.js";
 
 function parseFlags(args) {
@@ -54,15 +55,7 @@ async function runReport(args) {
   // Read-only: saving here would hide changed files from the next sync's upload.
   const cache = await loadCache({ full: Boolean(parseFlags(args).full) });
   const rows = await collectUsageRows(cache);
-  if (rows.length === 0) {
-    console.log("keine Logs gefunden");
-    return;
-  }
-  for (const row of rows) {
-    console.log(
-      `${row.date}  ${row.tool}  ${row.model}  ${row.input_tokens}/${row.output_tokens}/${row.cache_tokens}`
-    );
-  }
+  console.log(formatReport(rows));
 }
 
 async function runLogin(args) {
