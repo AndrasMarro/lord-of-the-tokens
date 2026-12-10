@@ -1,0 +1,41 @@
+/* Signed-out landing page */
+.hero.hero-landing { flex-direction: row; align-items: center; gap: 2.5rem; padding: 3rem 2.5rem; }
+.hero-logo { flex: none; width: 168px; height: 168px; filter: drop-shadow(0 14px 30px color-mix(in srgb, var(--gold-accent) 35%, transparent)); }
+.hero-body { display: flex; flex-direction: column; align-items: flex-start; gap: 0.9rem; min-width: 0; }
+.hero-brand { margin: 0; font-family: var(--font-mono); font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold-accent); }
+.hero-landing h1 { margin: 0; font-size: clamp(2rem, 4.6vw, 3.4rem); line-height: 1.02; letter-spacing: -0.02em; text-wrap: balance; }
+.hero-tagline { margin: 0; font-size: clamp(1.05rem, 2vw, 1.35rem); font-weight: 600; color: var(--gold-accent); }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.4rem; }
+.hero-badges { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; list-style: none; padding: 0; margin: 0.2rem 0 0; font-size: 0.82rem; color: var(--text-muted); }
+.hero-badges li::before { content: "✓ "; color: var(--gold-accent); }
+
+.landing-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.landing-feature { padding: 1.5rem; }
+.landing-feature h2, .landing-section h2 { margin: 0 0 0.5rem; font-size: 1.15rem; }
+.landing-section { padding: 1.75rem; }
+.landing-steps { list-style: none; counter-reset: step; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; padding: 0; margin: 1rem 0 0; }
+.landing-steps li { counter-increment: step; position: relative; padding-top: 2.6rem; }
+.landing-steps li::before { content: counter(step); position: absolute; top: 0; left: 0; width: 2rem; height: 2rem; display: grid; place-items: center; border-radius: 50%; background: var(--gold-accent); color: var(--bg-panel); font-family: var(--font-mono); font-weight: 700; }
+.landing-steps h3 { margin: 0 0 0.3rem; font-size: 1rem; }
+.landing-steps p { margin: 0; }
+
+.landing-shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; }
+.landing-shot { margin: 0; border: 1px solid var(--border-subtle); border-radius: 10px; overflow: hidden; background: var(--bg-elevated); }
+.landing-shot-wide { grid-column: span 1; }
+.shot { display: block; width: 100%; height: auto; }
+.shot-dark { display: none; }
+:root[data-theme="dark"] .shot-light { display: none; }
+:root[data-theme="dark"] .shot-dark { display: block; }
+
+.landing-privacy { margin: 0.75rem 0 1rem; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.4rem; max-width: 70ch; }
+.landing-cta { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.6rem; padding: 2.5rem 1.5rem; }
+.landing-cta h2 { margin: 0; font-size: clamp(1.3rem, 3vw, 1.9rem); text-wrap: balance; }
+.landing-cta p { margin: 0 0 0.6rem; }
+
+@media (max-width: 860px) {
+  .hero.hero-landing { flex-direction: column; align-items: flex-start; gap: 1.25rem; padding: 2rem 1.25rem; }
+  .hero-logo { width: 110px; height: 110px; }
+  .landing-grid, .landing-steps, .landing-shots { grid-template-columns: 1fr; }
+}
+
+.landing-privacy + a { color: var(--gold-accent); font-weight: 600; }

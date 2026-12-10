@@ -26,6 +26,7 @@ import { formatExactTokens, UsageBarChart } from "./components/UsageChart";
 import { SyncPanel } from "./components/SyncPanel";
 import { AccountSettings, type ConnectionsStatus } from "./components/AccountSettings";
 import { ProfileModal } from "./components/ProfileModal";
+import { Landing } from "./components/Landing";
 import { Tutorial } from "./components/Tutorial";
 import { buildLoginCommand, detectOS, type OS } from "./os";
 import { DayDetail } from "./components/DayDetail";
@@ -121,7 +122,7 @@ function buildDemoLeaderboard(days: TimeframeDays): LeaderboardEntry[] {
   const base: LeaderboardEntry[] = [
     {
       user_id: "demo-1",
-      username: "andras",
+      username: "ada",
       avatar_url: null,
       input_tokens: Math.round(1_240_000 * factor),
       output_tokens: Math.round(3_420_000 * factor),
@@ -131,7 +132,7 @@ function buildDemoLeaderboard(days: TimeframeDays): LeaderboardEntry[] {
     },
     {
       user_id: "demo-me",
-      username: "not-oleh",
+      username: "alex",
       avatar_url: null,
       input_tokens: Math.round((orderSwap ? 1_900_000 : 980_000) * factor),
       output_tokens: Math.round((orderSwap ? 4_100_000 : 2_890_000) * factor),
@@ -244,7 +245,7 @@ export default function App() {
   const [authReady, setAuthReady] = useState(demoMode || !isSupabaseConfigured);
   const [profile, setProfile] = useState<Profile | null>(() =>
     demoMode
-      ? { username: "not-oleh", avatar_url: null, visibility: "public" }
+      ? { username: "alex", avatar_url: null, visibility: "public" }
       : null
   );
   const [rows, setRows] = useState<DailyRow[]>(() =>
@@ -910,18 +911,7 @@ export default function App() {
             authReady &&
             !isAuthenticated &&
             route !== "privacy" && (
-            <section className="card hero">
-              <div className="hero-pills">
-                <span className="hero-pill">Claude Code</span>
-                <span className="hero-pill">Antigravity</span>
-                <span className="hero-pill">Codex</span>
-              </div>
-              <h1>{t.heroTitle}</h1>
-              <p className="muted hero-copy">{t.heroCopy}</p>
-              <button className="btn btn-primary btn-lg" onClick={handleGitHubLogin}>
-                {t.signInWithGitHub}
-              </button>
-            </section>
+            <Landing lang={lang} onLogin={handleGitHubLogin} />
           )}
 
           {(demoMode || isSupabaseConfigured) &&

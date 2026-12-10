@@ -1,10 +1,71 @@
 <!doctype html>
-<html lang="de" data-theme="light">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Lord of the Tokens – AI token leaderboard &amp; usage dashboard</title>
+    <meta
+      name="description"
+      content="Track your Claude Code, Codex and Antigravity token usage in a live dashboard and rank against friends on a leaderboard. Free, open source, only counters, never prompts."
+    />
+    <link rel="canonical" href="https://andrasmarro.github.io/lord-of-the-tokens/" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" content="#f7f4ee" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1014" media="(prefers-color-scheme: dark)" />
+
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>Lord of the Tokens</title>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Lord of the Tokens" />
+    <meta property="og:title" content="Lord of the Tokens – AI token leaderboard" />
+    <meta
+      property="og:description"
+      content="One leaderboard to count them all. Compare your Claude Code, Codex and Antigravity token usage with friends. Only counters, never prompts."
+    />
+    <meta property="og:url" content="https://andrasmarro.github.io/lord-of-the-tokens/" />
+    <meta property="og:image" content="https://andrasmarro.github.io/lord-of-the-tokens/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Lord of the Tokens: a leaderboard of AI token usage" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="de_DE" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Lord of the Tokens – AI token leaderboard" />
+    <meta
+      name="twitter:description"
+      content="One leaderboard to count them all. Compare your Claude Code, Codex and Antigravity token usage with friends."
+    />
+    <meta name="twitter:image" content="https://andrasmarro.github.io/lord-of-the-tokens/og-image.jpg" />
+    <meta name="twitter:image:alt" content="Lord of the Tokens: a leaderboard of AI token usage" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Lord of the Tokens",
+        "alternateName": "KI-Token-Rangliste",
+        "url": "https://andrasmarro.github.io/lord-of-the-tokens/",
+        "description": "Live dashboard and leaderboard for AI token usage (Claude Code, Codex, Antigravity). Live-Dashboard und Rangliste für die Token-Nutzung von KI-Tools.",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Web, Windows, macOS, Linux",
+        "inLanguage": ["en", "de"],
+        "image": "https://andrasmarro.github.io/lord-of-the-tokens/og-image.jpg",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CHF" },
+        "sameAs": ["https://github.com/AndrasMarro/lord-of-the-tokens"]
+      }
+    </script>
+
+    <style>
+      /* Shown until the app has loaded (and to crawlers that do not run scripts). */
+      .boot { max-width: 44rem; margin: 12vh auto 0; padding: 0 1.25rem; font: 16px/1.6 system-ui, sans-serif; color: #14151a; }
+      .boot img { width: 72px; height: 72px; }
+      .boot h1 { margin: 0.5rem 0; font-size: 2rem; line-height: 1.1; }
+      .boot a { color: #b45309; }
+      :root[data-theme="dark"] .boot { color: #f4f4f6; }
+    </style>
     <script>
       try {
         var t = localStorage.getItem("lott_theme");
@@ -13,7 +74,24 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main class="boot">
+        <img src="/favicon.svg" alt="" width="72" height="72" />
+        <h1>Lord of the Tokens</h1>
+        <p>
+          One leaderboard to count them all. Track your Claude Code, Codex and Antigravity token usage in a live
+          dashboard and compare it with friends. Free and open source. Only counters are stored, never prompts,
+          answers or file paths.
+        </p>
+        <p lang="de">
+          Ein Leaderboard, sie alle zu zählen. Verfolge die Token-Nutzung von Claude Code, Codex und Antigravity im
+          Live-Dashboard und vergleiche dich mit Freunden. Kostenlos und Open Source. Gespeichert werden nur Zähler,
+          nie Prompts, Antworten oder Dateipfade.
+        </p>
+        <noscript><p>This app needs JavaScript. / Diese App braucht JavaScript.</p></noscript>
+        <p><a href="https://github.com/AndrasMarro/lord-of-the-tokens">GitHub</a></p>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -106,6 +106,24 @@ export type TutorialTexts = {
   issues: { title: string; items: ReadonlyArray<{ q: string; a: string }> };
 };
 
+export type LandingTexts = {
+  tagline: string;
+  badges: ReadonlyArray<string>;
+  features: ReadonlyArray<{ title: string; text: string }>;
+  stepsTitle: string;
+  steps: ReadonlyArray<{ title: string; text: string }>;
+  shotsTitle: string;
+  shotDashAlt: string;
+  shotBoardAlt: string;
+  shotDayAlt: string;
+  shotProfileAlt: string;
+  privacyTitle: string;
+  privacyPoints: ReadonlyArray<string>;
+  privacyLink: string;
+  ctaTitle: string;
+  ctaText: string;
+};
+
 export type Translations = {
   navAriaLabel: string;
   navOverview: string;
@@ -244,6 +262,7 @@ export type Translations = {
   privacyTitle: string;
   privacyBack: string;
   privacyUpdated: string;
+  landing: LandingTexts;
   tutorial: TutorialTexts;
   cacheExplainTitle: string;
   cacheExplainText: ReadonlyArray<string>;
@@ -393,6 +412,36 @@ export const translations: Record<Lang, Translations> = {
     privacyTitle: "Datenschutzerklärung",
     privacyBack: "Zurück zur Startseite",
     privacyUpdated: "Stand: Dezember 2026",
+    landing: {
+      tagline: "Ein Leaderboard, sie alle zu zählen.",
+      badges: ["Kostenlos & Open Source", "Nur Zähler, nie Prompts"],
+      features: [
+        { title: "Live-Dashboard", text: "Heutige Tokens, 30-Tage-Verlauf, Tools, Modelle und die Stunden, in denen du am aktivsten warst. Aktualisiert sich in Echtzeit." },
+        { title: "Vergleiche dich mit Freunden", text: "Miss dich mit allen oder nur mit deinen GitHub-Kontakten. Ein Klick auf ein Profil zeigt die Details." },
+        { title: "Privat von Grund auf", text: "Deine Logs bleiben auf deinem Rechner. Hochgeladen werden nur Zähler. Du wählst öffentlich, nur Kontakte oder privat und löschst alles mit einem Klick." },
+      ],
+      stepsTitle: "In drei Schritten startklar",
+      steps: [
+        { title: "Mit GitHub anmelden", text: "Ein Klick, kein Passwort. Wir speichern nur deinen GitHub-Namen und dein Bild." },
+        { title: "Log-Ordner auswählen", text: "Wähle im Browser den Ordner von Claude Code, Codex oder Antigravity. Lieber automatisch? Ein Terminal-Befehl richtet den Auto-Sync ein." },
+        { title: "Zuschauen und aufsteigen", text: "Dein Dashboard füllt sich sofort. Lade Freunde ein und kämpfe um Platz 1." },
+      ],
+      shotsTitle: "So sieht es aus",
+      shotDashAlt: "Dashboard mit 30-Tage-Verlauf der Token-Nutzung, aufgeteilt nach Tool, Tokenart und Modell",
+      shotBoardAlt: "Rangliste mit Filtern für Tool und Zeitraum",
+      shotDayAlt: "Tagesdetail mit Tokens nach Tool und Modell",
+      shotProfileAlt: "Profil eines Teilnehmers mit 30-Tage-Verlauf und Link zu GitHub",
+      privacyTitle: "Deine Prompts bleiben deine",
+      privacyPoints: [
+        "Die Logs werden in deinem Browser oder von einem kleinen Skript auf deinem Rechner gelesen.",
+        "Gespeichert werden nur Zähler pro Tag, Tool, Modell und Stunde. Nie Prompts, Antworten, Dateinamen oder Pfade.",
+        "Wertung = Eingabe + Ausgabe. Cache wird angezeigt, aber nicht gezählt.",
+        "Rechenzentrum in der EU (Irland). Hinweise nach DSGVO und Schweizer DSG inklusive.",
+      ],
+      privacyLink: "Datenschutzerklärung lesen",
+      ctaTitle: "Bereit zu sehen, wer die meisten Tokens verbrennt?",
+      ctaText: "Melde dich mit GitHub an und sieh, wo du stehst.",
+    },
     tutorial: {
       open: "Anleitung",
       title: "So startest du",
@@ -661,6 +710,36 @@ export const translations: Record<Lang, Translations> = {
     privacyTitle: "Privacy policy",
     privacyBack: "Back to start",
     privacyUpdated: "As of December 2026",
+    landing: {
+      tagline: "One leaderboard to count them all.",
+      badges: ["Free & open source", "Only counters, never prompts"],
+      features: [
+        { title: "Live dashboard", text: "Today’s tokens, a 30-day history, tools, models and the hours you were busiest. Updates in real time." },
+        { title: "Compare with friends", text: "Rank against everyone or only your GitHub connections. One click on a profile shows the details." },
+        { title: "Private by design", text: "Your logs stay on your computer. Only counters are uploaded. Choose public, connections only or private, and delete everything with one click." },
+      ],
+      stepsTitle: "Ready in three steps",
+      steps: [
+        { title: "Sign in with GitHub", text: "One click, no password. We store only your GitHub name and picture." },
+        { title: "Pick your log folder", text: "Choose the folder of Claude Code, Codex or Antigravity in your browser. Prefer automation? One terminal command sets up auto-sync." },
+        { title: "Watch and climb", text: "Your dashboard fills instantly. Invite friends and fight for first place." },
+      ],
+      shotsTitle: "See it in action",
+      shotDashAlt: "Dashboard with a 30-day history of token usage, split by tool, token type and model",
+      shotBoardAlt: "Leaderboard with filters for tool and time range",
+      shotDayAlt: "Day detail with tokens by tool and model",
+      shotProfileAlt: "A participant’s profile with a 30-day chart and a link to GitHub",
+      privacyTitle: "Your prompts stay yours",
+      privacyPoints: [
+        "Logs are read in your browser or by a tiny script on your computer.",
+        "Only counters per day, tool, model and hour are stored. Never prompts, answers, file names or paths.",
+        "Score = input + output. Cache is shown but not counted.",
+        "Data centre in the EU (Ireland). GDPR and Swiss FADP information included.",
+      ],
+      privacyLink: "Read the privacy notice",
+      ctaTitle: "Ready to see who burns the most tokens?",
+      ctaText: "Sign in with GitHub and see where you stand.",
+    },
     tutorial: {
       open: "Guide",
       title: "Getting started",
