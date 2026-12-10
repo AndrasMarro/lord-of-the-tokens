@@ -1,0 +1,14 @@
+{
+  "name": "lord-of-the-tokens",
+  "version": "0.1.0",
+  "type": "module",
+  "bin": {
+    "lott": "src/index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}
