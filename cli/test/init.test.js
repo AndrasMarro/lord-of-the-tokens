@@ -1,0 +1,93 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { installHook } from "../src/init.js";
+
+const testCommand = "node /abs/path/cli/src/index.js sync --quiet";
+
+test("creates settings file with SessionEnd hook", async () => {
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "lott-init-"));
+  const settingsPath = path.join(tmpDir, ".claude", "settings.json");
+
+  try {
+    const status = await installHook(settingsPath, testCommand);
+    assert.equal(status, "added");
+
+    const parsed = JSON.parse(await fs.readFile(settingsPath, "utf8"));
+    assert.deepEqual(parsed, {
+      hooks: {
+        SessionEnd: [
+          {
+            hooks: [{ type: "command", command: testCommand }],
+          },
+        ],
+      },
+    });
+  } finally {
+    await fs.rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("preserves existing keys and other hooks", async () => {
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "lott-init-"));
+  const settingsPath = path.join(tmpDir, "settings.json");
+  const initial = {
+    theme: "dark",
+    hooks: {
+      SessionEnd: [{ hooks: [{ type: "command", command: "echo hi" }] }],
+    },
+  };
+
+  try {
+    await fs.writeFile(settingsPath, JSON.stringify(initial, null, 2), "utf8");
+    const status = await installHook(settingsPath, testCommand);
+    assert.equal(status, "added");
+
+    const parsed = JSON.parse(await fs.readFile(settingsPath, "utf8"));
+    assert.equal(parsed.theme, "dark");
+    assert.equal(parsed.hooks.SessionEnd.length, 2);
+    assert.deepEqual(parsed.hooks.SessionEnd[0], initial.hooks.SessionEnd[0]);
+    assert.deepEqual(parsed.hooks.SessionEnd[1], {
+      hooks: [{ type: "command", command: testCommand }],
+    });
+
+    const backup = await fs.readFile(`${settingsPath}.bak`, "utf8");
+    assert.deepEqual(JSON.parse(backup), initial);
+  } finally {
+    await fs.rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("is idempotent", async () => {
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "lott-init-"));
+  const settingsPath = path.join(tmpDir, "settings.json");
+
+  try {
+    assert.equal(await installHook(settingsPath, testCommand), "added");
+    const firstContent = await fs.readFile(settingsPath, "utf8");
+
+    assert.equal(await installHook(settingsPath, testCommand), "exists");
+    const secondContent = await fs.readFile(settingsPath, "utf8");
+    assert.equal(secondContent, firstContent);
+  } finally {
+    await fs.rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("refuses to overwrite invalid json", async () => {
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "lott-init-"));
+  const settingsPath = path.join(tmpDir, "settings.json");
+  const broken = "{not valid json";
+
+  try {
+    await fs.writeFile(settingsPath, broken, "utf8");
+    await assert.rejects(() => installHook(settingsPath, testCommand));
+
+    const after = await fs.readFile(settingsPath, "utf8");
+    assert.equal(after, broken);
+  } finally {
+    await fs.rm(tmpDir, { recursive: true, force: true });
+  }
+});

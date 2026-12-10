@@ -1,5 +1,9 @@
 #!/usr/bin/env node
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { configPath, loadConfig, saveConfig } from "./config.js";
+import { installHook } from "./init.js";
 import { defaultLogRoot, parseClaudeLogs } from "./parse.js";
 import { syncUsage } from "./sync.js";
 
@@ -93,6 +97,18 @@ async function runSync(args) {
   }
 }
 
+async function runInit() {
+  const settingsPath = path.join(os.homedir(), ".claude", "settings.json");
+  const entryPath = fileURLToPath(import.meta.url);
+  const command = `node ${entryPath} sync --quiet`;
+  const result = await installHook(settingsPath, command);
+  if (result === "exists") {
+    console.log(`Hook bereits vorhanden in ${settingsPath}`);
+  } else {
+    console.log(`SessionEnd-Hook installiert in ${settingsPath}`);
+  }
+}
+
 async function main() {
   const [command, ...rest] = process.argv.slice(2);
   if (command === "report" || !command) {
@@ -105,6 +121,10 @@ async function main() {
   }
   if (command === "sync") {
     await runSync(rest);
+    return;
+  }
+  if (command === "init") {
+    await runInit();
     return;
   }
   console.error(`Unbekannter Befehl: ${command}`);
