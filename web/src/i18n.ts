@@ -223,6 +223,27 @@ export type Translations = {
       chromeNote: string;
     };
   };
+  cost: {
+    title: string;
+    lead: string;
+    kpiHint: string;
+    period: string;
+    coverage: (pct: number) => string;
+    modelsTitle: string;
+    unpricedTitle: string;
+    unpricedNote: string;
+    empty: string;
+    howTitle: string;
+    colModel: string;
+    colIn: string;
+    colOut: string;
+    colCache: string;
+    unit: string;
+    how: (writeShare: number) => string[];
+    sources: string;
+    disclaimer: string;
+    dayCost: (usd: string) => string;
+  };
   eco: {
     title: string;
     lead: string;
@@ -440,6 +461,32 @@ export const translations: Record<Lang, Translations> = {
         },
         chromeNote: "Chrome und Edge fragen danach, ob sie Dateien hochladen sollen. Bestätige mit „Hochladen“. Es wird nichts gesendet, die Seite liest die Dateien nur lokal. Die genauen Beschriftungen der Knöpfe können je nach Version abweichen.",
       },
+    },
+    cost: {
+      title: "Geschätzte Kosten",
+      lead: "Was deine Tokens zu API-Listenpreisen kosten würden. Das ist der Wert deiner Nutzung, nicht deine Rechnung: mit einem Abo (Claude Max, ChatGPT Plus …) zahlst du pauschal. Credits steht in keinem der Logs, deshalb rechnen wir in Dollar.",
+      kpiHint: "Wert zu API-Preisen, Cache eingerechnet",
+      period: "Letzte 30 Tage",
+      coverage: (pct) => `Für ${pct} % der Tokens ist ein Preis hinterlegt, der Rest fehlt in der Summe.`,
+      modelsTitle: "Nach Modell",
+      unpricedTitle: "Kein Preis hinterlegt",
+      unpricedNote: "Diese Modelle sind nicht in der Summe. Wir raten keine Preise.",
+      empty: "Noch keine Daten.",
+      howTitle: "Wie wir rechnen",
+      colModel: "Modell",
+      colIn: "Eingabe",
+      colOut: "Ausgabe",
+      colCache: "Cache",
+      unit: "US-Dollar pro Million Tokens, Stand 10.12.2026. Cache: Lesepreis, bei Anthropic mit Schreibanteil.",
+      how: (w) => [
+        "Tokens mal Listenpreis pro Million, getrennt nach Eingabe, Ausgabe und Cache. Gespeichert wird dafür nichts Neues: die Rechnung läuft in deinem Browser mit den vorhandenen Zählern.",
+        `Anthropic berechnet das Schreiben in den Cache höher als das Lesen. Unsere Zähler fassen beides zusammen, deshalb nehmen wir ${Math.round(w * 100)} % Schreibanteil an.`,
+        "Nicht enthalten: Aufschläge für sehr lange Prompts, schnelle Modi, Mengenrabatte, Gebühren pro Anfrage (Perplexity) und Modelle ohne Preis.",
+        "Geprüft an den Kosten, die Claude Code und Grok Build selbst in ihre Logs schreiben: bei Grok stimmt es auf den Cent, bei Claude lag die Summe in einer Stichprobe von 15 Sitzungen etwa 1 % daneben, einzelne Modelle bis 14 %.",
+      ],
+      sources: "Preise von",
+      disclaimer: "Schätzung, keine Abrechnung. Preise ändern sich. Fehlt ein Modell oder stimmt ein Preis nicht, steht die Tabelle in web/src/cost.ts.",
+      dayCost: (usd) => `≈ ${usd} zu API-Preisen`,
     },
     eco: {
       title: "Strom, Wasser und CO₂ deiner Tokens",
@@ -819,6 +866,32 @@ export const translations: Record<Lang, Translations> = {
         },
         chromeNote: "Chrome and Edge then ask whether to upload files. Confirm with \"Upload\". Nothing is sent, the page only reads the files locally. Button labels can differ slightly between versions.",
       },
+    },
+    cost: {
+      title: "Estimated cost",
+      lead: "What your tokens would cost at API list prices. That is the value of your usage, not your bill: with a subscription (Claude Max, ChatGPT Plus …) you pay a flat fee. No tool writes credits into its logs, so we count in dollars.",
+      kpiHint: "value at API prices, cache included",
+      period: "Last 30 days",
+      coverage: (pct) => `A price is known for ${pct} % of the tokens, the rest is missing from the total.`,
+      modelsTitle: "By model",
+      unpricedTitle: "No price on file",
+      unpricedNote: "These models are not in the total. We do not guess prices.",
+      empty: "No data yet.",
+      howTitle: "How we calculate",
+      colModel: "Model",
+      colIn: "Input",
+      colOut: "Output",
+      colCache: "Cache",
+      unit: "US dollars per million tokens, as of 10 Dec 2026. Cache: read price, with a write share for Anthropic.",
+      how: (w) => [
+        "Tokens times list price per million, separately for input, output and cache. Nothing new is stored for this: the calculation runs in your browser on the counters we already have.",
+        `Anthropic charges more for writing to the cache than for reading it. Our counters merge both, so we assume a ${Math.round(w * 100)} % write share.`,
+        "Not included: surcharges for very long prompts, fast modes, volume discounts, per-request fees (Perplexity) and models without a price.",
+        "Checked against the cost Claude Code and Grok Build write into their own logs: Grok matches to the cent, for Claude the total was off by about 1 % on a sample of 15 sessions, single models by up to 14 %.",
+      ],
+      sources: "Prices from",
+      disclaimer: "An estimate, not a bill. Prices change. If a model is missing or a price is wrong, the table is in web/src/cost.ts.",
+      dayCost: (usd) => `≈ ${usd} at API prices`,
     },
     eco: {
       title: "Power, water and CO₂ of your tokens",

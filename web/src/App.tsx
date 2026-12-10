@@ -33,6 +33,8 @@ import { Tutorial } from "./components/Tutorial";
 import { buildLoginCommand, detectOS, type OS } from "./os";
 import { DayDetail } from "./components/DayDetail";
 import { EcoModal } from "./components/EcoModal";
+import { CostModal } from "./components/CostModal";
+import { costOf, formatUsd } from "./cost";
 import { Tour } from "./components/Tour";
 import type { StepId } from "./tour";
 import { PrivacyPage } from "./components/PrivacyPage";
@@ -309,6 +311,7 @@ export default function App() {
   const [os, setOs] = useState<OS>(detectedOS);
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const [ecoOpen, setEcoOpen] = useState(false);
+  const [costOpen, setCostOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
   const [syncTab, setSyncTab] = useState<"auto" | "manual">("auto");
   const brandClicks = useRef<number[]>([]);
@@ -588,6 +591,11 @@ export default function App() {
     () => series.reduce((sum, p) => sum + p.tokens, 0),
     [series]
   );
+  const shownRows = useMemo(
+    () => (activeTool ? rows.filter((r) => r.tool === activeTool) : rows),
+    [rows, activeTool]
+  );
+  const cost = useMemo(() => costOf(shownRows), [shownRows]);
   const todayTokens = series[series.length - 1]?.tokens ?? 0;
   const activeDays = useMemo(
     () => series.filter((p) => p.tokens > 0).length,
@@ -1054,6 +1062,12 @@ export default function App() {
                       </span>
                       <span className="telemetry-unit">{t.tokensUnit}</span>
                     </div>
+                    {cost.pricedTokens > 0 && (
+                      <button type="button" className="telemetry-cost" onClick={() => setCostOpen(true)}>
+                        <strong>≈ {formatUsd(cost.usd, numberLocale(lang))}</strong>
+                        <span>{t.cost.kpiHint}</span>
+                      </button>
+                    )}
                   </div>
 
                   <div className="telemetry-side">
@@ -1179,6 +1193,7 @@ export default function App() {
               onClose={() => setTourOpen(false)}
             />
             <EcoModal lang={lang} open={ecoOpen} rows={rows} onClose={() => setEcoOpen(false)} />
+            <CostModal lang={lang} open={costOpen} rows={shownRows} onClose={() => setCostOpen(false)} />
             <DayDetail lang={lang} date={selectedDay} rows={rows} loadHours={loadHours} onClose={() => setSelectedDay(null)} />
             <ProfileModal lang={lang} entry={selectedProfile} title={selectedProfile ? equippedTitle(lords, selectedProfile.user_id) : null} loadUsage={loadProfileUsage} onClose={() => setSelectedProfile(null)} />
             <Tutorial

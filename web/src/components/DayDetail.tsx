@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { formatLongDate, translations, type Lang } from "../i18n";
+import { costOf, formatUsd } from "../cost";
+import { formatLongDate, numberLocale, translations, type Lang } from "../i18n";
 import { toDayDetail, toHourly, type HourRow } from "../dayDetail";
 import type { DailyRow } from "../series";
 import { Modal } from "./Modal";
@@ -45,6 +46,7 @@ export function DayDetail({ lang, date, rows, loadHours, onClose }: Props) {
   const t = translations[lang];
   const d = useMemo(() => (date ? toDayDetail(rows, date) : null), [rows, date]);
   const fmt = (n: number) => formatExactTokens(n, lang);
+  const cost = useMemo(() => (date ? costOf(rows.filter((r) => r.date === date)) : null), [rows, date]);
   const maxModel = d?.models[0]?.score || 1;
   const [hours, setHours] = useState<HoursState>({ status: "loading" });
 
@@ -76,6 +78,9 @@ export function DayDetail({ lang, date, rows, loadHours, onClose }: Props) {
             <div><dt>{t.tokenOutput}</dt><dd>{fmt(d.output)}</dd></div>
             <div><dt>{t.tokenCache}</dt><dd className="day-dim">{fmt(d.cache)}</dd></div>
           </dl>
+          {cost && cost.pricedTokens > 0 && (
+            <p className="muted day-cost">{t.cost.dayCost(formatUsd(cost.usd, numberLocale(lang)))}</p>
+          )}
 
           {d.tools.length > 1 && (
             <>

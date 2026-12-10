@@ -55,7 +55,7 @@ Lord of the Tokens reads them for you, in your browser, and turns them into a da
 
 ### A dashboard that explains itself
 
-Today's tokens, 30 days of history, split by tool, token type and model. Click a day and a modal shows the models you used and a 24-hour chart of when you were busiest (Zurich time).
+Today's tokens, 30 days of history, split by tool, token type and model. Click a day and a modal shows the models you used and a 24-hour chart of when you were busiest (Zurich time). Under the total sits **what your usage is worth at API prices**. Click it for the cost per model, the prices used and how they were derived.
 
 <p align="center">
   <img src="web/public/img/dashboard-light.jpg" width="49%" alt="Dashboard with a 30-day history of token usage, split by tool">
@@ -182,6 +182,9 @@ The folder picker works in Chrome, Edge, Firefox and Safari. Not on phones.
 
 **What about Perplexity, ChatGPT in the browser, or others without logs?**
 Perplexity works through a CSV import (the *No local log?* box under the folder picker). A tool needs either a local log folder or an export with date, model and token counts.
+
+**Can I see my credits?**
+No tool writes credits into its logs, so we show an estimate in dollars instead: your tokens at public API prices. It is what the usage would cost per token, not what you pay. A flat subscription costs the same however much you use. It matched the cost Grok Build logs to the cent and Claude Code's within about 1 % in total on a sample, but models without a known price are left out, not guessed.
 
 **Is the eco screen accurate?**
 No. Providers do not publish per-model figures, so it scales published numbers by model size. Treat it as a number to be annoyed about, not to cite.
