@@ -1,9 +1,11 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
-function hasHookCommand(sessionEndHooks, command) {
-  if (!Array.isArray(sessionEndHooks)) return false;
-  return sessionEndHooks.some(
+const HOOK_EVENTS = ["Stop", "SessionEnd"];
+
+function hasHookCommand(entries, command) {
+  if (!Array.isArray(entries)) return false;
+  return entries.some(
     (entry) =>
       entry &&
       Array.isArray(entry.hooks) &&
@@ -14,7 +16,7 @@ function hasHookCommand(sessionEndHooks, command) {
 }
 
 /**
- * Installs a Claude Code SessionEnd hook into settings.json idempotently.
+ * Installs Claude Code Stop and SessionEnd hooks into settings.json idempotently.
  * @param {string} settingsPath
  * @param {string} command
  * @returns {Promise<"added" | "exists">}
@@ -44,9 +46,24 @@ export async function installHook(settingsPath, command) {
     settings.hooks && typeof settings.hooks === "object" && !Array.isArray(settings.hooks)
       ? settings.hooks
       : {};
-  const sessionEnd = Array.isArray(hooks.SessionEnd) ? hooks.SessionEnd : [];
 
-  if (hasHookCommand(sessionEnd, command)) {
+  const nextHooks = { ...hooks };
+  let changed = false;
+
+  for (const eventName of HOOK_EVENTS) {
+    const existing = Array.isArray(hooks[eventName]) ? hooks[eventName] : [];
+    if (!hasHookCommand(existing, command)) {
+      nextHooks[eventName] = [
+        ...existing,
+        {
+          hooks: [{ type: "command", command }],
+        },
+      ];
+      changed = true;
+    }
+  }
+
+  if (!changed) {
     return "exists";
   }
 
@@ -56,15 +73,7 @@ export async function installHook(settingsPath, command) {
 
   const next = {
     ...settings,
-    hooks: {
-      ...hooks,
-      SessionEnd: [
-        ...sessionEnd,
-        {
-          hooks: [{ type: "command", command }],
-        },
-      ],
-    },
+    hooks: nextHooks,
   };
 
   await fs.mkdir(path.dirname(settingsPath), { recursive: true });

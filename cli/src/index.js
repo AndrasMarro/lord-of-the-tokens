@@ -103,9 +103,9 @@ async function runInit() {
   const command = `node ${entryPath} sync --quiet`;
   const result = await installHook(settingsPath, command);
   if (result === "exists") {
-    console.log(`Hook bereits vorhanden in ${settingsPath}`);
+    console.log(`Hooks bereits vorhanden in ${settingsPath}`);
   } else {
-    console.log(`SessionEnd-Hook installiert in ${settingsPath}`);
+    console.log(`Stop- und SessionEnd-Hooks installiert in ${settingsPath}`);
   }
 }
 

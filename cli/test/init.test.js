@@ -7,7 +7,7 @@ import { installHook } from "../src/init.js";
 
 const testCommand = "node /abs/path/cli/src/index.js sync --quiet";
 
-test("creates settings file with SessionEnd hook", async () => {
+test("creates settings file with Stop and SessionEnd hooks", async () => {
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "lott-init-"));
   const settingsPath = path.join(tmpDir, ".claude", "settings.json");
 
@@ -18,11 +18,8 @@ test("creates settings file with SessionEnd hook", async () => {
     const parsed = JSON.parse(await fs.readFile(settingsPath, "utf8"));
     assert.deepEqual(parsed, {
       hooks: {
-        SessionEnd: [
-          {
-            hooks: [{ type: "command", command: testCommand }],
-          },
-        ],
+        Stop: [{ hooks: [{ type: "command", command: testCommand }] }],
+        SessionEnd: [{ hooks: [{ type: "command", command: testCommand }] }],
       },
     });
   } finally {
@@ -47,6 +44,9 @@ test("preserves existing keys and other hooks", async () => {
 
     const parsed = JSON.parse(await fs.readFile(settingsPath, "utf8"));
     assert.equal(parsed.theme, "dark");
+    assert.deepEqual(parsed.hooks.Stop, [
+      { hooks: [{ type: "command", command: testCommand }] },
+    ]);
     assert.equal(parsed.hooks.SessionEnd.length, 2);
     assert.deepEqual(parsed.hooks.SessionEnd[0], initial.hooks.SessionEnd[0]);
     assert.deepEqual(parsed.hooks.SessionEnd[1], {

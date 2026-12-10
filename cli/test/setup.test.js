@@ -1,0 +1,91 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const setupPath = path.join(__dirname, "..", "..", "web", "public", "setup.js");
+const fixtureRoot = path.join(__dirname, "fixtures", "projects");
+
+test("setup.js piped to node - installs standalone lott.mjs, 0600 config, and Stop+SessionEnd hooks", async () => {
+  const tmpHome = await fs.mkdtemp(path.join(os.tmpdir(), "lott-setup-"));
+
+  try {
+    const setupSource = await fs.readFile(setupPath, "utf8");
+    const env = {
+      ...process.env,
+      HOME: tmpHome,
+      LOTT_LOG_ROOT: fixtureRoot,
+    };
+    delete env.LOTT_CONFIG;
+
+    const setupRes = spawnSync(
+      process.execPath,
+      [
+        "-",
+        "--url",
+        "http://127.0.0.1:1",
+        "--key",
+        "anon-test",
+        "--token",
+        "tok-test",
+        "--skip-sync",
+      ],
+      {
+        input: setupSource,
+        env,
+        encoding: "utf8",
+      }
+    );
+    assert.equal(setupRes.status, 0, setupRes.stderr);
+
+    const cfgPath = path.join(tmpHome, ".config", "lott", "config.json");
+    const scriptPath = path.join(tmpHome, ".config", "lott", "lott.mjs");
+    const settingsPath = path.join(tmpHome, ".claude", "settings.json");
+
+    const cfg = JSON.parse(await fs.readFile(cfgPath, "utf8"));
+    assert.deepEqual(cfg, {
+      url: "http://127.0.0.1:1",
+      anonKey: "anon-test",
+      token: "tok-test",
+    });
+    const cfgStat = await fs.stat(cfgPath);
+    assert.equal(cfgStat.mode & 0o777, 0o600);
+
+    const settings = JSON.parse(await fs.readFile(settingsPath, "utf8"));
+    const expectedCmd = `node ${scriptPath} sync --quiet`;
+    assert.deepEqual(settings.hooks.Stop, [
+      { hooks: [{ type: "command", command: expectedCmd }] },
+    ]);
+    assert.deepEqual(settings.hooks.SessionEnd, [
+      { hooks: [{ type: "command", command: expectedCmd }] },
+    ]);
+
+    const reportRes = spawnSync(process.execPath, [scriptPath, "report"], {
+      env,
+      encoding: "utf8",
+    });
+    assert.equal(reportRes.status, 0, reportRes.stderr);
+    assert.equal(
+      reportRes.stdout.trim(),
+      [
+        "2026-12-02  claude-opus-5-5  10/20/150",
+        "2026-12-03  claude-opus-5-5  1/2/0",
+      ].join("\n")
+    );
+
+    const quietSyncRes = spawnSync(
+      process.execPath,
+      [scriptPath, "sync", "--quiet"],
+      { env, encoding: "utf8" }
+    );
+    assert.equal(quietSyncRes.status, 0);
+    assert.equal(quietSyncRes.stdout, "");
+    assert.equal(quietSyncRes.stderr, "");
+  } finally {
+    await fs.rm(tmpHome, { recursive: true, force: true });
+  }
+});
