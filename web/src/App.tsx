@@ -23,8 +23,10 @@ import {
 } from "./motion";
 import { formatExactTokens, UsageBarChart } from "./components/UsageChart";
 import { SyncPanel } from "./components/SyncPanel";
+import { DeleteAccount } from "./components/DeleteAccount";
 import { PrivacyPage } from "./components/PrivacyPage";
 import { ToolFilter } from "./components/ToolFilter";
+import { clearGitHubConnectionsCache } from "./githubGraph";
 import { UsageBreakdown } from "./components/UsageBreakdown";
 import {
   LeaderboardPage,
@@ -248,6 +250,8 @@ export default function App() {
   const leaderboardToolRef = useRef<string | null>(null);
   leaderboardToolRef.current = leaderboardTool;
   const [dashTool, setDashTool] = useState<string | null>(null);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [accountDeleted, setAccountDeleted] = useState(false);
   const [savingVisibility, setSavingVisibility] = useState(false);
 
   const gridGlowRef = useRef<HTMLDivElement | null>(null);
@@ -493,6 +497,7 @@ export default function App() {
   async function handleGitHubLogin() {
     if (!supabase) return;
     setError(null);
+    setAccountDeleted(false);
     const { error: loginErr } = await supabase.auth.signInWithOAuth({
       provider: "github",
       options: { redirectTo: window.location.origin + import.meta.env.BASE_URL },
@@ -542,6 +547,25 @@ export default function App() {
     } finally {
       setImporting(false);
     }
+  }
+
+  async function handleDeleteAccount() {
+    if (!supabase || demoMode) return;
+    setError(null);
+    setDeletingAccount(true);
+    const { error: delErr } = await supabase.rpc("delete_my_account");
+    if (delErr) {
+      setDeletingAccount(false);
+      setError(t.deleteFailed);
+      return;
+    }
+    clearGitHubConnectionsCache();
+    // The server session is already gone with the user; only clear this browser.
+    await supabase.auth.signOut({ scope: "local" });
+    setDeletingAccount(false);
+    setAccountDeleted(true);
+    setSyncToken(null);
+    navigate("overview");
   }
 
   async function handleLogout() {
@@ -751,6 +775,12 @@ export default function App() {
 
           {route === "privacy" && <PrivacyPage lang={lang} />}
 
+          {accountDeleted && !isAuthenticated && route !== "privacy" && (
+            <section className="card" role="status">
+              <p>{t.deleteDone}</p>
+            </section>
+          )}
+
           {(demoMode || isSupabaseConfigured) &&
             authReady &&
             !isAuthenticated &&
@@ -876,6 +906,14 @@ export default function App() {
                   onCopyCommand={handleCopyCommand}
                   onFolderPicked={handleFolderPicked}
                 />
+
+                {!demoMode && (
+                  <DeleteAccount
+                    lang={lang}
+                    deleting={deletingAccount}
+                    onDelete={handleDeleteAccount}
+                  />
+                )}
               </>
             )}
 

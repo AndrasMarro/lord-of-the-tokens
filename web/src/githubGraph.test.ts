@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { fetchGitHubConnections, getGitHubConnections, GitHubRateLimitError } from "./githubGraph";
+import {
+  clearGitHubConnectionsCache,
+  fetchGitHubConnections,
+  getGitHubConnections,
+  GitHubRateLimitError,
+} from "./githubGraph";
 
 const users = (names: string[]) => names.map((login) => ({ login }));
 const respond = (body: unknown, status = 200) =>
@@ -42,5 +47,22 @@ describe("getGitHubConnections", () => {
     expect((fake as unknown as ReturnType<typeof vi.fn>).mock.calls.length).toBe(calls);
     await getGitHubConnections("Me", storage, fake, 1_000 + 31 * 60_000);
     expect((fake as unknown as ReturnType<typeof vi.fn>).mock.calls.length).toBe(calls * 2);
+  });
+});
+
+describe("clearGitHubConnectionsCache", () => {
+  it("removes only the contacts caches, keeps language and theme", () => {
+    const store = new Map<string, string>([
+      ["lott_gh_connections_alice", "{}"],
+      ["lott_gh_connections_bob", "{}"],
+      ["lott_lang", "de"],
+    ]);
+    const storage = {
+      get length() { return store.size; },
+      key: (i: number) => [...store.keys()][i] ?? null,
+      removeItem: (k: string) => void store.delete(k),
+    };
+    clearGitHubConnectionsCache(storage);
+    expect([...store.keys()]).toEqual(["lott_lang"]);
   });
 });

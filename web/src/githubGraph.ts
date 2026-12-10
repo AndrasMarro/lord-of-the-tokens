@@ -66,3 +66,15 @@ export async function getGitHubConnections(
   }
   return logins;
 }
+
+/** Removes every cached contacts list from this browser (used when an account is deleted). */
+export function clearGitHubConnectionsCache(
+  storage: Pick<Storage, "length" | "key" | "removeItem"> = localStorage,
+): void {
+  const keys: string[] = [];
+  for (let i = 0; i < storage.length; i++) {
+    const k = storage.key(i);
+    if (k && k.startsWith("lott_gh_connections_")) keys.push(k);
+  }
+  keys.forEach((k) => storage.removeItem(k));
+}

@@ -161,6 +161,15 @@ export type Translations = {
   gdprLabel: string;
   fadpLabel: string;
   privacyLink: string;
+  deleteTitle: string;
+  deleteIntro: string;
+  deleteStart: string;
+  deleteConfirmText: string;
+  deleteConfirm: string;
+  deleteCancel: string;
+  deleteWorking: string;
+  deleteDone: string;
+  deleteFailed: string;
   privacyTitle: string;
   privacyBack: string;
   privacyUpdated: string;
@@ -266,12 +275,21 @@ export const translations: Record<Lang, Translations> = {
     gdprLabel: "DSGVO (EU)",
     fadpLabel: "DSG (CH)",
     privacyLink: "Datenschutz",
+    deleteTitle: "Konto und Daten löschen",
+    deleteIntro: "Löscht dein Konto endgültig: Profil, Sync-Token und alle hochgeladenen Tageszahlen. Das kann nicht rückgängig gemacht werden. Deine lokalen Log-Dateien bleiben unberührt.",
+    deleteStart: "Konto und alle Daten löschen",
+    deleteConfirmText: "Bist du sicher? Alle deine Daten werden sofort und endgültig gelöscht.",
+    deleteConfirm: "Ja, endgültig löschen",
+    deleteCancel: "Abbrechen",
+    deleteWorking: "Lösche …",
+    deleteDone: "Dein Konto und alle Daten wurden gelöscht.",
+    deleteFailed: "Das Konto konnte nicht gelöscht werden. Bitte versuche es erneut.",
     privacyTitle: "Datenschutzerklärung",
     privacyBack: "Zurück zur Startseite",
     privacyUpdated: "Stand: Dezember 2026",
     privacySections: [
       { heading: "Verantwortlich und Kontakt", paragraphs: [
-        "Verantwortlich für diese Website ist der Betreiber des Projekts „Lord of the Tokens“ (GitHub-Profil: github.com/AndrasMarro). Anfragen zu deinen Daten, Auskunft und Löschung richtest du über das öffentliche Repository github.com/AndrasMarro/lord-of-the-tokens (Issue) oder über das GitHub-Profil des Betreibers.",
+        "Verantwortlich für diese Website ist der Betreiber des Projekts „Lord of the Tokens“ (GitHub-Profil: github.com/AndrasMarro). Anfragen zu deinen Daten und Auskunft richtest du über das öffentliche Repository github.com/AndrasMarro/lord-of-the-tokens (Issue) oder über das GitHub-Profil des Betreibers.",
       ] },
       { heading: "Was gespeichert wird", paragraphs: [
         "Bei der Anmeldung mit GitHub speichern wir deine GitHub-ID, deinen GitHub-Benutzernamen und die Adresse deines Profilbilds sowie deine Sichtbarkeits-Einstellung.",
@@ -299,7 +317,7 @@ export const translations: Record<Lang, Translations> = {
         "Die Verarbeitung erfolgt zur Bereitstellung des Dienstes (Art. 6 Abs. 1 lit. b DSGVO) und auf Grundlage deiner Einwilligung, wenn du Daten hochlädst und dein Profil sichtbar lässt (Art. 6 Abs. 1 lit. a DSGVO). Für Nutzende in der Schweiz gelten die entsprechenden Grundsätze des DSG.",
       ] },
       { heading: "Deine Rechte", paragraphs: [
-        "Du hast nach der DSGVO (EU) und dem DSG (Schweiz) das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung, Widerspruch und Datenübertragbarkeit. Auf Anfrage löschen wir dein Konto samt allen Tageszahlen. Außerdem kannst du dich bei der zuständigen Datenschutz-Aufsichtsbehörde beschweren (in der Schweiz beim EDÖB).",
+        "Du hast nach der DSGVO (EU) und dem DSG (Schweiz) das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung, Widerspruch und Datenübertragbarkeit. Du kannst dein Konto jederzeit selbst löschen (Schaltfläche „Konto und alle Daten löschen“ auf der Übersichtsseite). Dabei werden Profil, Sync-Token und alle Tageszahlen sofort und endgültig entfernt. Außerdem kannst du dich bei der zuständigen Datenschutz-Aufsichtsbehörde beschweren (in der Schweiz beim EDÖB).",
       ] },
     ],
   },
@@ -401,12 +419,21 @@ export const translations: Record<Lang, Translations> = {
     gdprLabel: "GDPR (EU)",
     fadpLabel: "FADP (CH)",
     privacyLink: "Privacy",
+    deleteTitle: "Delete account and data",
+    deleteIntro: "Permanently deletes your account: profile, sync token and all uploaded daily counts. This cannot be undone. Your local log files are not touched.",
+    deleteStart: "Delete account and all data",
+    deleteConfirmText: "Are you sure? All your data will be deleted immediately and permanently.",
+    deleteConfirm: "Yes, delete permanently",
+    deleteCancel: "Cancel",
+    deleteWorking: "Deleting …",
+    deleteDone: "Your account and all data have been deleted.",
+    deleteFailed: "The account could not be deleted. Please try again.",
     privacyTitle: "Privacy policy",
     privacyBack: "Back to start",
     privacyUpdated: "As of December 2026",
     privacySections: [
       { heading: "Controller and contact", paragraphs: [
-        "The controller of this website is the operator of the project “Lord of the Tokens” (GitHub profile: github.com/AndrasMarro). Send requests about your data, access and deletion through the public repository github.com/AndrasMarro/lord-of-the-tokens (issue) or the operator’s GitHub profile.",
+        "The controller of this website is the operator of the project “Lord of the Tokens” (GitHub profile: github.com/AndrasMarro). Send requests about your data and access through the public repository github.com/AndrasMarro/lord-of-the-tokens (issue) or the operator’s GitHub profile.",
       ] },
       { heading: "What is stored", paragraphs: [
         "When you sign in with GitHub we store your GitHub ID, your GitHub username, the address of your profile picture and your visibility setting.",
@@ -434,7 +461,7 @@ export const translations: Record<Lang, Translations> = {
         "Processing is based on providing the service (Art. 6(1)(b) GDPR) and on your consent when you upload data and keep your profile visible (Art. 6(1)(a) GDPR). For users in Switzerland the corresponding principles of the FADP apply.",
       ] },
       { heading: "Your rights", paragraphs: [
-        "Under the GDPR (EU) and the FADP (Switzerland) you have the right to access, rectification, erasure, restriction, objection and data portability. On request we delete your account together with all daily counts. You may also lodge a complaint with your competent data protection authority (in Switzerland, the FDPIC).",
+        "Under the GDPR (EU) and the FADP (Switzerland) you have the right to access, rectification, erasure, restriction, objection and data portability. You can delete your account yourself at any time (button “Delete account and all data” on the overview page). This removes your profile, sync token and all daily counts immediately and permanently. You may also lodge a complaint with your competent data protection authority (in Switzerland, the FDPIC).",
       ] },
     ],
   },
