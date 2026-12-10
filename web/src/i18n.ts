@@ -41,6 +41,8 @@ export type Translations = {
   navLeaderboard: string;
   signOut: string;
   langAriaLabel: string;
+  themeToDarkLabel: string;
+  themeToLightLabel: string;
   missingConfigTitle: string;
   missingConfigPrefix: string;
   missingConfigAnd: string;
@@ -118,6 +120,8 @@ export const translations: Record<Lang, Translations> = {
     navLeaderboard: "Rangliste",
     signOut: "Abmelden",
     langAriaLabel: "Sprache wählen",
+    themeToDarkLabel: "Dunkelmodus aktivieren",
+    themeToLightLabel: "Hellmodus aktivieren",
     missingConfigTitle: "Supabase-Konfiguration fehlt",
     missingConfigPrefix: "Lege",
     missingConfigAnd: "mit",
@@ -196,6 +200,8 @@ export const translations: Record<Lang, Translations> = {
     navLeaderboard: "Leaderboard",
     signOut: "Sign out",
     langAriaLabel: "Select language",
+    themeToDarkLabel: "Switch to dark mode",
+    themeToLightLabel: "Switch to light mode",
     missingConfigTitle: "Supabase configuration missing",
     missingConfigPrefix: "Create",
     missingConfigAnd: "with",

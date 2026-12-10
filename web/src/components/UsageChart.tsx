@@ -10,6 +10,7 @@ import {
 import { numberLocale, translations, type Lang } from "../i18n";
 import { prefersReducedMotion } from "../motion";
 import type { SeriesPoint } from "../series";
+import type { Theme } from "../theme";
 
 export const TOOL_LABELS: Record<string, string> = {
   "claude-code": "Claude Code",
@@ -91,10 +92,12 @@ function drawSharpTopBar(
 export function UsageBarChart({
   series,
   lang,
+  theme = "light",
   headerRight,
 }: {
   series: SeriesPoint[];
   lang: Lang;
+  theme?: Theme;
   headerRight?: ReactNode;
 }) {
   const t = translations[lang];
@@ -114,6 +117,8 @@ export function UsageBarChart({
   const hasMountedRef = useRef<boolean>(false);
   const activeIndexRef = useRef<number | null>(null);
   activeIndexRef.current = activeIndex;
+  const themeRef = useRef<Theme>(theme);
+  themeRef.current = theme;
 
   const seriesRef = useRef<SeriesPoint[]>(series);
   seriesRef.current = series;
@@ -311,6 +316,63 @@ export function UsageBarChart({
 
       const fontMono =
         '"IBM Plex Mono", ui-monospace, SFMono-Regular, monospace';
+      const isLight = themeRef.current === "light";
+
+      const palette = isLight
+        ? {
+            baseline: "rgba(20, 21, 26, 0.2)",
+            grid: "rgba(20, 21, 26, 0.08)",
+            tickZero: "#525560",
+            tick: "#686b77",
+            avgLine: "rgba(4, 120, 87, 0.55)",
+            colSpotlight: (op: number) => `rgba(180, 83, 9, ${0.075 * op})`,
+            crosshair: (op: number) => `rgba(180, 83, 9, ${0.55 * op})`,
+            zeroFocused: "rgba(180, 83, 9, 0.55)",
+            zeroIdle: "rgba(20, 21, 26, 0.14)",
+            barFocusTop: "#f59e0b",
+            barFocusMid: "#d97706",
+            barFocusBot: "#92400e",
+            barDimTop: "rgba(217, 119, 6, 0.25)",
+            barDimBot: "rgba(146, 64, 14, 0.2)",
+            barTop: "#f59e0b",
+            barMid: "#d97706",
+            barBot: "#92400e",
+            focusCap: "#78350f",
+            focusRim: "rgba(120, 53, 15, 0.6)",
+            peakCap: "#78350f",
+            peakTri: (a: number) => `rgba(180, 83, 9, ${a})`,
+            peakText: (a: number) => `rgba(146, 64, 14, ${a})`,
+            xNotch: "rgba(20, 21, 26, 0.22)",
+            xLatest: "#14151a",
+            xDate: "#686b77",
+          }
+        : {
+            baseline: "rgba(255, 255, 255, 0.16)",
+            grid: "rgba(255, 255, 255, 0.08)",
+            tickZero: "#b4b4bd",
+            tick: "#8f8f99",
+            avgLine: "rgba(52, 211, 153, 0.44)",
+            colSpotlight: (op: number) => `rgba(245, 158, 11, ${0.065 * op})`,
+            crosshair: (op: number) => `rgba(251, 191, 36, ${0.5 * op})`,
+            zeroFocused: "rgba(251, 191, 36, 0.55)",
+            zeroIdle: "rgba(255, 255, 255, 0.09)",
+            barFocusTop: "#fef3c7",
+            barFocusMid: "#fbbf24",
+            barFocusBot: "#92400e",
+            barDimTop: "rgba(245, 158, 11, 0.28)",
+            barDimBot: "rgba(120, 53, 15, 0.2)",
+            barTop: "#fde68a",
+            barMid: "#f59e0b",
+            barBot: "#78350f",
+            focusCap: "#fffbeb",
+            focusRim: "rgba(254, 243, 199, 0.55)",
+            peakCap: "#fef3c7",
+            peakTri: (a: number) => `rgba(251, 191, 36, ${a})`,
+            peakText: (a: number) => `rgba(254, 243, 199, ${a})`,
+            xNotch: "rgba(255, 255, 255, 0.16)",
+            xLatest: "#d4d4d8",
+            xDate: "#8f8f99",
+          };
 
       // Horizontal grid & crisp tabular Y-axis ticks
       const yTicks = [0, 0.25, 0.5, 0.75, 1];
@@ -320,15 +382,14 @@ export function UsageBarChart({
 
       for (const ratio of yTicks) {
         const y = Math.round(pad.top + plotH * (1 - ratio)) + 0.5;
-        ctx.strokeStyle =
-          ratio === 0 ? "rgba(255, 255, 255, 0.16)" : "rgba(255, 255, 255, 0.08)";
+        ctx.strokeStyle = ratio === 0 ? palette.baseline : palette.grid;
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(pad.left, y);
         ctx.lineTo(width - pad.right, y);
         ctx.stroke();
 
-        ctx.fillStyle = ratio === 0 ? "#b4b4bd" : "#8f8f99";
+        ctx.fillStyle = ratio === 0 ? palette.tickZero : palette.tick;
         ctx.fillText(
           formatCompactTokens(Math.round(currentMax * ratio)),
           pad.left - 8,
@@ -343,7 +404,7 @@ export function UsageBarChart({
           Math.round(pad.top + plotH * (1 - avgVal / currentMax)) + 0.5;
         ctx.save();
         ctx.setLineDash([3, 4]);
-        ctx.strokeStyle = "rgba(52, 211, 153, 0.44)";
+        ctx.strokeStyle = palette.avgLine;
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(pad.left, avgY);
@@ -356,13 +417,13 @@ export function UsageBarChart({
       if (hoverIdx !== null && hoverIdx >= 0 && hoverIdx < curSeries.length) {
         const colX = Math.round(pad.left + hoverIdx * stepX);
         const colW = Math.max(4, Math.round(stepX));
-        ctx.fillStyle = `rgba(245, 158, 11, ${0.065 * Math.max(0.25, ch.opacity)})`;
+        ctx.fillStyle = palette.colSpotlight(Math.max(0.25, ch.opacity));
         ctx.fillRect(colX, pad.top, colW, plotH);
       }
 
       if (ch.opacity > 0.01) {
         ctx.save();
-        ctx.strokeStyle = `rgba(251, 191, 36, ${0.5 * ch.opacity})`;
+        ctx.strokeStyle = palette.crosshair(ch.opacity);
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(Math.round(ch.x) + 0.5, pad.top);
@@ -395,37 +456,35 @@ export function UsageBarChart({
         }
 
         if (isZero) {
-          ctx.fillStyle = isFocused
-            ? "rgba(251, 191, 36, 0.55)"
-            : "rgba(255, 255, 255, 0.09)";
+          ctx.fillStyle = isFocused ? palette.zeroFocused : palette.zeroIdle;
           ctx.fillRect(x, pad.top + plotH - 2, w, 2);
         } else {
           const grad = ctx.createLinearGradient(0, y, 0, pad.top + plotH);
           if (isFocused) {
-            grad.addColorStop(0, "#fef3c7");
-            grad.addColorStop(0.3, "#fbbf24");
-            grad.addColorStop(1, "#92400e");
+            grad.addColorStop(0, palette.barFocusTop);
+            grad.addColorStop(0.3, palette.barFocusMid);
+            grad.addColorStop(1, palette.barFocusBot);
           } else if (isDimmed) {
-            grad.addColorStop(0, "rgba(245, 158, 11, 0.28)");
-            grad.addColorStop(1, "rgba(120, 53, 15, 0.2)");
+            grad.addColorStop(0, palette.barDimTop);
+            grad.addColorStop(1, palette.barDimBot);
           } else {
-            grad.addColorStop(0, "#fde68a");
-            grad.addColorStop(0.24, "#f59e0b");
-            grad.addColorStop(1, "#78350f");
+            grad.addColorStop(0, palette.barTop);
+            grad.addColorStop(0.24, palette.barMid);
+            grad.addColorStop(1, palette.barBot);
           }
           ctx.fillStyle = grad;
           drawSharpTopBar(ctx, x, y, w, barH);
           ctx.fill();
 
           if (isFocused) {
-            ctx.fillStyle = "#fffbeb";
+            ctx.fillStyle = palette.focusCap;
             ctx.fillRect(x, y, w, Math.min(2, barH));
 
-            ctx.strokeStyle = "rgba(254, 243, 199, 0.55)";
+            ctx.strokeStyle = palette.focusRim;
             ctx.lineWidth = 1;
             ctx.strokeRect(x + 0.5, y + 0.5, Math.max(1, w - 1), Math.max(1, barH - 1));
           } else if (isPeak && !isDimmed) {
-            ctx.fillStyle = "#fef3c7";
+            ctx.fillStyle = palette.peakCap;
             ctx.fillRect(x, y, w, Math.min(1.5, barH));
           }
         }
@@ -445,7 +504,7 @@ export function UsageBarChart({
         );
         const triTipY = Math.max(13, peakGeometry.topY - 3);
 
-        ctx.fillStyle = `rgba(251, 191, 36, ${peakAlpha})`;
+        ctx.fillStyle = palette.peakTri(peakAlpha);
         ctx.beginPath();
         ctx.moveTo(peakGeometry.cx, triTipY);
         ctx.lineTo(peakGeometry.cx - 3.5, triTipY - 4.5);
@@ -453,7 +512,7 @@ export function UsageBarChart({
         ctx.closePath();
         ctx.fill();
 
-        ctx.fillStyle = `rgba(254, 243, 199, ${peakAlpha})`;
+        ctx.fillStyle = palette.peakText(peakAlpha);
         ctx.textAlign = "center";
         ctx.textBaseline = "bottom";
         ctx.fillText(label, labelX, triTipY - 6);
@@ -479,14 +538,14 @@ export function UsageBarChart({
         for (let k = 0; k < indices.length; k++) {
           const idx = indices[k];
           const cx = Math.round(pad.left + idx * stepX + stepX / 2) + 0.5;
-          ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
+          ctx.strokeStyle = palette.xNotch;
           ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.moveTo(cx, baselineY);
           ctx.lineTo(cx, baselineY + 4);
           ctx.stroke();
 
-          ctx.fillStyle = k === indices.length - 1 ? "#b4b4bd" : "#8f8f99";
+          ctx.fillStyle = k === indices.length - 1 ? palette.xLatest : palette.xDate;
           ctx.textAlign =
             k === 0 ? "left" : k === indices.length - 1 ? "right" : "center";
           const textX =
@@ -525,7 +584,7 @@ export function UsageBarChart({
 
   useEffect(() => {
     triggerDrawRef.current();
-  }, [activeIndex, activeAvg, peakIndex]);
+  }, [activeIndex, activeAvg, peakIndex, theme]);
 
   function indexFromClientX(clientX: number): number | null {
     const canvas = canvasRef.current;

@@ -15,6 +15,7 @@ import {
   translations,
   type Lang,
 } from "./i18n";
+import { applyTheme, detectInitialTheme, type Theme } from "./theme";
 import {
   prefersReducedMotion,
   startViewTransitionSafe,
@@ -165,8 +166,36 @@ function RingEmblem() {
   );
 }
 
+function SunIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <circle cx="10" cy="10" r="3.6" stroke="currentColor" strokeWidth="1.6" />
+      <path
+        d="M10 2.25V4M10 16V17.75M2.25 10H4M16 10H17.75M4.52 4.52L5.76 5.76M14.24 14.24L15.48 15.48M15.48 4.52L14.24 5.76M5.76 14.24L4.52 15.48"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function MoonIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path
+        d="M15.8 12.6A6.4 6.4 0 0 1 7.4 4.2a6.6 6.6 0 1 0 8.4 8.4Z"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export default function App() {
   const demoMode = isDevDemoMode();
+  const [theme, setTheme] = useState<Theme>(() => detectInitialTheme());
   const [lang, setLang] = useState<Lang>(() => detectInitialLang());
   const langRef = useRef<Lang>(lang);
   langRef.current = lang;
@@ -212,6 +241,10 @@ export default function App() {
   useEffect(() => {
     persistLang(lang);
   }, [lang]);
+
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
 
   useEffect(() => {
     if (prefersReducedMotion()) return;
@@ -613,6 +646,16 @@ export default function App() {
           )}
 
           <div className="topbar-right">
+            <button
+              type="button"
+              className="theme-toggle"
+              aria-label={theme === "light" ? t.themeToDarkLabel : t.themeToLightLabel}
+              title={theme === "light" ? t.themeToDarkLabel : t.themeToLightLabel}
+              onClick={() => setTheme((prev) => (prev === "light" ? "dark" : "light"))}
+            >
+              {theme === "light" ? <MoonIcon /> : <SunIcon />}
+            </button>
+
             <div className="segmented lang-toggle" role="group" aria-label={t.langAriaLabel}>
               <button
                 className={`seg-btn ${lang === "de" ? "seg-btn-active" : ""}`}
@@ -764,7 +807,7 @@ export default function App() {
                       </button>
                     </div>
                   ) : (
-                    <UsageBarChart series={series} lang={lang} />
+                    <UsageBarChart series={series} lang={lang} theme={theme} />
                   )}
                 </section>
 
