@@ -24,6 +24,7 @@ import {
 import { formatExactTokens, UsageBarChart } from "./components/UsageChart";
 import { SyncPanel } from "./components/SyncPanel";
 import { ToolFilter } from "./components/ToolFilter";
+import { UsageBreakdown } from "./components/UsageBreakdown";
 import {
   LeaderboardPage,
   type LeaderboardEntry,
@@ -66,13 +67,24 @@ function buildDemoRows(): DailyRow[] {
     const val = pattern[i];
     if (val === 0) continue;
     const d = new Date(now.getTime() - (29 - i) * 86_400_000);
-    rows.push({
-      date: todayZurichDate(d),
-      model: "claude-opus-5-5",
-      input_tokens: Math.round(val * 0.04),
-      output_tokens: Math.round(val * 0.14),
-      cache_tokens: Math.round(val * 0.82),
-    });
+    const date = todayZurichDate(d);
+    const splits: [string, string, number][] = [
+      ["claude-code", "claude-opus-5-5", 0.55],
+      ["claude-code", "claude-sonnet-5-5", 0.15],
+      ["codex", "gpt-5-codex", i % 3 === 0 ? 0.2 : 0.1],
+      ["antigravity", "gemini-3-pro", 0.1],
+    ];
+    for (const [tool, model, share] of splits) {
+      const part = val * share;
+      rows.push({
+        date,
+        tool,
+        model,
+        input_tokens: Math.round(part * 0.04),
+        output_tokens: Math.round(part * 0.14),
+        cache_tokens: Math.round(part * 0.82),
+      });
+    }
   }
   return rows;
 }
@@ -839,6 +851,10 @@ export default function App() {
                     <UsageBarChart series={series} lang={lang} theme={theme} />
                   )}
                 </section>
+
+                {!loadingData && rows.length > 0 && (
+                  <UsageBreakdown rows={rows} lang={lang} />
+                )}
 
                 <SyncPanel
                   lang={lang}

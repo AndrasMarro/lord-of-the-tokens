@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toSeries, type DailyRow } from "./series";
+import { toBreakdown, toSeries, type DailyRow } from "./series";
 import { niceCeiling } from "./components/UsageChart";
 
 describe("toSeries", () => {
@@ -7,6 +7,7 @@ describe("toSeries", () => {
     const rows: DailyRow[] = [
       {
         date: "2026-12-01",
+        tool: "claude-code",
         model: "claude-opus-5-5",
         input_tokens: 1,
         output_tokens: 2,
@@ -14,6 +15,7 @@ describe("toSeries", () => {
       },
       {
         date: "2026-12-01",
+        tool: "claude-code",
         model: "claude-sonnet-4",
         input_tokens: 10,
         output_tokens: 0,
@@ -21,6 +23,7 @@ describe("toSeries", () => {
       },
       {
         date: "2026-12-03",
+        tool: "claude-code",
         model: "claude-opus-5-5",
         input_tokens: 5,
         output_tokens: 7,
@@ -39,6 +42,7 @@ describe("toSeries", () => {
     const rows: DailyRow[] = [
       {
         date: "2026-11-30",
+        tool: "claude-code",
         model: "claude-opus-5-5",
         input_tokens: 100,
         output_tokens: 0,
@@ -50,6 +54,50 @@ describe("toSeries", () => {
       { date: "2026-12-02", tokens: 0 },
       { date: "2026-12-03", tokens: 0 },
     ]);
+  });
+});
+
+describe("toBreakdown", () => {
+  const row = (tool: string, model: string, i: number, o: number, c: number): DailyRow => ({
+    date: "2026-12-01",
+    tool,
+    model,
+    input_tokens: i,
+    output_tokens: o,
+    cache_tokens: c,
+  });
+
+  it("totals by tool, token type and model, largest first", () => {
+    const b = toBreakdown([
+      row("claude-code", "opus", 1, 2, 3),
+      row("codex", "gpt", 10, 20, 30),
+      row("claude-code", "sonnet", 4, 0, 0),
+      row("claude-code", "opus", 0, 0, 100),
+    ]);
+    expect(b.byTool).toEqual([
+      { key: "claude-code", tokens: 110 },
+      { key: "codex", tokens: 60 },
+    ]);
+    expect(b.byType).toEqual({ input: 15, output: 22, cache: 133 });
+    expect(b.topModels).toEqual([
+      { key: "opus", tokens: 106 },
+      { key: "gpt", tokens: 60 },
+      { key: "sonnet", tokens: 4 },
+    ]);
+  });
+
+  it("caps models, drops zero totals and handles no rows", () => {
+    const b = toBreakdown(
+      [row("codex", "a", 3, 0, 0), row("codex", "b", 2, 0, 0), row("antigravity", "c", 0, 0, 0)],
+      1
+    );
+    expect(b.topModels).toEqual([{ key: "a", tokens: 3 }]);
+    expect(b.byTool).toEqual([{ key: "codex", tokens: 5 }]);
+    expect(toBreakdown([])).toEqual({
+      byTool: [],
+      byType: { input: 0, output: 0, cache: 0 },
+      topModels: [],
+    });
   });
 });
 

@@ -87,6 +87,13 @@ export type Translations = {
   kpiToday: string;
   kpiActiveDays: string;
   tokensUnit: string;
+  breakdownAriaLabel: string;
+  breakdownByTool: string;
+  breakdownByType: string;
+  breakdownTopModels: string;
+  tokenInput: string;
+  tokenOutput: string;
+  tokenCache: string;
   liveLabel: string;
   autoRefreshLabel: string;
   loadingUsage: string;
@@ -177,6 +184,13 @@ export const translations: Record<Lang, Translations> = {
     kpiToday: "Heute",
     kpiActiveDays: "Aktive Tage",
     tokensUnit: "Tokens",
+    breakdownAriaLabel: "Aufschlüsselung der letzten 30 Tage",
+    breakdownByTool: "Nach Tool",
+    breakdownByType: "Nach Token-Art",
+    breakdownTopModels: "Top-Modelle",
+    tokenInput: "Eingabe",
+    tokenOutput: "Ausgabe",
+    tokenCache: "Cache",
     liveLabel: "Live",
     autoRefreshLabel: "Auto-Refresh",
     loadingUsage: "Lade Nutzungsdaten…",
@@ -268,6 +282,13 @@ export const translations: Record<Lang, Translations> = {
     kpiToday: "Today",
     kpiActiveDays: "Active days",
     tokensUnit: "tokens",
+    breakdownAriaLabel: "30-day breakdown",
+    breakdownByTool: "By tool",
+    breakdownByType: "By token type",
+    breakdownTopModels: "Top models",
+    tokenInput: "Input",
+    tokenOutput: "Output",
+    tokenCache: "Cache",
     liveLabel: "Live",
     autoRefreshLabel: "Auto-Refresh",
     loadingUsage: "Loading usage data…",

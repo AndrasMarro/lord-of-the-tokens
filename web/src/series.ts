@@ -1,6 +1,6 @@
 export type DailyRow = {
   date: string;
-  tool?: string;
+  tool: string;
   model: string;
   input_tokens: number;
   output_tokens: number;
@@ -54,4 +54,45 @@ export function toSeries(
   }
 
   return series;
+}
+
+export type Share = { key: string; tokens: number };
+
+export type UsageBreakdown = {
+  byTool: Share[];
+  byType: { input: number; output: number; cache: number };
+  topModels: Share[];
+};
+
+function sortedShares(map: Map<string, number>, limit = Infinity): Share[] {
+  return [...map]
+    .map(([key, tokens]) => ({ key, tokens }))
+    .filter((s) => s.tokens > 0)
+    .sort((a, b) => b.tokens - a.tokens || a.key.localeCompare(b.key))
+    .slice(0, limit);
+}
+
+/**
+ * Totals rows by tool, token type and model (top `modelLimit`), largest first.
+ */
+export function toBreakdown(rows: DailyRow[], modelLimit = 5): UsageBreakdown {
+  const byTool = new Map<string, number>();
+  const byModel = new Map<string, number>();
+  const byType = { input: 0, output: 0, cache: 0 };
+  for (const row of rows) {
+    const input = row.input_tokens || 0;
+    const output = row.output_tokens || 0;
+    const cache = row.cache_tokens || 0;
+    const sum = input + output + cache;
+    byType.input += input;
+    byType.output += output;
+    byType.cache += cache;
+    byTool.set(row.tool, (byTool.get(row.tool) ?? 0) + sum);
+    byModel.set(row.model, (byModel.get(row.model) ?? 0) + sum);
+  }
+  return {
+    byTool: sortedShares(byTool),
+    byType,
+    topModels: sortedShares(byModel, modelLimit),
+  };
 }
