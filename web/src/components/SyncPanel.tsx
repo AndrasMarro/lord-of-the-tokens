@@ -104,6 +104,7 @@ export function SyncPanel({
                   {creatingToken ? t.creatingToken : t.createToken}
                 </button>
               </div>
+              <p className="muted">{t.tokenReplacesOld}</p>
 
               {syncToken && (
                 <div className="token-reveal" role="status">

@@ -111,6 +111,7 @@ export type Translations = {
   createToken: string;
   creatingToken: string;
   tokenOneTimeWarning: string;
+  tokenReplacesOld: string;
   copyCommand: string;
   copiedCommand: string;
   folderDescPrefix: string;
@@ -192,6 +193,8 @@ export const translations: Record<Lang, Translations> = {
     createToken: "Sync-Token erzeugen",
     creatingToken: "Erzeuge…",
     tokenOneTimeWarning: "Einmalig angezeigt – im Terminal einfügen:",
+    tokenReplacesOld:
+      "Ein neuer Token ersetzt den alten: Auf anderen Rechnern danach den Befehl erneut ausführen.",
     copyCommand: "Befehl kopieren",
     copiedCommand: "Kopiert ✓",
     folderDescPrefix: "Wähle",
@@ -272,6 +275,8 @@ export const translations: Record<Lang, Translations> = {
     createToken: "Generate sync token",
     creatingToken: "Generating…",
     tokenOneTimeWarning: "Shown once — paste into your terminal:",
+    tokenReplacesOld:
+      "A new token replaces the old one: re-run the command on your other machines afterwards.",
     copyCommand: "Copy command",
     copiedCommand: "Copied ✓",
     folderDescPrefix: "Select",

@@ -30,7 +30,7 @@ type LeaderboardPageProps = {
   currentUserId: string;
   days: TimeframeDays;
   onChangeDays: (days: TimeframeDays) => void;
-  visibility: "private" | "group" | "public" | undefined;
+  visibility: "private" | "public" | undefined;
   savingVisibility: boolean;
   onToggleVisibility: () => void;
   realtimeLive: boolean;

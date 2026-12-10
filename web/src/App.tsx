@@ -33,7 +33,7 @@ import "./App.css";
 type Profile = {
   username: string | null;
   avatar_url: string | null;
-  visibility?: "private" | "group" | "public";
+  visibility?: "private" | "public";
 };
 
 type Route = "overview" | "leaderboard";
@@ -351,6 +351,8 @@ export default function App() {
         client
           .from("daily_usage")
           .select("date, model, input_tokens, output_tokens, cache_tokens")
+          // Only the chart's 30-day window: all-time history would hit PostgREST's 1,000-row cap.
+          .gte("date", toSeries([], 30, todayZurichDate())[0].date)
           .order("date", { ascending: true }),
         client.rpc("get_leaderboard", { p_days: leaderboardDaysRef.current }),
       ]);
