@@ -5,13 +5,19 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { renderSetup } from "../scripts/build-setup.js";
+import { hookCommand } from "../src/init.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const setupPath = path.join(__dirname, "..", "..", "web", "public", "setup.js");
 const fixtureRoot = path.join(__dirname, "fixtures", "projects");
 
-test("setup.js piped to node - installs standalone lott.mjs (3 tools), 0600 config, and Stop+SessionEnd hooks", async () => {
-  const tmpHome = await fs.mkdtemp(path.join(os.tmpdir(), "lott-setup-"));
+test("web/public/setup.js is up to date with cli/src (run: npm run build:setup)", async () => {
+  assert.equal(await fs.readFile(setupPath, "utf8"), renderSetup());
+});
+
+test("setup.js piped to node - installs lott.mjs (3 tools), 0600 config, and a SessionEnd hook, in a home with spaces", async () => {
+  const tmpHome = await fs.mkdtemp(path.join(os.tmpdir(), "lott setup "));
   const agDir = path.join(tmpHome, "ag-brain", "conv-1", ".system_generated", "logs");
   const codexDir = path.join(tmpHome, "codex-sessions", "2026", "12", "02");
 
@@ -97,10 +103,9 @@ test("setup.js piped to node - installs standalone lott.mjs (3 tools), 0600 conf
     assert.equal(cfgStat.mode & 0o777, 0o600);
 
     const settings = JSON.parse(await fs.readFile(settingsPath, "utf8"));
-    const expectedCmd = `node ${scriptPath} sync --quiet`;
-    assert.deepEqual(settings.hooks.Stop, [
-      { hooks: [{ type: "command", command: expectedCmd }] },
-    ]);
+    const expectedCmd = `node '${scriptPath}' sync --quiet`;
+    assert.equal(expectedCmd, hookCommand(scriptPath));
+    assert.equal(settings.hooks.Stop, undefined);
     assert.deepEqual(settings.hooks.SessionEnd, [
       { hooks: [{ type: "command", command: expectedCmd }] },
     ]);
@@ -128,6 +133,14 @@ test("setup.js piped to node - installs standalone lott.mjs (3 tools), 0600 conf
     assert.equal(quietSyncRes.status, 0);
     assert.equal(quietSyncRes.stdout, "");
     assert.equal(quietSyncRes.stderr, "");
+
+    // The hook command itself must run through sh despite the space in the path;
+    // the unreachable URL then leaves a line in last-error.log.
+    const errLog = path.join(tmpHome, ".config", "lott", "last-error.log");
+    await fs.rm(errLog, { force: true });
+    const hookRes = spawnSync("sh", ["-c", expectedCmd], { env, encoding: "utf8" });
+    assert.equal(hookRes.status, 0, hookRes.stderr);
+    assert.match(await fs.readFile(errLog, "utf8"), /Z .+\n$/);
   } finally {
     await fs.rm(tmpHome, { recursive: true, force: true });
   }

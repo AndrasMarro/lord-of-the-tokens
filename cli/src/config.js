@@ -54,3 +54,31 @@ export async function saveConfig(cfg, filePath = configPath()) {
   await fs.writeFile(filePath, content, { encoding: "utf8", mode: 0o600 });
   await fs.chmod(filePath, 0o600);
 }
+
+/**
+ * Where `sync --quiet` records its latest failure (next to the config file).
+ * @returns {string}
+ */
+export function errorLogPath() {
+  return path.join(path.dirname(configPath()), "last-error.log");
+}
+
+/**
+ * Overwrites the error log with one timestamped line, so it never grows.
+ * Never throws: a hook or timer must not fail because logging failed.
+ * @param {string} message
+ */
+export async function writeLastError(message) {
+  try {
+    const line = `${new Date().toISOString()} ${message.replace(/\s+/g, " ").slice(0, 2000)}\n`;
+    await fs.mkdir(path.dirname(errorLogPath()), { recursive: true, mode: 0o700 });
+    await fs.writeFile(errorLogPath(), line, { encoding: "utf8", mode: 0o600 });
+  } catch {
+    // Nothing left to report to.
+  }
+}
+
+/** Removes the error log after a successful sync, so it only shows a current failure. */
+export async function clearLastError() {
+  await fs.rm(errorLogPath(), { force: true }).catch(() => {});
+}

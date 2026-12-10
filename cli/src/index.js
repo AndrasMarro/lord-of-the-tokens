@@ -1,9 +1,14 @@
 #!/usr/bin/env node
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { configPath, loadConfig, saveConfig } from "./config.js";
-import { installHook } from "./init.js";
+import {
+  clearLastError,
+  configPath,
+  loadConfig,
+  saveConfig,
+  writeLastError,
+} from "./config.js";
+import { hookCommand, installHook, installScheduler } from "./init.js";
 import {
   defaultAntigravityRoot,
   defaultCodexRoot,
@@ -65,12 +70,13 @@ async function runLogin(args) {
   if (!url || !anonKey || !token) {
     console.error("Verwendung: lott login --url <url> --key <key> --token <token>");
     process.exitCode = 1;
-    return;
+    return false;
   }
 
   const target = configPath();
   await saveConfig({ url, anonKey, token }, target);
   console.log(`Konfiguration gespeichert unter ${target}`);
+  return true;
 }
 
 async function runSync(args) {
@@ -81,11 +87,7 @@ async function runSync(args) {
   try {
     const cfg = await loadConfig();
     if (!cfg) {
-      if (!quiet) {
-        console.error("erst `lott login` ausführen");
-        process.exitCode = 1;
-      }
-      return;
+      throw new Error("erst `lott login` ausführen");
     }
 
     const rows = await collectUsageRows();
@@ -99,9 +101,11 @@ async function runSync(args) {
     if (!quiet && !dryRun) {
       console.log(`${result.sent} Zeilen synchronisiert`);
     }
+    if (!dryRun) await clearLastError();
   } catch (err) {
     if (quiet) {
-      process.exitCode = 0;
+      // Hooks and timers must not fail loudly; leave a trace instead.
+      await writeLastError(err?.message || String(err));
       return;
     }
     console.error(err?.message || String(err));
@@ -109,16 +113,27 @@ async function runSync(args) {
   }
 }
 
-async function runInit() {
+// argv[1] is the script Node was started with: lott.mjs when installed by setup.js.
+async function runInit(entryPath = process.argv[1]) {
   const settingsPath = path.join(os.homedir(), ".claude", "settings.json");
-  const entryPath = fileURLToPath(import.meta.url);
-  const command = `node ${entryPath} sync --quiet`;
-  const result = await installHook(settingsPath, command);
+  const result = await installHook(settingsPath, hookCommand(entryPath));
   if (result === "exists") {
-    console.log(`Hooks bereits vorhanden in ${settingsPath}`);
+    console.log(`SessionEnd-Hook bereits vorhanden in ${settingsPath}`);
   } else {
-    console.log(`Stop- und SessionEnd-Hooks installiert in ${settingsPath}`);
+    console.log(`SessionEnd-Hook installiert in ${settingsPath}`);
   }
+}
+
+async function runSetup(args) {
+  if (!(await runLogin(args))) return;
+  await runInit();
+  const skipSync = Boolean(parseFlags(args)["skip-sync"]);
+  if (skipSync) return;
+  if (process.env.LOTT_SKIP_SCHEDULER !== "1") {
+    const status = await installScheduler(process.argv[1]);
+    if (status) console.log(status);
+  }
+  await runSync([]);
 }
 
 async function main() {
@@ -137,6 +152,10 @@ async function main() {
   }
   if (command === "init") {
     await runInit();
+    return;
+  }
+  if (command === "setup") {
+    await runSetup(rest);
     return;
   }
   console.error(`Unbekannter Befehl: ${command}`);

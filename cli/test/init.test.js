@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { installHook } from "../src/init.js";
+import { hookCommand, installHook } from "../src/init.js";
 
 const testCommand = "node /abs/path/cli/src/index.js sync --quiet";
 
-test("creates settings file with Stop and SessionEnd hooks", async () => {
+test("creates settings file with only a SessionEnd hook", async () => {
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "lott-init-"));
   const settingsPath = path.join(tmpDir, ".claude", "settings.json");
 
@@ -18,7 +18,6 @@ test("creates settings file with Stop and SessionEnd hooks", async () => {
     const parsed = JSON.parse(await fs.readFile(settingsPath, "utf8"));
     assert.deepEqual(parsed, {
       hooks: {
-        Stop: [{ hooks: [{ type: "command", command: testCommand }] }],
         SessionEnd: [{ hooks: [{ type: "command", command: testCommand }] }],
       },
     });
@@ -44,9 +43,7 @@ test("preserves existing keys and other hooks", async () => {
 
     const parsed = JSON.parse(await fs.readFile(settingsPath, "utf8"));
     assert.equal(parsed.theme, "dark");
-    assert.deepEqual(parsed.hooks.Stop, [
-      { hooks: [{ type: "command", command: testCommand }] },
-    ]);
+    assert.equal(parsed.hooks.Stop, undefined);
     assert.equal(parsed.hooks.SessionEnd.length, 2);
     assert.deepEqual(parsed.hooks.SessionEnd[0], initial.hooks.SessionEnd[0]);
     assert.deepEqual(parsed.hooks.SessionEnd[1], {
@@ -90,4 +87,38 @@ test("refuses to overwrite invalid json", async () => {
   } finally {
     await fs.rm(tmpDir, { recursive: true, force: true });
   }
+});
+
+test("removes our legacy Stop hook but keeps other Stop hooks", async () => {
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "lott-init-"));
+  const settingsPath = path.join(tmpDir, "settings.json");
+  const ours = { hooks: [{ type: "command", command: testCommand }] };
+  const theirs = { hooks: [{ type: "command", command: "echo bye" }] };
+
+  try {
+    await fs.writeFile(
+      settingsPath,
+      JSON.stringify({ hooks: { Stop: [ours, theirs], SessionEnd: [ours] } }),
+      "utf8"
+    );
+    assert.equal(await installHook(settingsPath, testCommand), "added");
+    const parsed = JSON.parse(await fs.readFile(settingsPath, "utf8"));
+    assert.deepEqual(parsed.hooks, { Stop: [theirs], SessionEnd: [ours] });
+
+    await fs.writeFile(settingsPath, JSON.stringify({ hooks: { Stop: [ours] } }), "utf8");
+    await installHook(settingsPath, testCommand);
+    const second = JSON.parse(await fs.readFile(settingsPath, "utf8"));
+    assert.deepEqual(second.hooks, { SessionEnd: [ours] });
+  } finally {
+    await fs.rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("hookCommand quotes paths with spaces and quotes for sh", () => {
+  assert.equal(hookCommand("/a/b/lott.mjs"), "node /a/b/lott.mjs sync --quiet");
+  assert.equal(
+    hookCommand("/Users/me/My Projects/lott.mjs"),
+    "node '/Users/me/My Projects/lott.mjs' sync --quiet"
+  );
+  assert.equal(hookCommand("/tmp/it's/x.mjs"), "node '/tmp/it'\\''s/x.mjs' sync --quiet");
 });

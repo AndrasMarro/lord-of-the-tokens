@@ -1,22 +1,41 @@
+import { execFileSync } from "node:child_process";
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 
-const HOOK_EVENTS = ["Stop", "SessionEnd"];
+const HOOK_EVENTS = ["SessionEnd"];
+// Older installs also hooked Stop (every answer); the 60s timer already covers it.
+const LEGACY_HOOK_EVENTS = ["Stop"];
 
-function hasHookCommand(entries, command) {
-  if (!Array.isArray(entries)) return false;
-  return entries.some(
-    (entry) =>
-      entry &&
-      Array.isArray(entry.hooks) &&
-      entry.hooks.some(
-        (hook) => hook && hook.type === "command" && hook.command === command
-      )
+/**
+ * Quotes a path for sh (hooks and crontab) only when it needs it.
+ * @param {string} value
+ */
+export function shellQuote(value) {
+  return /^[\w@%+=:,./-]+$/.test(value) ? value : `'${value.replace(/'/g, `'\\''`)}'`;
+}
+
+/**
+ * The command Claude Code hooks run.
+ * @param {string} entryPath
+ */
+export function hookCommand(entryPath) {
+  return `node ${shellQuote(entryPath)} sync --quiet`;
+}
+
+function isOwnEntry(entry, command) {
+  return (
+    entry &&
+    Array.isArray(entry.hooks) &&
+    entry.hooks.some(
+      (hook) => hook && hook.type === "command" && hook.command === command
+    )
   );
 }
 
 /**
- * Installs Claude Code Stop and SessionEnd hooks into settings.json idempotently.
+ * Installs the Claude Code SessionEnd hook into settings.json idempotently,
+ * and removes the same command from the legacy Stop hook.
  * @param {string} settingsPath
  * @param {string} command
  * @returns {Promise<"added" | "exists">}
@@ -52,7 +71,7 @@ export async function installHook(settingsPath, command) {
 
   for (const eventName of HOOK_EVENTS) {
     const existing = Array.isArray(hooks[eventName]) ? hooks[eventName] : [];
-    if (!hasHookCommand(existing, command)) {
+    if (!existing.some((entry) => isOwnEntry(entry, command))) {
       nextHooks[eventName] = [
         ...existing,
         {
@@ -61,6 +80,15 @@ export async function installHook(settingsPath, command) {
       ];
       changed = true;
     }
+  }
+
+  for (const eventName of LEGACY_HOOK_EVENTS) {
+    const existing = Array.isArray(hooks[eventName]) ? hooks[eventName] : [];
+    const kept = existing.filter((entry) => !isOwnEntry(entry, command));
+    if (kept.length === existing.length) continue;
+    if (kept.length > 0) nextHooks[eventName] = kept;
+    else delete nextHooks[eventName];
+    changed = true;
   }
 
   if (!changed) {
@@ -79,4 +107,80 @@ export async function installHook(settingsPath, command) {
   await fs.mkdir(path.dirname(settingsPath), { recursive: true });
   await fs.writeFile(settingsPath, `${JSON.stringify(next, null, 2)}\n`, "utf8");
   return "added";
+}
+
+function escapeXml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/**
+ * Runs `sync --quiet` every 60s (launchd on macOS, crontab on Linux).
+ * @param {string} entryPath
+ * @returns {Promise<string | null>} status message, or null if unsupported/failed
+ */
+export async function installScheduler(entryPath) {
+  if (process.platform === "darwin") {
+    const launchAgentsDir = path.join(os.homedir(), "Library", "LaunchAgents");
+    const plistPath = path.join(launchAgentsDir, "com.lordofthetokens.sync.plist");
+    const plist = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.lordofthetokens.sync</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>${escapeXml(process.execPath)}</string>
+    <string>${escapeXml(entryPath)}</string>
+    <string>sync</string>
+    <string>--quiet</string>
+  </array>
+  <key>StartInterval</key>
+  <integer>60</integer>
+  <key>RunAtLoad</key>
+  <true/>
+</dict>
+</plist>
+`;
+    await fs.mkdir(launchAgentsDir, { recursive: true });
+    await fs.writeFile(plistPath, plist, "utf8");
+    try {
+      execFileSync("launchctl", ["unload", plistPath], { stdio: "ignore" });
+    } catch {
+      // Ignore if not currently loaded
+    }
+    try {
+      execFileSync("launchctl", ["load", plistPath], { stdio: "ignore" });
+      return `launchd (alle 60s) aktiv: ${plistPath}`;
+    } catch {
+      return `LaunchAgent geschrieben: ${plistPath}`;
+    }
+  }
+
+  if (process.platform === "linux") {
+    const marker = "# lott-auto-sync";
+    const line = `* * * * * ${shellQuote(process.execPath)} ${shellQuote(entryPath)} sync --quiet ${marker}`;
+    try {
+      let existing = "";
+      try {
+        existing = execFileSync("crontab", ["-l"], { encoding: "utf8" });
+      } catch {
+        existing = "";
+      }
+      const kept = existing
+        .split("\n")
+        .filter((l) => l.trim() && !l.includes(marker));
+      kept.push(line);
+      execFileSync("crontab", ["-"], { input: `${kept.join("\n")}\n` });
+      return "Cron-Job (alle 60s) eingerichtet";
+    } catch {
+      return null;
+    }
+  }
+
+  return null;
 }

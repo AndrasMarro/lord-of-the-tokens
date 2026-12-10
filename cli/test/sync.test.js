@@ -116,7 +116,7 @@ test("throws on http error", async () => {
   );
 });
 
-test("CLI sync --quiet exits 0 silently on network error while sync exits 1", async () => {
+test("CLI sync --quiet exits 0 silently on network error, logs it to last-error.log; sync exits 1", async () => {
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "lott-sync-cli-"));
   const cfgPath = path.join(tmpDir, "config.json");
 
@@ -143,6 +143,15 @@ test("CLI sync --quiet exits 0 silently on network error while sync exits 1", as
     assert.equal(quietRes.status, 0);
     assert.equal(quietRes.stdout, "");
     assert.equal(quietRes.stderr, "");
+
+    const logPath = path.join(tmpDir, "last-error.log");
+    const firstLog = await fs.readFile(logPath, "utf8");
+    assert.match(firstLog, /^\d{4}-\d{2}-\d{2}T[\d:.]+Z \S.*\n$/);
+    assert.equal(firstLog.split("\n").length, 2, "exactly one line");
+
+    spawnSync(process.execPath, [cliEntry, "sync", "--quiet"], { env, encoding: "utf8" });
+    const secondLog = await fs.readFile(logPath, "utf8");
+    assert.equal(secondLog.split("\n").length, 2, "log is overwritten, not appended");
 
     const loudRes = spawnSync(process.execPath, [cliEntry, "sync"], {
       env,
