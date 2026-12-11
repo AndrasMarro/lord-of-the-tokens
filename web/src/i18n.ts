@@ -259,6 +259,11 @@ export type Translations = {
     title: string;
     summary: (active: number) => string;
     bestDay: string;
+    statStreak: string;
+    statAvg: string;
+    statWeekday: string;
+    statMonth: string;
+    days: (n: number) => string;
     toolsTitle: string;
     toolsHelp: string;
     less: string;
@@ -671,6 +676,11 @@ export const translations: Record<Lang, Translations> = {
       title: "Aktivität im Jahr",
       summary: (active) => `${active} aktive Tage in den letzten 12 Monaten`,
       bestDay: "Stärkster Tag",
+      statStreak: "Längste Serie",
+      statAvg: "Ø pro aktivem Tag",
+      statWeekday: "Stärkster Wochentag",
+      statMonth: "Stärkster Monat",
+      days: (n) => (n === 1 ? "1 Tag" : `${n} Tage`),
       toolsTitle: "Genutzt mit",
       toolsHelp: "Klick auf ein Tool filtert den Kalender.",
       less: "Weniger",
@@ -1211,6 +1221,11 @@ export const translations: Record<Lang, Translations> = {
       title: "Activity over the year",
       summary: (active) => `${active} active days in the last 12 months`,
       bestDay: "Biggest day",
+      statStreak: "Longest streak",
+      statAvg: "Avg per active day",
+      statWeekday: "Busiest weekday",
+      statMonth: "Busiest month",
+      days: (n) => (n === 1 ? "1 day" : `${n} days`),
       toolsTitle: "Used with",
       toolsHelp: "Click a tool to filter the calendar.",
       less: "Less",

@@ -115,7 +115,6 @@
 
 /* Top Lords: centered heading and help text with air above the tiles */
 .lb-page > .lords { padding: 1.3rem 1.3rem 1.35rem; }
-.lords .lords-title { margin: 0 0 0.4rem; }
 .lords .lords-help { margin: 0 auto 1.15rem; max-width: 60ch; line-height: 1.5; text-wrap: balance; }
 
 /* Both hero cards rise in, one part after the other (transform and opacity only) */

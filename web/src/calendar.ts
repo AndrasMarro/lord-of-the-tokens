@@ -51,3 +51,42 @@ export function buildCalendar(series: SeriesPoint[], today: string, weeks = 53):
   }
   return { weeks: grid, active, best, bestDate };
 }
+
+export type YearStats = {
+  /** Longest run of days in a row with usage. */
+  longestStreak: number;
+  /** Tokens per active day, 0 without usage. */
+  avgPerActiveDay: number;
+  /** 0 = Monday … 6 = Sunday, null without usage. */
+  busiestWeekday: number | null;
+  /** "YYYY-MM", null without usage. */
+  busiestMonth: string | null;
+};
+
+/** A few numbers about the same days the calendar shows. `series` is one point per day, oldest first. */
+export function yearStats(series: SeriesPoint[]): YearStats {
+  let run = 0;
+  let longest = 0;
+  let active = 0;
+  let sum = 0;
+  const weekday = Array<number>(7).fill(0);
+  const months = new Map<string, number>();
+  for (const p of series) {
+    if (p.tokens > 0) {
+      run++;
+      longest = Math.max(longest, run);
+      active++;
+      sum += p.tokens;
+      weekday[(new Date(`${p.date}T00:00:00Z`).getUTCDay() + 6) % 7] += p.tokens;
+      months.set(p.date.slice(0, 7), (months.get(p.date.slice(0, 7)) ?? 0) + p.tokens);
+    } else run = 0;
+  }
+  const maxDay = Math.max(...weekday);
+  const bestMonth = [...months.entries()].sort((a, b) => b[1] - a[1])[0];
+  return {
+    longestStreak: longest,
+    avgPerActiveDay: active ? sum / active : 0,
+    busiestWeekday: maxDay > 0 ? weekday.indexOf(maxDay) : null,
+    busiestMonth: bestMonth?.[0] ?? null,
+  };
+}

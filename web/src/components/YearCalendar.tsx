@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
-import { buildCalendar } from "../calendar";
+import { buildCalendar, yearStats } from "../calendar";
 import { formatLongDate, translations, type Lang } from "../i18n";
 import type { SeriesPoint, Share } from "../series";
 import { ToolMark } from "./Brand";
@@ -30,6 +30,7 @@ export function YearCalendar({
   const t = translations[lang].year;
   const cal = useMemo(() => buildCalendar(series, today), [series, today]);
   const scroller = useRef<HTMLDivElement>(null);
+  const stats = useMemo(() => yearStats(series), [series]);
 
   const month = useMemo(() => new Intl.DateTimeFormat(lang, { month: "short", timeZone: "UTC" }), [lang]);
   const weekday = (i: number) => new Intl.DateTimeFormat(lang, { weekday: "short", timeZone: "UTC" }).format(new Date(MONDAY + i * 86_400_000));
@@ -42,6 +43,8 @@ export function YearCalendar({
     return monthOf(i) === "01" || i <= 1 ? `${name} ${yearOf(i)}` : name;
   });
 
+  const weekdayLong = (i: number) => new Intl.DateTimeFormat(lang, { weekday: "long", timeZone: "UTC" }).format(new Date(MONDAY + i * 86_400_000));
+  const monthLong = (ym: string) => new Intl.DateTimeFormat(lang, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${ym}-01T00:00:00Z`));
   const firstYear = cal.weeks[0]?.[0]?.date.slice(0, 4) ?? today.slice(0, 4);
   const lastYear = today.slice(0, 4);
   const maxTool = tools[0]?.tokens ?? 0;
@@ -98,6 +101,14 @@ export function YearCalendar({
             ))}
             <span>{t.more}</span>
           </div>
+          {cal.active > 0 && (
+            <dl className="year-stats">
+              <div><dt>{t.statStreak}</dt><dd>{t.days(stats.longestStreak)}</dd></div>
+              <div><dt>{t.statAvg}</dt><dd>{formatCompactTokens(stats.avgPerActiveDay)}</dd></div>
+              {stats.busiestWeekday !== null && <div><dt>{t.statWeekday}</dt><dd>{weekdayLong(stats.busiestWeekday)}</dd></div>}
+              {stats.busiestMonth && <div><dt>{t.statMonth}</dt><dd>{monthLong(stats.busiestMonth)}</dd></div>}
+            </dl>
+          )}
         </div>
 
         <aside className="year-side">

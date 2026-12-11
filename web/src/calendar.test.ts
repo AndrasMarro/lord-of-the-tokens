@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCalendar } from "./calendar";
+import { buildCalendar, yearStats } from "./calendar";
 
 const pts = (o: Record<string, number>) => Object.entries(o).map(([date, tokens]) => ({ date, tokens }));
 
@@ -40,5 +40,19 @@ describe("buildCalendar", () => {
     expect(c.active).toBe(0);
     expect(c.bestDate).toBeNull();
     expect(c.weeks.flat().every((d) => d === null || d.level === 0)).toBe(true);
+  });
+});
+
+describe("yearStats", () => {
+  it("finds the longest run, the average per active day and the busiest weekday and month", () => {
+    // 2026-12-07 is a Monday.
+    const st = yearStats(pts({ "2026-12-06": 0, "2026-12-07": 100, "2026-12-08": 50, "2026-12-09": 0, "2026-12-10": 30, "2026-12-11": 20 }));
+    expect(st.longestStreak).toBe(2);
+    expect(st.avgPerActiveDay).toBe(50);
+    expect(st.busiestWeekday).toBe(0);
+    expect(st.busiestMonth).toBe("2026-12");
+  });
+  it("is empty without usage", () => {
+    expect(yearStats([])).toEqual({ longestStreak: 0, avgPerActiveDay: 0, busiestWeekday: null, busiestMonth: null });
   });
 });

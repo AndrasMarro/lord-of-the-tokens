@@ -43,3 +43,9 @@
   .year-layout { grid-template-columns: 1fr; }
   .year-side { padding-left: 0; border-left: 0; border-top: 1px solid var(--border-divider); padding-top: 1rem; }
 }
+
+/* Numbers under the calendar, so the card is as tall as the column next to it */
+.year-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.6rem; margin: 1rem 0 0; }
+.year-stats div { padding: 0.55rem 0.75rem; border: 1px solid var(--border-divider); border-radius: 8px; background: color-mix(in srgb, var(--bg-panel) 50%, transparent); }
+.year-stats dt { margin: 0 0 0.15rem; font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); }
+.year-stats dd { margin: 0; font-size: 0.95rem; font-weight: 700; color: var(--text-primary); }

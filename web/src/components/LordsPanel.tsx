@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { translations, type Lang } from "../i18n";
 import { LORD_RANK, type Lord, type LordTitle } from "../lords";
-import { GitHubIcon } from "./GitHubIcon";
 import { LordBadge } from "./LordBadge";
 import { formatExactTokens } from "./UsageChart";
 
@@ -62,46 +61,47 @@ export function LordsPanel({ lang, lords, currentUserId, saving, onEquip }: Prop
           return (
             <li key={title} className={`lord-tile lord-tile-${title} ${mine && lord?.equipped ? "lord-tile-equipped" : ""} ${popped === title ? "lord-tile-pop" : ""}`}>
               <LordBadge title={title} lang={lang} />
-              {lord?.username ? (
-                <a
-                  className="lord-holder lord-holder-link"
-                  href={`https://github.com/${encodeURIComponent(lord.username)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title={t.awardsOnGitHub(lord.username)}
-                >
-                  <GitHubIcon size={13} />
-                  {name}
-                </a>
-              ) : (
-                <strong className="lord-holder">{name}</strong>
-              )}
+              <span className="lord-who">
+                {lord?.username ? (
+                  <a
+                    className="lord-holder lord-holder-link"
+                    href={`https://github.com/${encodeURIComponent(lord.username)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={t.awardsOnGitHub(lord.username)}
+                  >
+                    {name}
+                  </a>
+                ) : (
+                  <strong className="lord-holder">{name}</strong>
+                )}
+                {mine && lord && (
+                  <button
+                    type="button"
+                    className={`btn btn-xs ${lord.equipped ? "btn-equipped" : "btn-secondary"}`}
+                    disabled={saving}
+                    aria-pressed={lord.equipped}
+                    onClick={() => {
+                      if (!lord.equipped) setPopped(title);
+                      onEquip(lord.equipped ? null : title);
+                    }}
+                  >
+                    {lord.equipped ? (
+                      <>
+                        <span className="eq-on">✓ {t.awardEquipped}</span>
+                        <span className="eq-off">{t.awardUnequip}</span>
+                      </>
+                    ) : (
+                      t.awardEquip
+                    )}
+                  </button>
+                )}
+              </span>
               {lord && (
                 <span className="lord-score">
                   <span className="lord-score-num">{formatExactTokens(lord.total_tokens, lang)}</span>
                   <span className="lord-score-unit">TOKENS</span>
                 </span>
-              )}
-              {mine && lord && (
-                <button
-                  type="button"
-                  className={`btn btn-xs ${lord.equipped ? "btn-equipped" : "btn-secondary"}`}
-                  disabled={saving}
-                  aria-pressed={lord.equipped}
-                  onClick={() => {
-                    if (!lord.equipped) setPopped(title);
-                    onEquip(lord.equipped ? null : title);
-                  }}
-                >
-                  {lord.equipped ? (
-                    <>
-                      <span className="eq-on">✓ {t.awardEquipped}</span>
-                      <span className="eq-off">{t.awardUnequip}</span>
-                    </>
-                  ) : (
-                    t.awardEquip
-                  )}
-                </button>
               )}
             </li>
           );
