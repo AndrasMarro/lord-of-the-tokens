@@ -11,7 +11,12 @@ describe("brands", () => {
     expect(brandOfModel("sonar-pro")?.id).toBe("perplexity");
   });
   it("prefers the author of an OpenRouter row", () => {
-    expect(brandOfModel("hy4-flash", "tencent")).toBeNull();
+    expect(brandOfModel("hy4-flash", "tencent")?.id).toBe("tencent");
+    expect(brandOfModel("some-model", "moonshotai")?.id).toBe("moonshot");
+    expect(brandOfModel("nemotron-3-super", "nvidia")?.id).toBe("nvidia");
+    expect(brandOfModel("minimax-m3", "minimax")?.id).toBe("minimax");
+    expect(brandOfModel("nova-pro", "amazon")?.id).toBe("amazon");
+    expect(brandOfModel("deepseek-v4.1-flash", "deepseek")?.name).toBe("DeepSeek");
     expect(brandOfModel("glm-5.3-flash", "z-ai")?.id).toBe("zai");
     expect(brandOfModel("some-model", "deepseek")?.id).toBe("deepseek");
   });

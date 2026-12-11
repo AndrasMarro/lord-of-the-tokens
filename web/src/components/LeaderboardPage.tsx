@@ -135,7 +135,8 @@ export function LeaderboardPage({
     entries.forEach((entry, index) => {
       const el = rowRefs.current.get(entry.user_id);
       if (!el) return;
-      const top = el.getBoundingClientRect().top;
+      // Relative to the list: scrolling, or something above the list changing height, must not make every row fly in.
+      const top = el.getBoundingClientRect().top - (el.parentElement?.getBoundingClientRect().top ?? 0);
       nextTops.set(entry.user_id, top);
       nextRanks.set(entry.user_id, index);
 

@@ -1,5 +1,5 @@
-/** Who makes a tool or a model, and where to read more. Links go to the maker's own site, checked 2026-12-11. */
-export type Glyph = "spark" | "prompt" | "peak" | "slash" | "diamond" | "dot";
+/** Who makes a tool or a model, and where to read more. Links go to the maker's own site, checked 2026-12-11 (DeepSeek, Kimi, Tencent, NVIDIA, Amazon added 2026-12-12). */
+export type Glyph = "spark" | "prompt" | "peak" | "slash" | "diamond" | "whale" | "moon" | "eye" | "wave" | "penguin" | "zed" | "hexa" | "blocks" | "loop" | "smile";
 export type Brand = { id: string; name: string; url: string; color: string; glyph: Glyph };
 
 export const BRANDS = {
@@ -8,13 +8,16 @@ export const BRANDS = {
   google: { id: "google", name: "Google", url: "https://deepmind.google/models/gemini/", color: "#4285f4", glyph: "peak" },
   xai: { id: "xai", name: "xAI", url: "https://x.ai", color: "#71717a", glyph: "slash" },
   perplexity: { id: "perplexity", name: "Perplexity", url: "https://www.perplexity.ai", color: "#20b8cd", glyph: "diamond" },
-  deepseek: { id: "deepseek", name: "DeepSeek", url: "https://www.deepseek.com", color: "#4d6bfe", glyph: "dot" },
-  zai: { id: "zai", name: "Z.ai", url: "https://z.ai", color: "#2563eb", glyph: "dot" },
-  qwen: { id: "qwen", name: "Qwen", url: "https://qwen.ai", color: "#7c3aed", glyph: "dot" },
-  moonshot: { id: "moonshot", name: "Moonshot AI", url: "https://www.moonshot.ai", color: "#0ea5e9", glyph: "dot" },
-  minimax: { id: "minimax", name: "MiniMax", url: "https://www.minimax.io", color: "#ef4444", glyph: "dot" },
-  mistral: { id: "mistral", name: "Mistral AI", url: "https://mistral.ai", color: "#f97316", glyph: "dot" },
-  meta: { id: "meta", name: "Meta", url: "https://www.llama.com", color: "#2563eb", glyph: "dot" },
+  deepseek: { id: "deepseek", name: "DeepSeek", url: "https://www.deepseek.com/en", color: "#4d6bfe", glyph: "whale" },
+  zai: { id: "zai", name: "Z.ai", url: "https://z.ai", color: "#2563eb", glyph: "zed" },
+  qwen: { id: "qwen", name: "Qwen", url: "https://qwen.ai", color: "#7c3aed", glyph: "hexa" },
+  moonshot: { id: "moonshot", name: "Moonshot AI (Kimi)", url: "https://www.kimi.com", color: "#0ea5e9", glyph: "moon" },
+  minimax: { id: "minimax", name: "MiniMax", url: "https://www.minimax.io", color: "#ef4444", glyph: "wave" },
+  mistral: { id: "mistral", name: "Mistral AI", url: "https://mistral.ai", color: "#f97316", glyph: "blocks" },
+  meta: { id: "meta", name: "Meta", url: "https://www.llama.com", color: "#2563eb", glyph: "loop" },
+  nvidia: { id: "nvidia", name: "NVIDIA", url: "https://www.nvidia.com/en-us/ai/", color: "#76b900", glyph: "eye" },
+  tencent: { id: "tencent", name: "Tencent Hunyuan", url: "https://hunyuan.tencent.com", color: "#0ea5e9", glyph: "penguin" },
+  amazon: { id: "amazon", name: "Amazon Nova", url: "https://aws.amazon.com/nova/", color: "#f59e0b", glyph: "smile" },
 } satisfies Record<string, Brand>;
 
 export type BrandId = keyof typeof BRANDS;
@@ -40,6 +43,9 @@ const RULES: Array<[RegExp, BrandId]> = [
   [/kimi|moonshot/, "moonshot"],
   [/minimax/, "minimax"],
   [/mistral|mixtral|codestral/, "mistral"],
+  [/nvidia|nemotron/, "nvidia"],
+  [/tencent|hunyuan|^hy\d/, "tencent"],
+  [/amazon|^nova/, "amazon"],
   [/llama|^meta/, "meta"],
 ];
 

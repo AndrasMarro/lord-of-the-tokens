@@ -32,6 +32,7 @@ export function LordBadge({ title, lang, worn = false, amount }: BadgeProps) {
     <span className={`lord-badge lord-badge-${title} ${worn ? "lord-badge-worn" : ""}`} title={t.lordRanges[title]}>
       <svg viewBox="0 0 16 16" aria-hidden="true">{EMBLEM[title]}</svg>
       {t.lordTitles[title]}
+      {worn && <span className="lord-badge-check" aria-label={t.awardEquipped}>✓</span>}
       {amount && <span className="lord-badge-amt">{amount}</span>}
     </span>
   );

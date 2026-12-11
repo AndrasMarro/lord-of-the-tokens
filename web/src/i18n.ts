@@ -346,6 +346,8 @@ export type Translations = {
   awardsTitle: string;
   awardsHelp: string;
   topLordsTitle: string;
+  awardsInfoLabel: string;
+  awardsOnGitHub: (name: string) => string;
   mostUsed: {
     title: string;
     communityTitle: string;
@@ -689,7 +691,7 @@ export const translations: Record<Lang, Translations> = {
     profileStreak: "Aktuelle Serie",
     settingsTitlesTitle: "Deine Titel",
     settingsNoTitle: "Noch kein Titel. Wer in einem Zeitraum auf Platz 1 der Rangliste steht, trägt ihn.",
-    settingsTitlesHelp: "Alle Titel, die du hältst, sehen die anderen neben deinem Namen. Der mit dem Ring ist der, den du trägst. Ausrüsten kannst du ihn oben in der Rangliste.",
+    settingsTitlesHelp: "Alle Titel, die du hältst, sehen die anderen neben deinem Namen. Der mit dem Haken ist der, den du trägst. Ausrüsten kannst du ihn oben in der Rangliste.",
     lordRanges: {
       day: "Platz 1 heute",
       week: "Platz 1 der letzten 7 Tage",
@@ -698,6 +700,8 @@ export const translations: Record<Lang, Translations> = {
     },
     awardsTitle: "Auszeichnungen",
     topLordsTitle: "Top Lords",
+    awardsInfoLabel: "Wie funktionieren die Titel?",
+    awardsOnGitHub: (name) => `${name} auf GitHub öffnen`,
     mostUsed: {
       title: "Meistgenutzt",
       communityTitle: "In der Community",
@@ -1227,7 +1231,7 @@ export const translations: Record<Lang, Translations> = {
     profileStreak: "Current streak",
     settingsTitlesTitle: "Your titles",
     settingsNoTitle: "No title yet. Whoever is first on the leaderboard in a range holds it.",
-    settingsTitlesHelp: "Everyone sees every title you hold next to your name. The one with a ring is the one you wear. You equip it at the top of the leaderboard.",
+    settingsTitlesHelp: "Everyone sees every title you hold next to your name. The one with a check mark is the one you wear. You equip it at the top of the leaderboard.",
     lordRanges: {
       day: "First place today",
       week: "First place over the last 7 days",
@@ -1236,6 +1240,8 @@ export const translations: Record<Lang, Translations> = {
     },
     awardsTitle: "Awards",
     topLordsTitle: "Top Lords",
+    awardsInfoLabel: "How do the titles work?",
+    awardsOnGitHub: (name) => `Open ${name} on GitHub`,
     mostUsed: {
       title: "Most used",
       communityTitle: "In the community",

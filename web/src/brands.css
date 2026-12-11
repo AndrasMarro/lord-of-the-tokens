@@ -3,3 +3,5 @@
 .maker-mark { display: inline-grid; place-items: center; flex: none; border-radius: 5px; background: color-mix(in srgb, currentColor 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 30%, transparent); }
 .maker-link { color: inherit; font: inherit; letter-spacing: inherit; text-decoration: none; overflow: hidden; text-overflow: ellipsis; }
 .maker-link:hover, .maker-link:focus-visible { text-decoration: underline; text-decoration-color: var(--gold-accent); text-underline-offset: 3px; }
+.maker-ph { color: var(--text-muted); font-weight: 700; font-family: var(--font-mono); line-height: 1; }
+.seg-btn .maker-mark, .seg-btn .maker-ph { margin-right: 0.45rem; }

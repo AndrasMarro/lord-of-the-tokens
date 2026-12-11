@@ -13,18 +13,23 @@
 /* Awards list in the account settings */
 
 /* Title tiles at the top of the leaderboard */
-.lords { margin: 1.1rem 0 1.3rem; }
+.lords { margin: 1rem 0 1.2rem; padding-top: 0.8rem; padding-bottom: 0.9rem; }
 .lords { text-align: center; }
-.lords-title { margin: 0 0 0.3rem; font-family: var(--font-display); font-size: 1.25rem; }
-.lords-help { margin: 0 auto 0.8rem; max-width: 62ch; font-size: 0.82rem; }
+.lords-head { display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-bottom: 0.55rem; }
+.lords-title { margin: 0; font-family: var(--font-display); font-size: 1.15rem; }
+.lords-info-btn { width: 1.35rem; height: 1.35rem; display: inline-grid; place-items: center; font: italic 700 0.78rem/1 Georgia, serif; color: var(--text-secondary); background: transparent; border: 1px solid var(--border-divider); border-radius: 50%; cursor: pointer; transition: color 0.15s, border-color 0.15s, background 0.15s; }
+.lords-info-btn:hover, .lords-info-btn[aria-expanded="true"] { color: var(--gold-accent); border-color: var(--border-gold); background: var(--gold-tint); }
+.lords-info { max-width: 62ch; margin: 0 auto 0.8rem; padding: 0.7rem 0.9rem; text-align: left; font-size: 0.82rem; border: 1px solid var(--border-divider); border-radius: 8px; background: color-mix(in srgb, var(--bg-panel) 60%, transparent); }
+.lords-info p { margin: 0 0 0.5rem; }
+.lords-info ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+.lords-info li { display: flex; align-items: center; gap: 0.6rem; }
 .lords-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.6rem; }
-.lord-tile { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.25rem; padding: 0.8rem 0.8rem; border: 1px solid var(--border-divider); border-radius: 8px; background: var(--bg-elevated); font-size: 0.85rem; }
+.lord-tile { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.3rem; padding: 0.65rem 0.8rem 0.7rem; border: 1px solid var(--border-divider); border-radius: 8px; background: var(--bg-elevated); font-size: 0.85rem; }
 .lord-tile-equipped { border-color: var(--border-gold); background: var(--gold-tint); }
-.lord-range { font-size: 0.76rem; }
 .lord-holder { font-size: 1rem; overflow-wrap: anywhere; }
 .lord-tile .btn { margin-top: 0.3rem; }
 
-/* Crown next to a name, ring around the worn title, amount inside a badge */
+/* Crown next to a name, check mark on the worn title, amount inside a badge */
 .lord-mark { width: 1.05rem; height: 1.05rem; flex: none; fill: currentColor; }
 .lord-mark-day { color: #059669; }
 .lord-mark-week { color: #2563eb; }
@@ -33,8 +38,8 @@
 :root[data-theme="dark"] .lord-mark-day { color: #34d399; }
 :root[data-theme="dark"] .lord-mark-week { color: #60a5fa; }
 :root[data-theme="dark"] .lord-mark-month { color: #a78bfa; }
-.lord-badge-worn { box-shadow: 0 0 0 2px var(--bg-panel), 0 0 0 3.5px currentColor; }
-.lord-badge-tokens.lord-badge-worn { box-shadow: 0 0 0 2px var(--bg-panel), 0 0 0 3.5px #b45309, 0 2px 10px color-mix(in srgb, #f59e0b 40%, transparent); }
+.lord-badge-worn { font-weight: 800; }
+.lord-badge-check { font-size: 0.72rem; margin-right: -0.05rem; }
 .lord-badge-amt { margin-left: 0.15rem; padding-left: 0.4rem; border-left: 1px solid currentColor; font-weight: 500; opacity: 0.85; }
 .lb-titles { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.15rem 0 0.35rem; }
 .settings-titles { list-style: none; margin: 0 0 0.4rem; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
@@ -50,9 +55,12 @@
 .lord-tile-month { --lc: #8b5cf6; }
 .lord-tile-tokens { --lc: #f59e0b; }
 .lord-tile:hover { transform: translateY(-2px); box-shadow: 0 8px 22px color-mix(in srgb, var(--lc) 18%, transparent); }
+.lord-holder-link { display: inline-flex; align-items: center; gap: 0.35rem; color: inherit; text-decoration: none; font-weight: 700; }
+.lord-holder-link:hover, .lord-holder-link:focus-visible { color: var(--gold-accent); text-decoration: underline; text-underline-offset: 3px; }
+.lord-holder-link svg { opacity: 0.6; flex: none; }
 .lord-tile-equipped { border-color: color-mix(in srgb, var(--lc) 70%, transparent); background: color-mix(in srgb, var(--lc) 9%, var(--bg-panel)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--lc) 40%, transparent), 0 6px 24px color-mix(in srgb, var(--lc) 22%, transparent); }
-.lord-score { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; margin-top: 0.1rem; }
-.lord-score-num { font-family: var(--font-mono); font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em; color: var(--lc); }
+.lord-score { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0.1rem 0.45rem; }
+.lord-score-num { font-family: var(--font-mono); font-size: 1rem; font-weight: 700; letter-spacing: -0.01em; color: var(--lc); }
 .lord-score-unit { font-family: var(--font-mono); font-size: 0.6rem; font-weight: 700; letter-spacing: 0.18em; padding: 0.05rem 0.45rem; border-radius: 999px; color: var(--lc); background: color-mix(in srgb, var(--lc) 14%, transparent); }
 :root[data-theme="dark"] .lord-tile-week .lord-score-num, :root[data-theme="dark"] .lord-tile-week .lord-score-unit { color: #60a5fa; }
 :root[data-theme="dark"] .lord-tile-month .lord-score-num, :root[data-theme="dark"] .lord-tile-month .lord-score-unit { color: #a78bfa; }
@@ -61,9 +69,7 @@
 .btn-equipped:hover .eq-on, .btn-equipped:focus-visible .eq-on { display: none; }
 .btn-equipped:hover .eq-off, .btn-equipped:focus-visible .eq-off { display: inline; }
 .lord-marks { display: inline-flex; align-items: center; gap: 0.2rem; }
-.lord-marks-item { display: inline-flex; padding: 0.1rem; border-radius: 999px; }
-.lord-marks-worn { box-shadow: 0 0 0 1.5px currentColor; background: color-mix(in srgb, currentColor 10%, transparent); }
-.lord-marks-worn .lord-mark { filter: none; }
+.lord-marks-item { display: inline-flex; }
 @media (prefers-reduced-motion: no-preference) {
   .lord-tile-pop { animation: lord-pop 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
   .lord-tile-pop .lord-badge { animation: lord-badge-pop 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
