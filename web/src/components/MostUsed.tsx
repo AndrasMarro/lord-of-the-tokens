@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import type { CommunityItem, CommunityUsage } from "../community";
 import { numberLocale, translations, type Lang } from "../i18n";
 import { WORLD_USAGE } from "../worldUsage";
+import type { ReactNode } from "react";
+import { ModelName, ToolName } from "./Brand";
 import { formatCompactTokens, TOOL_LABELS } from "./UsageChart";
 
 type Props = {
@@ -16,14 +18,14 @@ type Props = {
 
 type State = { status: "loading" } | { status: "error" } | { status: "ok"; data: CommunityUsage };
 
-function Bars({ items }: { items: Array<{ key: string; name: string; hint?: string; value: string; share: number }> }) {
+function Bars({ items }: { items: Array<{ key: string; name: string; node: ReactNode; hint?: string; value: string; share: number }> }) {
   return (
     <ul className="breakdown-list">
       {items.map((i) => (
         <li key={i.key} className="breakdown-item">
           <div className="breakdown-row">
             <span className="breakdown-name" title={i.name}>
-              {i.name}
+              {i.node}
               {i.hint && <span className="muted most-used-hint"> {i.hint}</span>}
             </span>
             <span className="breakdown-value">{i.value}</span>
@@ -61,6 +63,7 @@ export function MostUsed({ lang, days, rangeName, loadCommunity }: Props) {
     return items.slice(0, 8).map((i) => ({
       key: `${i.tool}/${i.model ?? ""}`,
       name: i.model ?? TOOL_LABELS[i.tool] ?? i.tool,
+      node: i.model ? <ModelName model={i.model} /> : <ToolName tool={i.tool} label={TOOL_LABELS[i.tool] ?? i.tool} />,
       hint: withTool ? TOOL_LABELS[i.tool] ?? i.tool : undefined,
       value: `${formatCompactTokens(i.tokens)} \u00b7 ${t.users(i.users)}`,
       share: share(i.tokens, max),
@@ -72,6 +75,7 @@ export function MostUsed({ lang, days, rangeName, loadCommunity }: Props) {
   const world = WORLD_USAGE.models.map((m) => ({
     key: `${m.author}/${m.model}`,
     name: m.model,
+    node: <ModelName model={m.model} author={m.author} />,
     hint: m.author,
     value: tera(m.tokens),
     share: share(m.tokens, worldMax),

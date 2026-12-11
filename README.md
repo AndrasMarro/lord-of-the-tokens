@@ -168,6 +168,8 @@ Every day with usage lights a flame. The dashboard shows your streak (days in a 
 - No e-mail address in our own tables. We keep your GitHub id, user name and avatar. GitHub passes your e-mail to the sign-in service (Supabase), which holds it internally. We do not use it.
 - You decide who sees your numbers: public, connections only, or private. Enforced in the database, not just in the interface.
 - **Delete everything with one click**, or **download everything** (JSON or CSV), in the account settings.
+- **Installable app:** use your browser's *Install* button (Chrome, Edge) or *Add to Home Screen*. A service worker keeps the app files so it opens at once, even offline. Numbers and sign-in data are never cached by it.
+- **Maker marks and links:** every tool and model shows the colour of its maker and links to the maker's page.
 - Data centre in the EU (Ireland). The privacy notice covers GDPR (EU) and FADP (Switzerland). You find it in the app's footer.
 
 Numbers come from your computer, so a determined person can fake them. The database only rejects unknown tools and impossible dates. It cannot tell whether a token count is real. This is a leaderboard among friends, not a tamper-proof competition.

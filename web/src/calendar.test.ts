@@ -19,6 +19,7 @@ describe("buildCalendar", () => {
     const c = buildCalendar(pts({ "2026-12-10": 500, "2026-12-09": 100, "2026-01-05": 40 }), "2026-12-10", 53);
     expect(c.active).toBe(3);
     expect(c.best).toBe(500);
+    expect(c.bestDate).toBe("2026-12-10");
     for (const w of c.weeks) expect(new Date(`${w[0]!.date}T00:00:00Z`).getUTCDay()).toBe(1);
   });
 
@@ -37,6 +38,7 @@ describe("buildCalendar", () => {
   it("handles no usage at all", () => {
     const c = buildCalendar([], "2026-12-10", 4);
     expect(c.active).toBe(0);
+    expect(c.bestDate).toBeNull();
     expect(c.weeks.flat().every((d) => d === null || d.level === 0)).toBe(true);
   });
 });

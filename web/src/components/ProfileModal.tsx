@@ -12,6 +12,7 @@ import { streakOf } from "../streak";
 import { DayDetail } from "./DayDetail";
 import { Flame } from "./StreakCard";
 import { Modal } from "./Modal";
+import { ToolName } from "./Brand";
 import { formatCompactTokens, formatExactTokens, TOOL_LABELS, UsageBarChart } from "./UsageChart";
 
 type Props = {
@@ -73,7 +74,7 @@ function Body({ lang, theme, rows }: { lang: Lang; theme: Theme; rows: DailyRow[
             <ul className="day-list">
               {b.byTool.map((x) => (
                 <li key={x.key}>
-                  <span>{TOOL_LABELS[x.key] ?? x.key}</span>
+                  <ToolName tool={x.key} label={TOOL_LABELS[x.key] ?? x.key} />
                   <span className="day-num">
                     {fmt(x.tokens)} <span className="muted">· {Math.round((x.tokens / sum.score) * 100)} %</span>
                   </span>
@@ -139,7 +140,7 @@ export function ProfileModal({ lang, theme, entry, titles, loadUsage, onClose }:
           <div className="profile-head-meta">
             <div className="profile-tools">
               {titles.map((x) => <LordBadge key={x} title={x} lang={lang} />)}
-              {entry.tools?.map((x) => <span key={x} className="lb-tool-pill">{TOOL_LABELS[x] ?? x}</span>)}
+              {entry.tools?.map((x) => <span key={x} className="lb-tool-pill"><ToolName tool={x} label={TOOL_LABELS[x] ?? x} link={false} /></span>)}
             </div>
             {ghUrl && (
               <a className="btn btn-secondary btn-xs profile-gh" href={ghUrl} target="_blank" rel="noopener noreferrer">

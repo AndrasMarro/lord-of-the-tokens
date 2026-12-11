@@ -3,6 +3,7 @@ import { CACHE_WRITE_SHARE, costOf, formatUsd, priceOf } from "../cost";
 import { numberLocale, translations, type Lang } from "../i18n";
 import type { DailyRow } from "../series";
 import { Modal } from "./Modal";
+import { ModelName } from "./Brand";
 import { TOOL_LABELS } from "./UsageChart";
 import "../eco.css";
 
@@ -42,7 +43,7 @@ export function CostModal({ lang, open, rows, rangeName, onClose }: Props) {
                 {priced.slice(0, 10).map((l) => (
                   <li key={`${l.tool}|${l.model}`}>
                     <div className="day-model-top">
-                      <span className="day-model-name">{l.model}</span>
+                      <span className="day-model-name"><ModelName model={l.model} /></span>
                       <span className="day-num">{formatUsd(l.usd ?? 0, locale)}</span>
                     </div>
                     <div className="day-bar" aria-hidden="true">
@@ -62,7 +63,7 @@ export function CostModal({ lang, open, rows, rangeName, onClose }: Props) {
               <ul className="day-list">
                 {unpriced.slice(0, 8).map((l) => (
                   <li key={`${l.tool}|${l.model}`}>
-                    <span>{l.model} <span className="muted">· {TOOL_LABELS[l.tool] ?? l.tool}</span></span>
+                    <span><ModelName model={l.model} /> <span className="muted">· {TOOL_LABELS[l.tool] ?? l.tool}</span></span>
                   </li>
                 ))}
               </ul>

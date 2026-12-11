@@ -1,3 +1,4 @@
+import { ToolMark } from "./Brand";
 import { TOOL_LABELS } from "./UsageChart";
 
 type ToolFilterProps = {
@@ -26,6 +27,7 @@ export function ToolFilter({ tools, value, onChange, allLabel, ariaLabel }: Tool
           className={`seg-btn ${value === tool ? "seg-btn-active" : ""}`}
           onClick={() => onChange(tool)}
         >
+          <ToolMark tool={tool} />
           {TOOL_LABELS[tool] ?? tool}
         </button>
       ))}

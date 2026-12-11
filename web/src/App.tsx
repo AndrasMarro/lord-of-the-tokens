@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { buildDemoHours, mergeHourSpellings, type HourRow } from "./dayDetail";
-import { RANGES, bucketSeries, mergeModelSpellings, rangeDays, rowsInRange, toSeries, type DailyRow, type Granularity, type Range } from "./series";
+import { RANGES, bucketSeries, mergeModelSpellings, toBreakdown, rangeDays, rowsInRange, toSeries, type DailyRow, type Granularity, type Range } from "./series";
 import { TodayHours } from "./components/TodayHours";
 import { parseCommunity, type CommunityUsage } from "./community";
 import {
@@ -21,36 +21,40 @@ import {
 } from "./motion";
 import { formatExactTokens, UsageBarChart } from "./components/UsageChart";
 import { SyncPanel } from "./components/SyncPanel";
-import { AccountSettings, type ConnectionsStatus } from "./components/AccountSettings";
-import { ProfileModal } from "./components/ProfileModal";
-import { LordMark } from "./components/LordBadge";
+import type { ConnectionsStatus } from "./components/AccountSettings";
+import { LordMarks } from "./components/LordBadge";
 import { parseLords, titlesOf, type Lord, type LordTitle } from "./lords";
 import { Landing } from "./components/Landing";
-import { Tutorial } from "./components/Tutorial";
 import { buildLoginCommand, detectOS, type OS } from "./os";
-import { DayDetail } from "./components/DayDetail";
-import { EcoModal } from "./components/EcoModal";
 import { ecoFigures, ecoOf } from "./eco";
 import { StreakCard } from "./components/StreakCard";
+import { PwaBar } from "./components/PwaBar";
 import { YearCalendar } from "./components/YearCalendar";
 import { dailyCsv, downloadText, exportJson, type HourlyRow } from "./exportData";
 import { canRememberFolders, ensureRead, filesOf, forgetFolders, loadFolders, pickFolder, rememberFolder, type Dir } from "./folderMemory";
-import { CostModal } from "./components/CostModal";
 import { costOf, formatUsd } from "./cost";
-import { Tour } from "./components/Tour";
 import { TOUR_STEPS, type StepId } from "./tour";
-import { PrivacyPage } from "./components/PrivacyPage";
-import { ImprintPage } from "./components/ImprintPage";
 import { imprintReady } from "./imprint";
 import { ToolFilter } from "./components/ToolFilter";
 import { clearGitHubConnectionsCache, getGitHubConnections, GitHubRateLimitError } from "./githubGraph";
 import { UsageBreakdown } from "./components/UsageBreakdown";
 import {
-  LeaderboardPage,
   type LeaderboardEntry,
   type TimeframeDays,
   type Visibility,
 } from "./components/LeaderboardPage";
+// Modals and secondary pages load in their own files after the first paint; the first screen only needs the code above.
+const AccountSettings = lazy(() => import("./components/AccountSettings").then((m) => ({ default: m.AccountSettings })));
+const ProfileModal = lazy(() => import("./components/ProfileModal").then((m) => ({ default: m.ProfileModal })));
+const Tutorial = lazy(() => import("./components/Tutorial").then((m) => ({ default: m.Tutorial })));
+const DayDetail = lazy(() => import("./components/DayDetail").then((m) => ({ default: m.DayDetail })));
+const EcoModal = lazy(() => import("./components/EcoModal").then((m) => ({ default: m.EcoModal })));
+const CostModal = lazy(() => import("./components/CostModal").then((m) => ({ default: m.CostModal })));
+const Tour = lazy(() => import("./components/Tour").then((m) => ({ default: m.Tour })));
+const PrivacyPage = lazy(() => import("./components/PrivacyPage").then((m) => ({ default: m.PrivacyPage })));
+const ImprintPage = lazy(() => import("./components/ImprintPage").then((m) => ({ default: m.ImprintPage })));
+const LeaderboardPage = lazy(() => import("./components/LeaderboardPage").then((m) => ({ default: m.LeaderboardPage })));
+
 import "./App.css";
 import "./layout.css";
 import "./modal.css";
@@ -620,6 +624,9 @@ export default function App() {
   }, [demoMode, session?.user?.id, route, leaderboardTick, demoTitle]);
 
   async function handleEquipTitle(next: LordTitle | null) {
+    // Optimistic: the ring moves at once, the server answer only corrects it if saving failed.
+    const me = effectiveUserId;
+    setLords((prev) => prev.map((l) => (l.user_id === me ? { ...l, equipped: l.title === next } : l)));
     if (demoMode) {
       setDemoTitle(next);
       return;
@@ -632,10 +639,7 @@ export default function App() {
       .update({ equipped_title: next })
       .eq("id", session.user.id);
     setSavingTitle(false);
-    if (updErr) {
-      setError(updErr.message);
-      return;
-    }
+    if (updErr) setError(updErr.message);
     setLeaderboardTick((n) => n + 1);
   }
 
@@ -673,6 +677,7 @@ export default function App() {
   );
   const cost = useMemo(() => costOf(shownRows), [shownRows]);
   const yearSeries = useMemo(() => toSeries(shownRows, 371, todayZurich), [shownRows, todayZurich]);
+  const yearTools = useMemo(() => toBreakdown(rows.filter((r) => r.date > new Date(Date.parse(todayZurich) - 371 * 86_400_000).toISOString().slice(0, 10))).byTool, [rows, todayZurich]);
   const eco = useMemo(() => ecoOf(rangeRows), [rangeRows]);
   const newestDay = useMemo(() => rows.reduce<string | null>((m, r) => (m === null || r.date > m ? r.date : m), null), [rows]);
   const todayTokens = series[series.length - 1]?.tokens ?? 0;
@@ -1157,7 +1162,7 @@ export default function App() {
                     </span>
                   )}
                   <span className="username">{displayName}</span>
-                  {myTitles.length > 0 && <LordMark title={myTitles[0].title} label={t.lordTitles[myTitles[0].title]} />}
+                  <LordMarks lords={myTitles} lang={lang} />
                 </button>
                 <button className="btn-logout" onClick={handleLogout}>
                   {t.signOut}
@@ -1192,8 +1197,10 @@ export default function App() {
             </section>
           )}
 
-          {route === "privacy" && <PrivacyPage lang={lang} />}
-          {route === "imprint" && <ImprintPage lang={lang} />}
+          <Suspense fallback={null}>
+            {route === "privacy" && <PrivacyPage lang={lang} />}
+            {route === "imprint" && <ImprintPage lang={lang} />}
+          </Suspense>
 
           {accountDeleted && !isAuthenticated && route !== "privacy" && route !== "imprint" && (
             <section className="card" role="status">
@@ -1360,7 +1367,7 @@ export default function App() {
                 </section>
 
                 {!loadingData && range === "all" && rows.length > 0 && (
-                  <YearCalendar series={yearSeries} today={todayZurich} lang={lang} onSelectDay={setSelectedDay} />
+                  <YearCalendar series={yearSeries} today={todayZurich} lang={lang} tools={yearTools} activeTool={activeTool} onSelectTool={setDashTool} onSelectDay={setSelectedDay} />
                 )}
 
                 {!loadingData && rows.length > 0 && (
@@ -1398,6 +1405,7 @@ export default function App() {
             authReady &&
             isAuthenticated &&
             route === "leaderboard" && (
+              <Suspense fallback={<p className="muted" role="status">…</p>}>
               <LeaderboardPage
                 lang={lang}
                 entries={leaderboard}
@@ -1416,11 +1424,12 @@ export default function App() {
                 realtimeLive={realtimeLive}
                 lastSynced={lastSynced}
               />
+              </Suspense>
             )}
         </main>
 
         {isAuthenticated && (
-          <>
+          <Suspense fallback={null}>
             <Tour
               lang={lang}
               open={tourOpen}
@@ -1479,9 +1488,10 @@ export default function App() {
               deleting={deletingAccount}
               onDelete={handleDeleteAccount}
             />
-          </>
+          </Suspense>
         )}
 
+        <PwaBar lang={lang} />
         <footer className="footer">
           <span>{t.footerPrivacyNote}</span>
           <nav className="footer-links" aria-label={t.privacyNavAriaLabel}>

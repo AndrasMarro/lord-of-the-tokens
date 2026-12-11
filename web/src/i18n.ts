@@ -254,9 +254,13 @@ export type Translations = {
   includeCache: string;
   includeCacheTitle: string;
   lordTitles: Record<LordTitle, string>;
+  pwa: { updateReady: string; reload: string; offline: string; installText: string; install: string; dismiss: string };
   year: {
     title: string;
-    summary: (active: number, best: string) => string;
+    summary: (active: number) => string;
+    bestDay: string;
+    toolsTitle: string;
+    toolsHelp: string;
     less: string;
     more: string;
     day: (date: string, tokens: string) => string;
@@ -653,9 +657,20 @@ export const translations: Record<Lang, Translations> = {
       disclaimer: "Alles wird im Browser aus deinen Tageszahlen gerechnet, es wird nichts gespeichert oder gesendet. Das ist keine Klimabilanz.",
     },
     lordTitles: { day: "Lord des Tages", week: "Lord der Woche", month: "Lord des Monats", tokens: "Lord of the Tokens" },
+    pwa: {
+      updateReady: "Neue Version bereit.",
+      reload: "Neu laden",
+      offline: "Offline: Die App läuft aus dem Speicher, Zahlen aktualisieren sich wieder mit Verbindung.",
+      installText: "Als App installieren?",
+      install: "Installieren",
+      dismiss: "Nicht mehr fragen",
+    },
     year: {
       title: "Aktivität im Jahr",
-      summary: (active, best) => `${active} aktive Tage in den letzten 12 Monaten · stärkster Tag ${best}`,
+      summary: (active) => `${active} aktive Tage in den letzten 12 Monaten`,
+      bestDay: "Stärkster Tag",
+      toolsTitle: "Genutzt mit",
+      toolsHelp: "Klick auf ein Tool filtert den Kalender.",
       less: "Weniger",
       more: "Mehr",
       day: (date, tokens) => `${date}: ${tokens} Tokens`,
@@ -970,7 +985,7 @@ export const translations: Record<Lang, Translations> = {
         "GitHub (Anmeldung und Auslieferung dieser Website über GitHub Pages; GitHub kann dabei technische Zugriffsdaten wie die IP-Adresse verarbeiten) und Supabase (Datenbank und Anmeldedienst, Rechenzentrum in der EU, Irland). Beide Anbieter sind Unternehmen mit Sitz in den USA. Eine Übermittlung in Drittländer lässt sich daher nicht ausschließen.",
       ] },
       { heading: "Browser-Speicher", paragraphs: [
-        "Wir setzen keine Tracking- oder Werbe-Cookies und laden keine Schriften oder Skripte von Fremdservern. Im lokalen Speicher deines Browsers liegen deine Anmeldesitzung sowie die Einstellungen für Sprache und Design.",
+        "Wir setzen keine Tracking- oder Werbe-Cookies und laden keine Schriften oder Skripte von Fremdservern. Im lokalen Speicher deines Browsers liegen deine Anmeldesitzung sowie die Einstellungen für Sprache und Design. Ein Service Worker legt die Dateien der App (Seite, Skripte, Styles, Schriften, Symbole) im Browser-Cache ab, damit sie schneller und auch offline startet. Zahlen, Profile und Anmeldedaten gehören nicht dazu: Anfragen an die Datenbank und an GitHub laufen am Service Worker vorbei.",
       ] },
       { heading: "Rechtsgrundlage", paragraphs: [
         "Die Verarbeitung erfolgt zur Bereitstellung des Dienstes (Art. 6 Abs. 1 lit. b DSGVO) und auf Grundlage deiner Einwilligung, wenn du Daten hochlädst und dein Profil sichtbar lässt (Art. 6 Abs. 1 lit. a DSGVO). Für Nutzende in der Schweiz gelten die entsprechenden Grundsätze des DSG.",
@@ -1180,9 +1195,20 @@ export const translations: Record<Lang, Translations> = {
       disclaimer: "Everything is computed in your browser from your daily counters, nothing is stored or sent. This is not a carbon footprint.",
     },
     lordTitles: { day: "Lord of the Day", week: "Lord of the Week", month: "Lord of the Month", tokens: "Lord of the Tokens" },
+    pwa: {
+      updateReady: "New version ready.",
+      reload: "Reload",
+      offline: "Offline: the app runs from storage, numbers refresh once you are back online.",
+      installText: "Install as an app?",
+      install: "Install",
+      dismiss: "Do not ask again",
+    },
     year: {
       title: "Activity over the year",
-      summary: (active, best) => `${active} active days in the last 12 months · best day ${best}`,
+      summary: (active) => `${active} active days in the last 12 months`,
+      bestDay: "Biggest day",
+      toolsTitle: "Used with",
+      toolsHelp: "Click a tool to filter the calendar.",
       less: "Less",
       more: "More",
       day: (date, tokens) => `${date}: ${tokens} tokens`,
@@ -1497,7 +1523,7 @@ export const translations: Record<Lang, Translations> = {
         "GitHub (sign-in and delivery of this website through GitHub Pages; GitHub may process technical access data such as your IP address) and Supabase (database and sign-in service, data centre in the EU, Ireland). Both providers are US-based companies, so a transfer to third countries cannot be ruled out.",
       ] },
       { heading: "Browser storage", paragraphs: [
-        "We use no tracking or advertising cookies and load no fonts or scripts from third-party servers. Your browser’s local storage holds your sign-in session and your language and theme settings.",
+        "We use no tracking or advertising cookies and load no fonts or scripts from third-party servers. Your browser’s local storage holds your sign-in session and your language and theme settings. A service worker keeps the app’s files (page, scripts, styles, fonts, icons) in the browser cache so it starts faster and offline. Numbers, profiles and sign-in data are not part of it: requests to the database and to GitHub bypass the service worker.",
       ] },
       { heading: "Legal basis", paragraphs: [
         "Processing is based on providing the service (Art. 6(1)(b) GDPR) and on your consent when you upload data and keep your profile visible (Art. 6(1)(a) GDPR). For users in Switzerland the corresponding principles of the FADP apply.",

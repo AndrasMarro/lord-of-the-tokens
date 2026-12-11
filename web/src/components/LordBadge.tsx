@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { translations, type Lang } from "../i18n";
-import type { LordTitle } from "../lords";
+import { LORD_RANK, type Lord, type LordTitle } from "../lords";
 import "../lords.css";
 
 /** One emblem per title: sun, star, moon and, for the top one, the crown. */
@@ -44,5 +44,24 @@ export function LordMark({ title, label }: { title: LordTitle; label: string }) 
       <title>{label}</title>
       {EMBLEM[title]}
     </svg>
+  );
+}
+
+/**
+ * Every title a person holds as a row of emblems, the highest on the left (crown, moon, star, sun).
+ * The one they wear gets a ring. Someone with three titles shows three marks, not only the crown.
+ */
+export function LordMarks({ lords, lang }: { lords: Lord[]; lang: Lang }) {
+  const t = translations[lang];
+  const held = [...lords].sort((a, b) => LORD_RANK.indexOf(a.title) - LORD_RANK.indexOf(b.title));
+  if (held.length === 0) return null;
+  return (
+    <span className="lord-marks">
+      {held.map((l) => (
+        <span key={l.title} className={`lord-marks-item ${l.equipped ? "lord-marks-worn" : ""}`}>
+          <LordMark title={l.title} label={`${t.lordTitles[l.title]}${l.equipped ? ` (${t.awardEquipped})` : ""}`} />
+        </span>
+      ))}
+    </span>
   );
 }

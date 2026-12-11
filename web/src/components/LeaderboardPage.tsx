@@ -8,7 +8,7 @@ import {
 import { getGitHubConnections, GitHubRateLimitError } from "../githubGraph";
 import { titlesOf, type Lord, type LordTitle } from "../lords";
 import { rankEntries, scoreOf } from "../ranking";
-import { LordBadge, LordMark } from "./LordBadge";
+import { LordBadge, LordMarks } from "./LordBadge";
 import { LordsPanel } from "./LordsPanel";
 import { MostUsed } from "./MostUsed";
 import type { CommunityUsage } from "../community";
@@ -211,7 +211,7 @@ export function LeaderboardPage({
             <span className="telemetry-label">{t.lbFirstPlace}</span>
             <span className="telemetry-sub-value lb-hero-name">
               {first ? (first.username || t.unknownUser) : "–"}
-              {firstHeld.length > 0 && <LordMark title={firstHeld[0].title} label={t.lordTitles[firstHeld[0].title]} />}
+              <LordMarks lords={firstHeld} lang={lang} />
             </span>
             {first && <span className="muted lb-hero-score">{formatExactTokens(scoreOf(first, includeCache), lang)}</span>}
           </div>
@@ -336,7 +336,7 @@ export function LeaderboardPage({
                       >
                         {entry.username || t.unknownUser}
                       </button>
-                      {held.length > 0 && <LordMark title={held[0].title} label={t.lordTitles[held[0].title]} />}
+                      <LordMarks lords={held} lang={lang} />
                       {isMe && <span className="lb-badge">{t.youBadge}</span>}
                       {entry.tools?.map((tool) => (
                         <span key={tool} className="lb-tool-pill">

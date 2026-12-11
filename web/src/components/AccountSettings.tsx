@@ -2,7 +2,7 @@ import { translations, type Lang } from "../i18n";
 import { formatExactTokens } from "./UsageChart";
 import type { Lord } from "../lords";
 import { DeleteAccount } from "./DeleteAccount";
-import { LordBadge, LordMark } from "./LordBadge";
+import { LordBadge, LordMarks } from "./LordBadge";
 import type { Visibility } from "./LeaderboardPage";
 import { Modal } from "./Modal";
 
@@ -54,7 +54,7 @@ export function AccountSettings(p: Props) {
           <span className="avatar avatar-fallback" aria-hidden="true">{p.displayName[0]?.toUpperCase()}</span>
         )}
         <span>{t.settingsSignedInAs} <strong>{p.displayName}</strong></span>
-        {p.titles.length > 0 && <LordMark title={p.titles[0].title} label={t.lordTitles[p.titles[0].title]} />}
+        <LordMarks lords={p.titles} lang={p.lang} />
       </div>
 
       <h3 className="day-h">{t.settingsTitlesTitle}</h3>

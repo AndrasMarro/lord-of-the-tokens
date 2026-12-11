@@ -22,7 +22,6 @@
 .lord-tile-equipped { border-color: var(--border-gold); background: var(--gold-tint); }
 .lord-range { font-size: 0.76rem; }
 .lord-holder { font-size: 1rem; overflow-wrap: anywhere; }
-.lord-score { font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-secondary); }
 .lord-tile .btn { margin-top: 0.3rem; }
 
 /* Crown next to a name, ring around the worn title, amount inside a badge */
@@ -42,3 +41,34 @@
 .settings-titles li { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem; }
 .settings-who .lord-mark { width: 1.2rem; height: 1.2rem; }
 .user-pill .lord-mark { width: 0.95rem; height: 0.95rem; }
+
+/* Top lords: one colour per title, the number in that colour with its unit, a pop when a title is put on */
+.lord-tile { --lc: #f59e0b; position: relative; overflow: hidden; transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s, border-color 0.25s, background 0.25s; }
+.lord-tile::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--lc); opacity: 0.85; }
+.lord-tile-day { --lc: #10b981; }
+.lord-tile-week { --lc: #3b82f6; }
+.lord-tile-month { --lc: #8b5cf6; }
+.lord-tile-tokens { --lc: #f59e0b; }
+.lord-tile:hover { transform: translateY(-2px); box-shadow: 0 8px 22px color-mix(in srgb, var(--lc) 18%, transparent); }
+.lord-tile-equipped { border-color: color-mix(in srgb, var(--lc) 70%, transparent); background: color-mix(in srgb, var(--lc) 9%, var(--bg-panel)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--lc) 40%, transparent), 0 6px 24px color-mix(in srgb, var(--lc) 22%, transparent); }
+.lord-score { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; margin-top: 0.1rem; }
+.lord-score-num { font-family: var(--font-mono); font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em; color: var(--lc); }
+.lord-score-unit { font-family: var(--font-mono); font-size: 0.6rem; font-weight: 700; letter-spacing: 0.18em; padding: 0.05rem 0.45rem; border-radius: 999px; color: var(--lc); background: color-mix(in srgb, var(--lc) 14%, transparent); }
+:root[data-theme="dark"] .lord-tile-week .lord-score-num, :root[data-theme="dark"] .lord-tile-week .lord-score-unit { color: #60a5fa; }
+:root[data-theme="dark"] .lord-tile-month .lord-score-num, :root[data-theme="dark"] .lord-tile-month .lord-score-unit { color: #a78bfa; }
+.btn-equipped { color: var(--text-primary); background: color-mix(in srgb, var(--lc) 18%, transparent); border: 1px solid color-mix(in srgb, var(--lc) 60%, transparent); }
+.btn-equipped .eq-off { display: none; }
+.btn-equipped:hover .eq-on, .btn-equipped:focus-visible .eq-on { display: none; }
+.btn-equipped:hover .eq-off, .btn-equipped:focus-visible .eq-off { display: inline; }
+.lord-marks { display: inline-flex; align-items: center; gap: 0.2rem; }
+.lord-marks-item { display: inline-flex; padding: 0.1rem; border-radius: 999px; }
+.lord-marks-worn { box-shadow: 0 0 0 1.5px currentColor; background: color-mix(in srgb, currentColor 10%, transparent); }
+.lord-marks-worn .lord-mark { filter: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .lord-tile-pop { animation: lord-pop 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
+  .lord-tile-pop .lord-badge { animation: lord-badge-pop 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
+  .lord-tile-pop::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, color-mix(in srgb, var(--lc) 35%, transparent) 50%, transparent 70%); transform: translateX(-100%); animation: lord-shine 0.8s ease-out; pointer-events: none; }
+  @keyframes lord-pop { 0% { transform: scale(1); } 35% { transform: scale(1.045); } 100% { transform: scale(1); } }
+  @keyframes lord-badge-pop { 0% { transform: scale(1) rotate(0); } 40% { transform: scale(1.22) rotate(-4deg); } 100% { transform: scale(1) rotate(0); } }
+  @keyframes lord-shine { to { transform: translateX(100%); } }
+}

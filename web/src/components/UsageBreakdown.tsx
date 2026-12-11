@@ -1,11 +1,12 @@
 import { useMemo } from "react";
 import { toBreakdown, type DailyRow, type Share } from "../series";
 import { translations, type Lang } from "../i18n";
+import { ModelName, ToolName } from "./Brand";
 import { formatCompactTokens, formatExactTokens, TOOL_LABELS } from "./UsageChart";
 
 type Props = { rows: DailyRow[]; lang: Lang };
 
-function ShareList({ title, shares, lang }: { title: string; shares: Share[]; lang: Lang }) {
+function ShareList({ title, shares, lang, kind }: { title: string; shares: Share[]; lang: Lang; kind?: "tool" | "model" }) {
   const total = shares.reduce((sum, s) => sum + s.tokens, 0);
   return (
     <div className="breakdown-group">
@@ -17,7 +18,13 @@ function ShareList({ title, shares, lang }: { title: string; shares: Share[]; la
             <li key={s.key} className="breakdown-item">
               <div className="breakdown-row">
                 <span className="breakdown-name" title={s.key}>
-                  {TOOL_LABELS[s.key] ?? s.key}
+                  {kind === "tool" ? (
+                    <ToolName tool={s.key} label={TOOL_LABELS[s.key] ?? s.key} />
+                  ) : kind === "model" ? (
+                    <ModelName model={s.key} />
+                  ) : (
+                    (TOOL_LABELS[s.key] ?? s.key)
+                  )}
                 </span>
                 <span className="breakdown-value" title={formatExactTokens(s.tokens, lang)}>
                   {formatCompactTokens(s.tokens)}
@@ -45,9 +52,9 @@ export function UsageBreakdown({ rows, lang }: Props) {
   ];
   return (
     <section className="card breakdown-card" aria-label={t.breakdownAriaLabel}>
-      <ShareList title={t.breakdownByTool} shares={b.byTool} lang={lang} />
+      <ShareList title={t.breakdownByTool} shares={b.byTool} lang={lang} kind="tool" />
       <ShareList title={t.breakdownByType} shares={typeShares} lang={lang} />
-      <ShareList title={t.breakdownTopModels} shares={b.topModels} lang={lang} />
+      <ShareList title={t.breakdownTopModels} shares={b.topModels} lang={lang} kind="model" />
       <details className="cache-explain">
         <summary>{t.cacheExplainTitle}</summary>
         {t.cacheExplainText.map((x) => <p key={x}>{x}</p>)}

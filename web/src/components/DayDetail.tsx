@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { costOf, formatUsd } from "../cost";
 import { formatLongDate, numberLocale, translations, type Lang } from "../i18n";
 import {
@@ -12,6 +12,7 @@ import {
 } from "../dayDetail";
 import type { DailyRow } from "../series";
 import { Modal } from "./Modal";
+import { ModelName, ToolMark, ToolName } from "./Brand";
 import { formatCompactTokens, formatExactTokens, TOOL_LABELS } from "./UsageChart";
 
 type Props = {
@@ -40,7 +41,7 @@ function Chips({
   label: string;
   allLabel: string;
   value: string | null;
-  options: { key: string; label: string }[];
+  options: { key: string; label: string; mark?: ReactNode }[];
   onChange: (v: string | null) => void;
 }) {
   return (
@@ -50,6 +51,7 @@ function Chips({
       </button>
       {options.map((o) => (
         <button key={o.key} type="button" className={`seg-btn ${value === o.key ? "seg-btn-active" : ""}`} aria-pressed={value === o.key} onClick={() => onChange(o.key)}>
+          {o.mark}
           {o.label}
         </button>
       ))}
@@ -136,7 +138,7 @@ export function DayDetail({ lang, date, rows, loadHours, onClose }: Props) {
   }, [date, loadHours]);
 
   // Models can only be narrowed down once a tool is chosen (or there is only one tool).
-  const toolOptions = (all?.tools ?? []).map((x) => ({ key: x.tool, label: TOOL_LABELS[x.tool] ?? x.tool }));
+  const toolOptions = (all?.tools ?? []).map((x) => ({ key: x.tool, label: TOOL_LABELS[x.tool] ?? x.tool, mark: <ToolMark tool={x.tool} /> }));
   const modelScope = (all?.models ?? []).filter((m) => filter.tool === null ? toolOptions.length === 1 : m.tool === filter.tool);
   const modelOptions = modelScope.length > 1 ? modelScope.map((m) => ({ key: m.model, label: m.model })) : [];
 
@@ -190,7 +192,7 @@ export function DayDetail({ lang, date, rows, loadHours, onClose }: Props) {
                   <ul className="day-list">
                     {d.tools.map((x) => (
                       <li key={x.tool}>
-                        <span>{TOOL_LABELS[x.tool] ?? x.tool}</span>
+                        <ToolName tool={x.tool} label={TOOL_LABELS[x.tool] ?? x.tool} />
                         <span className="day-num">{fmt(x.score)}</span>
                       </li>
                     ))}
@@ -203,7 +205,7 @@ export function DayDetail({ lang, date, rows, loadHours, onClose }: Props) {
                 {d.models.map((m) => (
                   <li key={`${m.tool}|${m.model}`}>
                     <div className="day-model-top">
-                      <span className="day-model-name">{m.model}</span>
+                      <span className="day-model-name"><ModelName model={m.model} /></span>
                       <span className="day-num">{fmt(m.score)}</span>
                     </div>
                     <div className="day-bar" aria-hidden="true">

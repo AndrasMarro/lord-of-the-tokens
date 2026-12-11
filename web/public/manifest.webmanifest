@@ -1,0 +1,25 @@
+{
+  "id": "/lord-of-the-tokens/",
+  "name": "Lord of the Tokens",
+  "short_name": "Lord of the Tokens",
+  "description": "Live dashboard and leaderboard for your AI token usage. Only counters, never prompts.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f7f4ee",
+  "theme_color": "#b45309",
+  "lang": "en",
+  "categories": ["developer", "productivity", "utilities"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Leaderboard", "url": "./#/leaderboard", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Overview", "url": "./#/", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+  ]
+}

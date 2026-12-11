@@ -2,7 +2,7 @@ import type { SeriesPoint } from "./series";
 
 export type CalendarDay = { date: string; tokens: number; level: 0 | 1 | 2 | 3 | 4 };
 /** One entry per week, Monday first; null for the days after today. */
-export type Calendar = { weeks: Array<Array<CalendarDay | null>>; active: number; best: number };
+export type Calendar = { weeks: Array<Array<CalendarDay | null>>; active: number; best: number; bestDate: string | null };
 
 const parse = (iso: string) => {
   const [y, m, d] = iso.split("-").map(Number);
@@ -28,6 +28,7 @@ export function buildCalendar(series: SeriesPoint[], today: string, weeks = 53):
 
   let active = 0;
   let best = 0;
+  let bestDate: string | null = null;
   const grid: Calendar["weeks"] = [];
   for (let w = 0; w < weeks; w++) {
     const col: Array<CalendarDay | null> = [];
@@ -40,10 +41,13 @@ export function buildCalendar(series: SeriesPoint[], today: string, weeks = 53):
       const date = new Date(t).toISOString().slice(0, 10);
       const tokens = tokensOf.get(date) ?? 0;
       if (tokens > 0) active++;
-      best = Math.max(best, tokens);
+      if (tokens > best) {
+        best = tokens;
+        bestDate = date;
+      }
       col.push({ date, tokens, level: level(tokens) });
     }
     grid.push(col);
   }
-  return { weeks: grid, active, best };
+  return { weeks: grid, active, best, bestDate };
 }

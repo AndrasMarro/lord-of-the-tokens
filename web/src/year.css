@@ -20,3 +20,26 @@
 .year-today { outline: 1.5px solid var(--gold-accent); outline-offset: 1px; }
 .year-legend { display: flex; align-items: center; justify-content: flex-end; gap: 3px; margin-top: 0.6rem; font-size: 0.7rem; color: var(--text-muted); }
 .year-legend span { margin: 0 0.3rem; }
+
+/* Right column: year, biggest day, tool chips */
+.year-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 280px); gap: 1.4rem 2rem; align-items: start; }
+.year-main { min-width: 0; }
+.year-side { display: flex; flex-direction: column; gap: 1rem; padding-left: 1.4rem; border-left: 1px solid var(--border-divider); }
+.year-years { margin: 0; font-family: var(--font-mono); font-size: 1.7rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1; color: var(--text-primary); }
+.year-bestday { display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; padding: 0.6rem 0.8rem; text-align: left; font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--border-gold); border-radius: 8px; background: var(--gold-tint); }
+.year-bestday:disabled { cursor: default; }
+.year-bestday:not(:disabled):hover { box-shadow: 0 4px 16px color-mix(in srgb, var(--gold-accent) 25%, transparent); }
+.year-best-num { font-family: var(--font-mono); font-size: 1.1rem; font-weight: 700; color: var(--gold-accent); }
+.year-best-num span { font-size: 0.58rem; letter-spacing: 0.18em; padding: 0.05rem 0.4rem; border-radius: 999px; background: var(--gold-tint); }
+.year-tools-title { margin: 0 0 0.4rem; }
+.year-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.year-chip { position: relative; overflow: hidden; display: flex; align-items: center; gap: 0.5rem; width: 100%; padding: 0.35rem 0.6rem; font: inherit; font-size: 0.82rem; color: var(--text-primary); text-align: left; cursor: pointer; border: 1px solid var(--border-divider); border-radius: 999px; background: transparent; transition: border-color 0.2s, background 0.2s; }
+.year-chip:hover { border-color: var(--border-gold); }
+.year-chip-on { border-color: var(--gold-accent); background: var(--gold-tint); }
+.year-chip-n { margin-left: auto; font-family: var(--font-mono); font-size: 0.74rem; color: var(--text-secondary); }
+.year-chip-bar { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--gold-accent); opacity: 0.7; }
+.year-best { outline: 1.5px solid var(--gold-accent); outline-offset: 1px; }
+@media (max-width: 860px) {
+  .year-layout { grid-template-columns: 1fr; }
+  .year-side { padding-left: 0; border-left: 0; border-top: 1px solid var(--border-divider); padding-top: 1rem; }
+}
