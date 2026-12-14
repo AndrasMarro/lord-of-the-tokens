@@ -536,7 +536,7 @@ export const translations: Record<Lang, Translations> = {
     syncTabAuto: "Auto-Sync",
     syncTabManual: "Ordner-Upload",
     autoSyncDesc:
-      "Ein Befehl im Terminal richtet Echtzeit-Hooks (Claude Code) und 60s-Hintergrund-Sync für alle drei Tools ein.",
+      "Ein Befehl im Terminal richtet den Claude-Code-Hook und unter Linux/macOS einen 60s-Hintergrund-Sync für alle vier lokalen Tools ein (Windows: nur Claude-Code-Hook).",
     createToken: "Sync-Token erzeugen",
     creatingToken: "Erzeuge…",
     tokenOneTimeWarning: "Einmalig angezeigt – im Terminal einfügen:",
@@ -816,7 +816,7 @@ export const translations: Record<Lang, Translations> = {
     exportBusy: "Wird erstellt …",
     exportFailed: "Der Download ist fehlgeschlagen. Versuche es gleich noch einmal.",
     deleteTitle: "Konto und Daten löschen",
-    deleteIntro: "Löscht dein Konto endgültig: Profil, Sync-Token und alle hochgeladenen Zahlen. Das kann nicht rückgängig gemacht werden. Deine lokalen Log-Dateien bleiben unberührt.",
+    deleteIntro: "Löscht dein Konto endgültig: Profil, Sync-Token, Verbindungen und alle hochgeladenen Zahlen sowie den lokalen Browser-Speicher dieser App. Das kann nicht rückgängig gemacht werden. Deine lokalen Log-Dateien bleiben unberührt; einen eingerichteten Auto-Sync (Hook/Cron/LaunchAgent) entfernst du bei Bedarf lokal wie in der Anleitung beschrieben.",
     deleteStart: "Konto und alle Daten löschen",
     deleteConfirmText: "Bist du sicher? Alle deine Daten werden sofort und endgültig gelöscht.",
     deleteConfirm: "Ja, endgültig löschen",
@@ -999,7 +999,9 @@ export const translations: Record<Lang, Translations> = {
         "GitHub (Anmeldung und Auslieferung dieser Website über GitHub Pages; GitHub kann dabei technische Zugriffsdaten wie die IP-Adresse verarbeiten) und Supabase (Datenbank und Anmeldedienst, Rechenzentrum in der EU, Irland). Beide Anbieter sind Unternehmen mit Sitz in den USA. Eine Übermittlung in Drittländer lässt sich daher nicht ausschließen.",
       ] },
       { heading: "Browser-Speicher", paragraphs: [
-        "Wir setzen keine Tracking- oder Werbe-Cookies und laden keine Schriften oder Skripte von Fremdservern. Im lokalen Speicher deines Browsers liegen deine Anmeldesitzung sowie die Einstellungen für Sprache und Design. Ein Service Worker legt die Dateien der App (Seite, Skripte, Styles, Schriften, Symbole) im Browser-Cache ab, damit sie schneller und auch offline startet. Zahlen, Profile und Anmeldedaten gehören nicht dazu: Anfragen an die Datenbank und an GitHub laufen am Service Worker vorbei.",
+        "Wir setzen keine Tracking- oder Werbe-Cookies und laden keine Schriften oder Skripte von Fremdservern (Profilbilder werden von GitHub geladen).",
+        "Im lokalen Speicher (localStorage) deines Browsers liegen deine Anmeldesitzung, Sprache, Design, gewählte Diagramm-Ansichten, der Zeitpunkt deines letzten Browser-Uploads sowie (für 30 Minuten) deine abgerufene GitHub-Kontaktliste. In Chrome, Edge und Opera speichert der Browser zusätzlich Verweise auf gemerkte Log-Ordner lokal in IndexedDB; nichts davon verlässt dein Gerät. Beim Löschen deines Kontos werden diese lokalen Browser-Einträge ebenfalls entfernt.",
+        "Ein Service Worker legt die Dateien der App (Seite, Skripte, Styles, Schriften, Symbole) im Browser-Cache ab, damit sie schneller und auch offline startet. Zahlen, Profile und Anmeldedaten gehören nicht dazu: Anfragen an die Datenbank und an GitHub laufen am Service Worker vorbei.",
       ] },
       { heading: "Rechtsgrundlage", paragraphs: [
         "Die Verarbeitung erfolgt zur Bereitstellung des Dienstes (Art. 6 Abs. 1 lit. b DSGVO) und auf Grundlage deiner Einwilligung, wenn du Daten hochlädst und dein Profil sichtbar lässt (Art. 6 Abs. 1 lit. a DSGVO). Für Nutzende in der Schweiz gelten die entsprechenden Grundsätze des DSG.",
@@ -1081,7 +1083,7 @@ export const translations: Record<Lang, Translations> = {
     syncTabAuto: "Auto-Sync",
     syncTabManual: "Folder upload",
     autoSyncDesc:
-      "One terminal command sets up real-time hooks (Claude Code) and 60s background sync for all three tools.",
+      "One terminal command sets up the Claude Code hook and, on Linux/macOS, a 60s background sync for all four local tools (Windows: Claude Code hook only).",
     createToken: "Generate sync token",
     creatingToken: "Generating…",
     tokenOneTimeWarning: "Shown once — paste into your terminal:",
@@ -1361,7 +1363,7 @@ export const translations: Record<Lang, Translations> = {
     exportBusy: "Building …",
     exportFailed: "The download failed. Please try again in a moment.",
     deleteTitle: "Delete account and data",
-    deleteIntro: "Permanently deletes your account: profile, sync token and all uploaded counts. This cannot be undone. Your local log files are not touched.",
+    deleteIntro: "Permanently deletes your account: profile, sync token, connections, all uploaded counts and this app's local browser storage. This cannot be undone. Your local log files are not touched; if you installed auto-sync (hook/cron/LaunchAgent), remove it locally as shown in the guide.",
     deleteStart: "Delete account and all data",
     deleteConfirmText: "Are you sure? All your data will be deleted immediately and permanently.",
     deleteConfirm: "Yes, delete permanently",
@@ -1544,7 +1546,9 @@ export const translations: Record<Lang, Translations> = {
         "GitHub (sign-in and delivery of this website through GitHub Pages; GitHub may process technical access data such as your IP address) and Supabase (database and sign-in service, data centre in the EU, Ireland). Both providers are US-based companies, so a transfer to third countries cannot be ruled out.",
       ] },
       { heading: "Browser storage", paragraphs: [
-        "We use no tracking or advertising cookies and load no fonts or scripts from third-party servers. Your browser’s local storage holds your sign-in session and your language and theme settings. A service worker keeps the app’s files (page, scripts, styles, fonts, icons) in the browser cache so it starts faster and offline. Numbers, profiles and sign-in data are not part of it: requests to the database and to GitHub bypass the service worker.",
+        "We use no tracking or advertising cookies and load no fonts or scripts from third-party servers (profile pictures are loaded from GitHub).",
+        "Your browser's local storage (localStorage) holds your sign-in session, language, theme, chosen chart views, the timestamp of your last browser upload and (for 30 minutes) your fetched GitHub contact list. In Chrome, Edge and Opera the browser also stores handles to remembered log folders locally in IndexedDB; none of it leaves your device. Deleting your account clears these local browser entries too.",
+        "A service worker keeps the app's files (page, scripts, styles, fonts, icons) in the browser cache so it starts faster and offline. Numbers, profiles and sign-in data are not part of it: requests to the database and to GitHub bypass the service worker.",
       ] },
       { heading: "Legal basis", paragraphs: [
         "Processing is based on providing the service (Art. 6(1)(b) GDPR) and on your consent when you upload data and keep your profile visible (Art. 6(1)(a) GDPR). For users in Switzerland the corresponding principles of the FADP apply.",

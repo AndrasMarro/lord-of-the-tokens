@@ -254,7 +254,7 @@ MIT. See [LICENSE](LICENSE).
 
 **Titel:** Wer in der Rangliste auf Platz 1 steht, ist *Lord des Tages*, *der Woche*, *des Monats* oder *Lord of the Tokens* (insgesamt). In den Konto-Einstellungen unter *Auszeichnungen* rüstest du einen davon aus, dann sehen ihn alle neben deinem Namen.
 
-**Geheimnis:** Irgendwo versteckt sich eine Seite, die grob schätzt, wie viel Strom, Wasser und CO₂ hinter deinen Tokens stecken. Es ist eine Schätzung mit mindestens Faktor drei Unsicherheit, mit Quellenangaben.
+**Fußabdruck:** Unter dem geschätzten API-Wert findest du eine grobe Schätzung, wie viel Strom, Wasser und CO₂ hinter deinen Tokens stecken (mit mindestens Faktor drei Unsicherheit und Quellenangaben).
 
 **Datenschutz:** Gespeichert werden nur Zähler pro Tag, Tool, Modell und volle Stunde. Nie Prompts, Antworten oder Pfade. Du wählst *Öffentlich*, *Nur Kontakte* oder *Privat* und löschst alles mit einem Klick. Rechenzentrum in der EU. Die Datenschutzerklärung nach DSGVO und DSG steht im Footer der App.
 

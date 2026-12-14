@@ -5,9 +5,9 @@ import {
   springKeyframes,
   useAnimatedNumber,
 } from "../motion";
-import { getGitHubConnections, GitHubRateLimitError } from "../githubGraph";
+import { getGitHubConnections, GitHubRateLimitError, type GitHubContact } from "../githubGraph";
 import { titlesOf, type Lord, type LordTitle } from "../lords";
-import { rankEntries, scoreOf } from "../ranking";
+import { filterByContacts, rankEntries, scoreOf } from "../ranking";
 import { LordBadge, LordMarks } from "./LordBadge";
 import { LordsPanel } from "./LordsPanel";
 import { MostUsed } from "./MostUsed";
@@ -21,6 +21,7 @@ import {
 
 export type LeaderboardEntry = {
   user_id: string;
+  github_id?: string | null;
   username: string | null;
   avatar_url: string | null;
   input_tokens: number;
@@ -89,7 +90,7 @@ export function LeaderboardPage({
   // Off by default: the score is input + output. The switch only changes this view, never the titles.
   const [includeCache, setIncludeCache] = useState(false);
   const [contactsOnly, setContactsOnly] = useState(false);
-  const [contacts, setContacts] = useState<Set<string> | null>(null);
+  const [contacts, setContacts] = useState<GitHubContact[] | null>(null);
   const [contactsState, setContactsState] = useState<"idle" | "loading" | "rate" | "error">("idle");
   const myLogin = allEntries.find((e) => e.user_id === currentUserId)?.username ?? null;
 
@@ -98,9 +99,9 @@ export function LeaderboardPage({
     let live = true;
     setContactsState("loading");
     getGitHubConnections(myLogin)
-      .then((set) => {
+      .then((list) => {
         if (!live) return;
-        setContacts(new Set(set.map((c) => c.login)));
+        setContacts(list);
         setContactsState("idle");
       })
       .catch((err) => {
@@ -115,9 +116,7 @@ export function LeaderboardPage({
     const visible =
       !contactsOnly || !contacts
         ? allEntries
-        : allEntries.filter(
-            (e) => e.user_id === currentUserId || contacts.has((e.username ?? "").toLowerCase())
-          );
+        : filterByContacts(allEntries, currentUserId, contacts);
     return rankEntries(visible, includeCache);
   }, [allEntries, contactsOnly, contacts, currentUserId, includeCache]);
 
@@ -321,6 +320,7 @@ export function LeaderboardPage({
                       className="avatar"
                       src={entry.avatar_url}
                       alt={entry.username || t.participantFallbackAlt}
+                      referrerPolicy="no-referrer"
                     />
                   ) : (
                     <span className="avatar avatar-fallback" aria-hidden="true">

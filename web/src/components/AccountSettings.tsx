@@ -49,7 +49,7 @@ export function AccountSettings(p: Props) {
     <Modal open={p.open} onClose={p.onClose} title={t.settingsTitle} closeLabel={t.modalClose}>
       <div className="settings-who">
         {p.avatarUrl ? (
-          <img className="avatar" src={p.avatarUrl} alt="" />
+          <img className="avatar" src={p.avatarUrl} alt="" referrerPolicy="no-referrer" />
         ) : (
           <span className="avatar avatar-fallback" aria-hidden="true">{p.displayName[0]?.toUpperCase()}</span>
         )}

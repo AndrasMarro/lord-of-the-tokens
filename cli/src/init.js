@@ -22,7 +22,12 @@ export function shellQuote(value) {
  * @param {string} [platform]
  */
 export function hookCommand(entryPath, platform = process.platform) {
-  if (platform === "win32") return `node "${entryPath.replace(/\\/g, "/")}" sync --quiet`;
+  if (platform === "win32") {
+    if (/["$`%\r\n]/.test(entryPath)) {
+      throw new Error(`Unsafe characters in hook path: ${entryPath}`);
+    }
+    return `node "${entryPath.replace(/\\/g, "/")}" sync --quiet`;
+  }
   return `node ${shellQuote(entryPath)} sync --quiet`;
 }
 

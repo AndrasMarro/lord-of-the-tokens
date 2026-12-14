@@ -66,10 +66,12 @@ async function runLogin(args) {
   const flags = parseFlags(args);
   const url = typeof flags.url === "string" ? flags.url.trim() : "";
   const anonKey = typeof flags.key === "string" ? flags.key.trim() : "";
-  const token = typeof flags.token === "string" ? flags.token.trim() : "";
+  const rawToken =
+    typeof flags.token === "string" ? flags.token : (process.env.LOTT_TOKEN ?? "");
+  const token = rawToken.trim();
 
   if (!url || !anonKey || !token) {
-    console.error("Verwendung: lott login --url <url> --key <key> --token <token>");
+    console.error("Verwendung: LOTT_TOKEN=<token> lott login --url <url> --key <key>");
     process.exitCode = 1;
     return false;
   }

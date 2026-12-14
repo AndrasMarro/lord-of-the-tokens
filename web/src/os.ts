@@ -28,11 +28,16 @@ export function logPaths(os: OS): Array<{ tool: string; path: string }> {
  * Invoke-WebRequest there) and a temp file instead of a pipe, because PowerShell re-encodes piped text.
  */
 export function buildLoginCommand(os: OS, setupUrl: string, url: string, key: string, token: string): string {
-  const args = `--url ${url} --key ${key} --token ${token}`;
+  const args = `--url ${url} --key ${key}`;
   if (os === "windows") {
-    return `curl.exe -fsSL -o "$env:TEMP\\lott-setup.js" ${setupUrl}; node "$env:TEMP\\lott-setup.js" ${args}`;
+    return (
+      `curl.exe -fsSL -o "$env:TEMP\\lott-setup.js" ${setupUrl}; ` +
+      `$env:LOTT_TOKEN="${token}"; ` +
+      `try { node "$env:TEMP\\lott-setup.js" ${args} } ` +
+      `finally { Remove-Item Env:LOTT_TOKEN -ErrorAction SilentlyContinue; Remove-Item "$env:TEMP\\lott-setup.js" -ErrorAction SilentlyContinue }`
+    );
   }
-  return `curl -fsSL ${setupUrl} | node - ${args}`;
+  return `curl -fsSL ${setupUrl} | LOTT_TOKEN=${token} node - ${args}`;
 }
 
 /** Runs the installed CLI later. There is no global `lott` command, setup.js only writes lott.mjs. */

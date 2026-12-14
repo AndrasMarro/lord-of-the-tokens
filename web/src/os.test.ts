@@ -30,18 +30,21 @@ describe("logPaths", () => {
 
 describe("buildLoginCommand / cliCommand", () => {
   const args = ["https://x.github.io/app/setup.js", "https://p.supabase.co", "KEY", "TOKEN"] as const;
-  it("pipes curl into node on mac and linux", () => {
+  it("pipes curl into node with LOTT_TOKEN in env (not argv) on mac and linux", () => {
     expect(buildLoginCommand("linux", ...args)).toBe(
-      "curl -fsSL https://x.github.io/app/setup.js | node - --url https://p.supabase.co --key KEY --token TOKEN",
+      "curl -fsSL https://x.github.io/app/setup.js | LOTT_TOKEN=TOKEN node - --url https://p.supabase.co --key KEY",
     );
     expect(buildLoginCommand("mac", ...args)).toBe(buildLoginCommand("linux", ...args));
   });
 
-  it("uses curl.exe and a temp file on windows, never the curl alias or a pipe", () => {
+  it("uses curl.exe, LOTT_TOKEN env var, and cleans up temp file and env var on windows", () => {
     const cmd = buildLoginCommand("windows", ...args);
     expect(cmd.startsWith("curl.exe ")).toBe(true);
     expect(cmd).not.toContain("|");
-    expect(cmd).toContain("--token TOKEN");
+    expect(cmd).not.toContain("--token");
+    expect(cmd).toContain('$env:LOTT_TOKEN="TOKEN"');
+    expect(cmd).toContain('Remove-Item Env:LOTT_TOKEN');
+    expect(cmd).toContain('Remove-Item "$env:TEMP\\lott-setup.js"');
   });
 
   it("runs the installed script directly, there is no global lott command", () => {

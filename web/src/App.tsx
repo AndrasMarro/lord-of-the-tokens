@@ -36,7 +36,8 @@ import { costOf, formatUsd } from "./cost";
 import { TOUR_STEPS, type StepId } from "./tour";
 import { imprintReady } from "./imprint";
 import { ToolFilter } from "./components/ToolFilter";
-import { clearGitHubConnectionsCache, getGitHubConnections, GitHubRateLimitError } from "./githubGraph";
+import { getGitHubConnections, GitHubRateLimitError } from "./githubGraph";
+import { clearLocalAppData } from "./localCleanup";
 import { UsageBreakdown } from "./components/UsageBreakdown";
 import {
   type LeaderboardEntry,
@@ -61,8 +62,10 @@ import "./modal.css";
 
 type Profile = {
   username: string | null;
+  github_id?: string | null;
   avatar_url: string | null;
   visibility?: Visibility;
+  equipped_title?: LordTitle | null;
 };
 
 type Route = "overview" | "leaderboard" | "privacy" | "imprint";
@@ -519,7 +522,7 @@ export default function App() {
         initial
           ? client
               .from("profiles")
-              .select("username, avatar_url, visibility")
+              .select("username, github_id, avatar_url, visibility, equipped_title")
               .eq("id", userId)
               .maybeSingle()
           : Promise.resolve({ data: null, error: null }),
@@ -640,6 +643,7 @@ export default function App() {
       .eq("id", session.user.id);
     setSavingTitle(false);
     if (updErr) setError(updErr.message);
+    else setProfile((prev) => (prev ? { ...prev, equipped_title: next } : prev));
     setLeaderboardTick((n) => n + 1);
   }
 
@@ -869,7 +873,21 @@ export default function App() {
       }
       const day = todayZurichDate();
       if (kind === "json") {
-        downloadText(`lord-of-the-tokens-${day}.json`, "application/json", exportJson({ username: profile?.username ?? null, visibility: profile?.visibility ?? null }, daily, hourly));
+        downloadText(
+          `lord-of-the-tokens-${day}.json`,
+          "application/json",
+          exportJson(
+            {
+              username: profile?.username ?? null,
+              github_id: profile?.github_id ?? null,
+              avatar_url: profile?.avatar_url ?? null,
+              visibility: profile?.visibility ?? null,
+              equipped_title: profile?.equipped_title ?? null,
+            },
+            daily,
+            hourly,
+          ),
+        );
       } else {
         downloadText(`lord-of-the-tokens-${day}.csv`, "text/csv", dailyCsv(daily));
       }
@@ -890,7 +908,9 @@ export default function App() {
       setError(t.deleteFailed);
       return;
     }
-    clearGitHubConnectionsCache();
+    await clearLocalAppData();
+    setSavedDirs([]);
+    setLastUpload(null);
     // The server session is already gone with the user; only clear this browser.
     await supabase.auth.signOut({ scope: "local" });
     setDeletingAccount(false);
@@ -1155,7 +1175,7 @@ export default function App() {
                   onClick={() => setSettingsOpen(true)}
                 >
                   {avatarUrl ? (
-                    <img className="avatar" src={avatarUrl} alt="" />
+                    <img className="avatar" src={avatarUrl} alt="" referrerPolicy="no-referrer" />
                   ) : (
                     <span className="avatar avatar-fallback" aria-hidden="true">
                       {displayName[0].toUpperCase()}

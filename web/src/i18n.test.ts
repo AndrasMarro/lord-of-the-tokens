@@ -53,3 +53,22 @@ describe("formatAgo", () => {
     expect(formatAgo(new Date("2026-12-10T11:55:00Z"), "de", now)).toBe("vor 5 Minuten");
   });
 });
+
+describe("privacy and auto-sync copy accuracy", () => {
+  it("discloses IndexedDB folder handles and last-upload timestamp in both DE and EN privacy notices", () => {
+    const deStorage = translations.de.privacySections.find((s) => s.heading === "Browser-Speicher")?.paragraphs.join(" ") ?? "";
+    const enStorage = translations.en.privacySections.find((s) => s.heading === "Browser storage")?.paragraphs.join(" ") ?? "";
+
+    expect(deStorage).toMatch(/IndexedDB/i);
+    expect(deStorage).toMatch(/Upload/i);
+    expect(enStorage).toMatch(/IndexedDB/i);
+    expect(enStorage).toMatch(/upload/i);
+  });
+
+  it("does not say three tools in autoSyncDesc and notes Linux/macOS for the 60s background sync", () => {
+    expect(translations.de.autoSyncDesc).not.toMatch(/drei Tools/i);
+    expect(translations.en.autoSyncDesc).not.toMatch(/three tools/i);
+    expect(translations.de.autoSyncDesc).toMatch(/Linux\/macOS/i);
+    expect(translations.en.autoSyncDesc).toMatch(/Linux\/macOS/i);
+  });
+});

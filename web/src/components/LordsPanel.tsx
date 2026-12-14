@@ -62,10 +62,10 @@ export function LordsPanel({ lang, lords, currentUserId, saving, onEquip }: Prop
             <li key={title} className={`lord-tile lord-tile-${title} ${mine && lord?.equipped ? "lord-tile-equipped" : ""} ${popped === title ? "lord-tile-pop" : ""}`}>
               <LordBadge title={title} lang={lang} />
               <span className="lord-who">
-                {lord?.username ? (
+                {lord?.username && /^[A-Za-z0-9-]+$/.test(lord.username) ? (
                   <a
                     className="lord-holder lord-holder-link"
-                    href={`https://github.com/${encodeURIComponent(lord.username)}`}
+                    href={`https://github.com/${lord.username}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     title={t.awardsOnGitHub(lord.username)}

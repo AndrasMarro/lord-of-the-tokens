@@ -2,10 +2,18 @@ import type { DailyRow } from "./series";
 
 export type HourlyRow = { date: string; hour: number; tool: string; model: string; tokens: number };
 
-// A spreadsheet runs cells that start with = + - @ as formulas; model names come from log files, so defuse them.
+export type ExportProfile = {
+  username: string | null;
+  github_id: string | null;
+  avatar_url: string | null;
+  visibility: string | null;
+  equipped_title: string | null;
+};
+
+// A spreadsheet runs cells that start with = + - @ \t \r as formulas; model names come from log files, so defuse them.
 const csvCell = (v: string | number) => {
   let s = String(v);
-  if (/^[=+\-@]/.test(s)) s = `'${s}`;
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
@@ -18,7 +26,7 @@ export function dailyCsv(rows: DailyRow[]): string {
 
 /** Everything stored about the person, as the browser reads it: profile, daily counters, hourly counters. */
 export function exportJson(
-  profile: { username: string | null; visibility: string | null },
+  profile: ExportProfile,
   daily: DailyRow[],
   hourly: HourlyRow[],
   now = new Date(),

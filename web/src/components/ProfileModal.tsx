@@ -133,7 +133,7 @@ export function ProfileModal({ lang, theme, entry, titles, loadUsage, onClose }:
       {entry && (
         <div className="profile-head">
           {entry.avatar_url ? (
-            <img className="avatar avatar-lg" src={entry.avatar_url} alt="" />
+            <img className="avatar avatar-lg" src={entry.avatar_url} alt="" referrerPolicy="no-referrer" />
           ) : (
             <span className="avatar avatar-lg avatar-fallback" aria-hidden="true">{name[0]?.toUpperCase()}</span>
           )}

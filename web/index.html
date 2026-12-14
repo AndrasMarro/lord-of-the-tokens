@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
 
     <title>Lord of the Tokens – AI token leaderboard &amp; usage dashboard</title>
     <meta
@@ -73,12 +74,7 @@
       .boot a { color: #b45309; }
       :root[data-theme="dark"] .boot { color: #f4f4f6; }
     </style>
-    <script>
-      try {
-        var t = localStorage.getItem("lott_theme");
-        if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
-      } catch (e) {}
-    </script>
+    <script src="/theme-init.js"></script>
   </head>
   <body>
     <div id="root">
