@@ -19,6 +19,7 @@ import {
   defaultLogRoot,
   parseAllLogs,
 } from "./parse.js";
+import { dailyJson, formatDaily, todayZurich } from "./daily.js";
 import { formatReport } from "./report.js";
 import { syncUsage } from "./sync.js";
 
@@ -60,6 +61,20 @@ async function runReport(args) {
   const cache = await loadCache({ full: Boolean(parseFlags(args).full) });
   const rows = await collectUsageRows(cache);
   console.log(formatReport(rows));
+}
+
+async function runDaily(args) {
+  const flags = parseFlags(args);
+  const date = flags.date === undefined ? todayZurich() : flags.date;
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) {
+    console.error("Verwendung: lott daily [--week] [--json] [--date JJJJ-MM-TT]");
+    process.exitCode = 1;
+    return;
+  }
+  // Read-only like report: never saves the cache.
+  const rows = await collectUsageRows(await loadCache({ full: Boolean(flags.full) }));
+  const opts = { date, week: Boolean(flags.week) };
+  console.log(flags.json ? dailyJson(rows, opts) : formatDaily(rows, opts));
 }
 
 async function runLogin(args) {
@@ -161,6 +176,10 @@ async function main() {
   const [command, ...rest] = process.argv.slice(2);
   if (command === "report" || !command) {
     await runReport(rest);
+    return;
+  }
+  if (command === "daily") {
+    await runDaily(rest);
     return;
   }
   if (command === "login") {

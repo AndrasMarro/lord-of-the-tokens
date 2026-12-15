@@ -1,10 +1,10 @@
 const TOOL_LABELS = { "claude-code": "Claude Code", codex: "Codex", antigravity: "Antigravity", grok: "Grok", perplexity: "Perplexity" };
 
 // Own grouping instead of toLocaleString: some Node builds ship without German locale data.
-const num = (v) => String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-const label = (tool) => TOOL_LABELS[tool] ?? tool;
+export const num = (v) => String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+export const label = (tool) => TOOL_LABELS[tool] ?? tool;
 
-function table(header, body, textCols) {
+export function table(header, body, textCols) {
   const widths = header.map((h, i) => Math.max(h.length, ...body.map((r) => r[i].length)));
   const fmt = (r) =>
     r.map((c, i) => (textCols.has(i) ? c.padEnd(widths[i]) : c.padStart(widths[i]))).join("  ").trimEnd();
