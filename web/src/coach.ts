@@ -95,6 +95,37 @@ export function coachOf(rows: DailyRow[]): Coach {
   return { days, usd, enough, mix, whatIf };
 }
 
+/** The biggest day counts as an outlier from this many times the median day, with at least this many tokens (so tiny numbers never do). */
+export const OUTLIER_FACTOR = 3;
+export const OUTLIER_MIN_TOKENS = 100_000;
+/** Days with usage needed before a "typical day" means anything. */
+export const OUTLIER_MIN_DAYS = 5;
+
+/**
+ * The one day far above the rest, by the score (input + output). It says that the day stood out, not why: the counters
+ * hold no sessions or prompts. Null without enough days or when no day stands out.
+ */
+export function outlierOf(rows: DailyRow[]): { date: string; tokens: number; factor: number } | null {
+  const byDay = new Map<string, number>();
+  for (const r of rows) byDay.set(r.date, (byDay.get(r.date) ?? 0) + r.input_tokens + r.output_tokens);
+  const days = [...byDay.entries()].filter(([, n]) => n > 0);
+  if (days.length < OUTLIER_MIN_DAYS) return null;
+  const sorted = days.map(([, n]) => n).sort((a, b) => a - b);
+  const mid = sorted.length >> 1;
+  const median = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  const [date, tokens] = days.reduce((best, d) => (d[1] > best[1] ? d : best));
+  return median > 0 && tokens >= OUTLIER_MIN_TOKENS && tokens / median >= OUTLIER_FACTOR ? { date, tokens, factor: tokens / median } : null;
+}
+
+/**
+ * "Your next step", read roughly from how many different tools show usage in the rows (see spar-konzept.md, section 7):
+ * one tool: skills and MCP are the next step; several tools: splitting work up. No score, no judgement.
+ */
+export function nextStepOf(rows: DailyRow[]): { tools: number; next: "skills" | "agents" } | null {
+  const tools = new Set(rows.filter((r) => r.input_tokens + r.output_tokens > 0).map((r) => r.tool)).size;
+  return tools === 0 ? null : { tools, next: tools === 1 ? "skills" : "agents" };
+}
+
 /** "Is my subscription worth it": value at API prices divided by the monthly price. Null without a price. */
 export function subscriptionMultiple(usd: number, monthlyPrice: number): number | null {
   return monthlyPrice > 0 ? usd / monthlyPrice : null;

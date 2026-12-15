@@ -1,4 +1,4 @@
-export type StepId = "folder" | "dialog" | "chart" | "tools" | "streak" | "leaderboard" | "titles" | "account" | "done";
+export type StepId = "folder" | "dialog" | "chart" | "tools" | "streak" | "coach" | "leaderboard" | "titles" | "account" | "done";
 
 export type TourStep = {
   id: StepId;
@@ -19,6 +19,7 @@ export const TOUR_STEPS: TourStep[] = [
   { id: "chart", target: "chart", route: "overview", ms: 6500 },
   { id: "tools", target: "tools", route: "overview", ms: 5500, click: true },
   { id: "streak", target: "streak", route: "overview", ms: 6000 },
+  { id: "coach", target: "coach", route: "overview", ms: 6500 },
   { id: "leaderboard", target: "nav-leaderboard", route: "overview", ms: 5500, click: true },
   { id: "titles", target: "lords", route: "leaderboard", ms: 7500 },
   { id: "account", target: "account", route: "leaderboard", ms: 6000, click: true },

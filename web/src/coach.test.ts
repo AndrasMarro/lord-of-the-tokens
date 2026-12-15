@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MID_MODEL, MIN_DAYS, coachOf, movedRows, shareAround, subscriptionMultiple, topShareOf } from "./coach";
+import { MID_MODEL, MIN_DAYS, coachOf, movedRows, nextStepOf, outlierOf, shareAround, subscriptionMultiple, topShareOf } from "./coach";
 import { costOf, priceOf } from "./cost";
 import type { DailyRow } from "./series";
 
@@ -72,5 +72,28 @@ describe("coach", () => {
     expect(r!.after).toBe(0);
     expect(shareAround(before, day(8))).toBeNull();
     expect(shareAround([...before, after[0]], day(8))).toBeNull();
+  });
+});
+
+describe("outlier day", () => {
+  const days = (counts: number[]) => counts.map((n, i) => row("claude-opus-5-5", day(i + 1), n / 2, n / 2));
+  it("finds the day far above the median and reports the factor", () => {
+    const o = outlierOf(days([100_000, 120_000, 90_000, 110_000, 100_000, 900_000]));
+    expect(o?.date).toBe(day(6));
+    expect(o!.factor).toBeGreaterThan(8);
+  });
+  it("is null with too few days, evenly spread days, or tiny numbers", () => {
+    expect(outlierOf(days([100_000, 900_000, 100_000]))).toBeNull();
+    expect(outlierOf(days([100_000, 120_000, 90_000, 110_000, 150_000]))).toBeNull();
+    expect(outlierOf(days([100, 120, 90, 110, 100, 900]))).toBeNull();
+  });
+});
+
+describe("next step", () => {
+  it("reads the number of tools: one suggests skills, several suggest splitting up, none gives nothing", () => {
+    const r = (tool: string): DailyRow => ({ ...row("claude-opus-5-5", day(1), 10, 10), tool });
+    expect(nextStepOf([r("claude-code")])).toEqual({ tools: 1, next: "skills" });
+    expect(nextStepOf([r("claude-code"), r("codex")])).toEqual({ tools: 2, next: "agents" });
+    expect(nextStepOf([{ ...r("codex"), input_tokens: 0, output_tokens: 0, cache_tokens: 9 }])).toBeNull();
   });
 });

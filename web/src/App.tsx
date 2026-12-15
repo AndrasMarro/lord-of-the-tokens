@@ -1320,7 +1320,7 @@ export default function App() {
               <>
                 <div className="range-bar">
                   {cost.pricedTokens > 0 && (
-                    <button type="button" className="coach-chip" title={t.coach.kpiHint} onClick={() => setCoachOpen(true)}>
+                    <button type="button" className="coach-chip" data-tour="coach" title={t.coach.kpiHint} onClick={() => setCoachOpen(true)}>
                       <span aria-hidden="true">✦</span> {t.coach.kpiLabel}
                     </button>
                   )}
@@ -1551,7 +1551,7 @@ export default function App() {
             />
             <EcoModal lang={lang} open={ecoOpen} rows={rangeRows} rangeName={rangeNames[range]} onClose={() => setEcoOpen(false)} />
             <CostModal lang={lang} open={costOpen} rows={shownRows} rangeName={rangeNames[range]} onClose={() => setCostOpen(false)} />
-            <CoachModal lang={lang} open={coachOpen} rows={coachRows} today={todayZurich} onClose={() => setCoachOpen(false)} />
+            <CoachModal lang={lang} open={coachOpen} rows={coachRows} today={todayZurich} onSelectDay={setSelectedDay} onClose={() => setCoachOpen(false)} />
             <DayDetail lang={lang} date={selectedDay} rows={rows} loadHours={loadHours} onClose={() => setSelectedDay(null)} />
             <ProfileModal lang={lang} theme={theme} entry={selectedProfile} titles={selectedProfile ? titlesOf(lords, selectedProfile.user_id).map((l) => l.title) : []} loadUsage={loadProfileUsage} onClose={() => setSelectedProfile(null)} />
             <Tutorial

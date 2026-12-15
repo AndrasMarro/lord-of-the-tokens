@@ -1,10 +1,12 @@
 import { useMemo, useState } from "react";
 import { COACH_TOOLS } from "../coachTools";
-import { MID_MODEL, MIN_DAYS, MIN_USD, TIPS, TOP_SHARE_CALL, coachOf, readTried, shareAround, subscriptionMultiple, writeTried, type TipId } from "../coach";
+import { MID_MODEL, MIN_DAYS, MIN_USD, TIPS, TOP_SHARE_CALL, coachOf, nextStepOf, outlierOf, readTried, shareAround, subscriptionMultiple, writeTried, type TipId } from "../coach";
 import { formatUsd } from "../cost";
 import { ecoFigures } from "../eco";
-import { numberLocale, translations, type Lang } from "../i18n";
+import { formatShortDate, numberLocale, translations, type Lang } from "../i18n";
+import { formatCompactTokens } from "./UsageChart";
 import type { DailyRow } from "../series";
+import { CoachIcon, accentOf } from "./CoachIcon";
 import { Modal } from "./Modal";
 import "../eco.css";
 import "../coach.css";
@@ -16,13 +18,16 @@ type Props = {
   rows: DailyRow[];
   /** Today in Zurich time, for the "I tried it" marker. */
   today: string;
+  /** Opens the day view of a date (the outlier card). */
+  onSelectDay?: (date: string) => void;
   onClose: () => void;
 };
 
 const SUB_KEY = "lott_sub_usd";
+const IMPACT_LEVEL = { high: 3, mid: 2, low: 1 } as const;
 
 /** Coach (beta): hints on saving, read from the counters of the last 30 days. See coach.ts for the rules. */
-export function CoachModal({ lang, open, rows, today, onClose }: Props) {
+export function CoachModal({ lang, open, rows, today, onSelectDay, onClose }: Props) {
   const t = translations[lang];
   const c = t.coach;
   const locale = numberLocale(lang);
@@ -56,6 +61,8 @@ export function CoachModal({ lang, open, rows, today, onClose }: Props) {
   const times = subscriptionMultiple(coach.usd, Number(sub));
   const whatIfFigures = coach.whatIf ? ecoFigures({ wh: coach.whatIf.wh, waterMl: 0, co2g: coach.whatIf.co2g, lines: [] }, lang) : null;
   const around = tried.model ? shareAround(rows, tried.model) : null;
+  const outlier = useMemo(() => outlierOf(rows), [rows]);
+  const step = useMemo(() => nextStepOf(rows), [rows]);
 
   const triedCount = TIPS.filter((tip) => tried[tip.id]).length;
   const [tab, setTab] = useState<"save" | "tools">("save");
@@ -80,14 +87,17 @@ export function CoachModal({ lang, open, rows, today, onClose }: Props) {
       {tab === "tools" ? (
         <>
           <p className="muted coach-lead">{c.toolsLead}</p>
+          {(["skill", "mcp"] as const).map((kind) => (
+          <section key={kind}>
+          <h3 className="day-h coach-kind">{c.toolKind[kind]} <span className="coach-kind-count">{COACH_TOOLS.filter((x) => x.kind === kind).length}</span></h3>
           <ul className="coach-tips coach-tools">
-            {COACH_TOOLS.map((tool) => {
+            {COACH_TOOLS.filter((x) => x.kind === kind).map((tool) => {
               const text = c.tools[tool.id];
               return (
-                <li key={tool.id} className="coach-tip">
+                <li key={tool.id} className="coach-tip" style={accentOf(tool.id)}>
                   <div className="coach-tip-top">
+                    <CoachIcon id={tool.id} />
                     <h4 className="coach-tip-title">{text.name}</h4>
-                    <span className="coach-impact">{c.toolKind[tool.kind]}</span>
                   </div>
                   <p className="coach-tip-text">{text.text}</p>
                   {text.tokens && <p className="coach-tip-text muted"><strong>{c.toolTokens}:</strong> {text.tokens}</p>}
@@ -103,6 +113,8 @@ export function CoachModal({ lang, open, rows, today, onClose }: Props) {
               );
             })}
           </ul>
+          </section>
+          ))}
           <p className="muted day-note">{c.toolsConnectors}</p>
           <p className="muted day-note">{c.toolsDisclaimer}</p>
         </>
@@ -116,8 +128,8 @@ export function CoachModal({ lang, open, rows, today, onClose }: Props) {
       ) : (
         <div className="coach-numbers">
           {coach.mix && (
-            <section className="coach-card">
-              <h4 className="coach-card-h">{c.mixTitle}</h4>
+            <section className="coach-card" style={accentOf("mix")}>
+              <h4 className="coach-card-h"><CoachIcon id="mix" size={26} />{c.mixTitle}</h4>
               <p className="coach-big">{topPct} %</p>
               <div className="day-bar" aria-hidden="true"><span style={{ width: `${Math.max(2, topPct)}%` }} /></div>
               <p>{coach.mix.topShare >= TOP_SHARE_CALL ? c.mixCall(topPct, coach.mix.topModel ?? "") : c.mixOk(topPct)}</p>
@@ -125,16 +137,16 @@ export function CoachModal({ lang, open, rows, today, onClose }: Props) {
           )}
 
           {coach.whatIf && whatIfFigures && (
-            <section className="coach-card">
-              <h4 className="coach-card-h">{c.whatIfTitle}</h4>
+            <section className="coach-card" style={accentOf("whatIf")}>
+              <h4 className="coach-card-h"><CoachIcon id="whatIf" size={26} />{c.whatIfTitle}</h4>
               <p className="coach-big">− {formatUsd(coach.whatIf.usd, locale)}</p>
               <p>{c.whatIf(MID_MODEL, formatUsd(coach.whatIf.usd, locale), whatIfFigures.energy, whatIfFigures.co2)}</p>
               <p className="muted eco-period">{c.whatIfNote}</p>
             </section>
           )}
 
-          <section className="coach-card">
-            <h4 className="coach-card-h">{c.subTitle}</h4>
+          <section className="coach-card" style={accentOf("sub")}>
+            <h4 className="coach-card-h"><CoachIcon id="sub" size={26} />{c.subTitle}</h4>
             {times !== null && <p className="coach-big">{times >= 1 ? `${times.toLocaleString(locale, { maximumFractionDigits: 1 })} ×` : "< 1 ×"}</p>}
             <label className="coach-sub">
               <span>{c.subLabel}</span>
@@ -145,6 +157,23 @@ export function CoachModal({ lang, open, rows, today, onClose }: Props) {
               <p>{times >= 1 ? c.subMore(times.toLocaleString(locale, { maximumFractionDigits: 1 }), formatUsd(coach.usd, locale)) : c.subLess(formatUsd(coach.usd, locale))}</p>
             )}
           </section>
+
+          {outlier && (
+            <section className="coach-card" style={accentOf("outlier")}>
+              <h4 className="coach-card-h"><CoachIcon id="outlier" size={26} />{c.outlierTitle}</h4>
+              <p className="coach-big">{outlier.factor.toLocaleString(locale, { maximumFractionDigits: 1 })} ×</p>
+              <p>{c.outlier(formatShortDate(outlier.date, lang), formatCompactTokens(outlier.tokens), outlier.factor.toLocaleString(locale, { maximumFractionDigits: 1 }))}</p>
+              {onSelectDay && <p className="coach-tip-actions"><button type="button" className="coach-btn" onClick={() => onSelectDay(outlier.date)}>{c.outlierButton}</button></p>}
+            </section>
+          )}
+
+          {step && (
+            <section className="coach-card" style={accentOf("step")}>
+              <h4 className="coach-card-h"><CoachIcon id="step" size={26} />{c.stepTitle}</h4>
+              <p>{step.next === "skills" ? c.stepSkills : c.stepAgents(step.tools)}</p>
+              {step.next === "skills" && <p className="coach-tip-actions"><button type="button" className="coach-btn" onClick={() => setTab("tools")}>{c.stepButton}</button></p>}
+            </section>
+          )}
         </div>
       )}
 
@@ -152,17 +181,24 @@ export function CoachModal({ lang, open, rows, today, onClose }: Props) {
         <h3 className="day-h">{c.tipsTitle}</h3>
         <span className="coach-progress muted">{c.triedCount(triedCount, TIPS.length)}</span>
       </div>
+      <div className="coach-progress-bar" aria-hidden="true"><span style={{ width: `${(triedCount / TIPS.length) * 100}%` }} /></div>
       <ul className="coach-tips">
         {TIPS.map((tip, i) => {
           const text = c.tips[tip.id];
           const date = tried[tip.id];
           return (
-            <li key={tip.id} className={`coach-tip ${date ? "coach-tip-done" : ""}`}>
+            <li key={tip.id} className={`coach-tip ${date ? "coach-tip-done" : ""}`} style={accentOf(tip.id)}>
               <div className="coach-tip-top">
-                <span className="coach-tip-no" aria-hidden="true">{date ? "✓" : i + 1}</span>
-                <span className={`coach-impact coach-impact-${tip.impact}`} title={c.impactLabel}>{c.impactLabel.split(" ")[0]}: {c.impact[tip.impact]}</span>
+                <span className="coach-icon-wrap">
+                  <CoachIcon id={tip.id} />
+                  {date && <span className="coach-done-badge" aria-hidden="true">✓</span>}
+                </span>
+                <h4 className="coach-tip-title"><span className="coach-tip-no">{i + 1}</span>{text.title}</h4>
               </div>
-              <h4 className="coach-tip-title">{text.title}</h4>
+              <span className={`coach-impact coach-impact-${tip.impact}`} title={c.impactLabel}>
+                <span className="coach-dots" aria-hidden="true">{[0, 1, 2].map((d) => <i key={d} className={d < IMPACT_LEVEL[tip.impact] ? "on" : ""} />)}</span>
+                {c.impactLabel.split(" ")[0]}: {c.impact[tip.impact]}
+              </span>
               <p className="coach-tip-text">{text.text}</p>
               <details className="coach-steps">
                 <summary>{c.stepsLabel}</summary>

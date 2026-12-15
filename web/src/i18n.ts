@@ -363,6 +363,13 @@ export type Translations = {
     whatIfTitle: string;
     whatIf: (model: string, usd: string, energy: string, co2: string) => string;
     whatIfNote: string;
+    outlierTitle: string;
+    outlier: (date: string, tokens: string, factor: string) => string;
+    outlierButton: string;
+    stepTitle: string;
+    stepSkills: string;
+    stepAgents: (tools: number) => string;
+    stepButton: string;
     subTitle: string;
     subLabel: string;
     subHint: string;
@@ -664,6 +671,7 @@ export const translations: Record<Lang, Translations> = {
         dialog: { title: "Im Fenster deines Systems", text: "So läuft es ab: den Pfad eintippen, Enter drücken, bestätigen. Wähle dein System und dein Tool, dann siehst du den passenden Pfad." },
         chart: { title: "Danach: dein Verlauf", text: "Nach dem Upload erscheint hier dein Verlauf. Oben stellst du Heute, 7 Tage, 30 Tage oder Gesamt ein. Ein Klick auf einen Balken öffnet die Tagesansicht mit Modellen und der ungefähren Uhrzeit." },
         tools: { title: "Tools getrennt ansehen", text: "Nutzt du mehrere Tools, erscheint über dem Diagramm ein Filter: Alle, Claude Code, Codex, Antigravity, Grok. So siehst du jedes Tool für sich." },
+        coach: { title: "Der Coach", text: "Hier steckt der Coach: Er liest deine Zähler der letzten 30 Tage und zeigt Spartipps, ein Rechenbeispiel und eine Auswahl guter Erweiterungen. Alles bleibt in deinem Browser." },
         streak: { title: "Deine tägliche Flamme", text: "Jeder Tag mit Nutzung zündet eine Flamme. Die Zahl links ist deine Serie: wie viele Tage du in Folge etwas vibegecodet hast. Heute noch nichts? Dann geht sie um Mitternacht aus." },
         leaderboard: { title: "Die Rangliste", text: "Ein Klick auf „Rangliste“ bringt dich zum Vergleich mit allen anderen. Du kannst auf deine GitHub-Kontakte filtern und den Cache zuschalten." },
         titles: { title: "Titel und Krone", text: "Wer in einem Zeitraum vorne liegt, trägt den Titel Lord des Tages, der Woche, des Monats oder Lord of the Tokens. Die Titel stehen mit Krone neben dem Namen. Deinen Titel rüstest du hier oben aus." },
@@ -751,6 +759,13 @@ export const translations: Record<Lang, Translations> = {
         `Wäre ein Drittel der Tokens der obersten Preisklasse mit ${model} gelaufen, hätte das zu Listenpreisen etwa ${usd} weniger gekostet, dazu etwa ${energy} Strom und ${co2} CO₂ gespart.`,
       whatIfNote:
         "Ein Gedankenspiel, kein Versprechen, gerechnet für Claude-Modelle. Ein kleineres Modell kann bei schweren Aufgaben schlechtere Ergebnisse liefern: nimm es für Aufgaben, die es sicher schafft, und prüfe das Ergebnis.",
+      outlierTitle: "Ausreißer-Tag",
+      outlier: (date, tokens, factor) => `Am ${date} waren es ${tokens} Tokens, rund ${factor}-mal so viel wie an einem typischen Tag (Median). Die Zähler sagen nicht, warum. Ein Blick lohnt sich: lief eine sehr lange Sitzung ohne /clear, ein großer Auftrag oder eine Schleife?`,
+      outlierButton: "Tag ansehen",
+      stepTitle: "Deine nächste Stufe",
+      stepSkills: "In den letzten 30 Tagen hast du nur ein Tool genutzt. Eine nächste Stufe sind Skills und MCP-Server: gleiches Modell, besser vorbereitet. Eine allgemeine Auswahl steht im Tab Erweiterungen. Kein Maßstab, nur ein Vorschlag.",
+      stepAgents: (tools) => `Du hast ${tools} verschiedene Tools genutzt. Eine nächste Stufe ist, Arbeit aufzuteilen: ein Unteragent pro Teilaufgabe oder ein Skript, das nachts läuft. Kein Maßstab, nur ein Vorschlag.`,
+      stepButton: "Zu den Erweiterungen",
       subTitle: "Lohnt sich mein Abo?",
       subLabel: "Mein Abo kostet pro Monat (USD)",
       subHint: "Wird nur in diesem Browser gespeichert.",
@@ -1375,6 +1390,7 @@ export const translations: Record<Lang, Translations> = {
         dialog: { title: "In your system window", text: "This is how it goes: type the path, press Enter, confirm. Pick your system and your tool to see the matching path." },
         chart: { title: "Afterwards: your history", text: "After the upload your history appears here. Up top you pick Today, 7 days, 30 days or All time. A click on a bar opens the day view with models and roughly when you worked." },
         tools: { title: "See each tool on its own", text: "If you use several tools, a filter appears above the chart: All, Claude Code, Codex, Antigravity, Grok. That shows each tool by itself." },
+        coach: { title: "The coach", text: "This is the coach: it reads your counters of the last 30 days and shows saving tips, a worked example and a pick of good extensions. Everything stays in your browser." },
         streak: { title: "Your daily flame", text: "Every day with usage lights a flame. The number on the left is your streak: how many days in a row you vibecoded something. Nothing yet today? Then it goes out at midnight." },
         leaderboard: { title: "The leaderboard", text: "A click on \"Leaderboard\" takes you to the comparison with everyone else. You can filter to your GitHub contacts and switch the cache on." },
         titles: { title: "Titles and crown", text: "Whoever leads a range holds the title Lord of the Day, Week, Month or Lord of the Tokens. Titles show up next to the name with a crown. You equip yours up here." },
@@ -1462,6 +1478,13 @@ export const translations: Record<Lang, Translations> = {
         `Had a third of the top-price tokens run on ${model}, it would have cost about ${usd} less at list prices, and saved about ${energy} of power and ${co2} of CO₂.`,
       whatIfNote:
         "A thought experiment, not a promise, calculated for Claude models. A smaller model can do worse on hard tasks: use it for tasks it handles safely, and check the result.",
+      outlierTitle: "Outlier day",
+      outlier: (date, tokens, factor) => `On ${date} it was ${tokens} tokens, about ${factor} times a typical day (the median). The counters do not say why. Worth a look: a very long session without /clear, one big job or a loop?`,
+      outlierButton: "Open that day",
+      stepTitle: "Your next step",
+      stepSkills: "You used only one tool in the last 30 days. A next step is skills and MCP servers: same model, better prepared. A general pick is in the Extensions tab. Not a yardstick, just a suggestion.",
+      stepAgents: (tools) => `You used ${tools} different tools. A next step is to split the work up: one sub-agent per sub-task, or a script that runs overnight. Not a yardstick, just a suggestion.`,
+      stepButton: "To the extensions",
       subTitle: "Is my subscription worth it?",
       subLabel: "My subscription costs per month (USD)",
       subHint: "Stored only in this browser.",

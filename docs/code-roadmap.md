@@ -52,10 +52,10 @@ Zusammenarbeit: 71 Commits, 36 von Oleh Hnatkovskyi, 35 von AndrasMarro (`git lo
 |---|---|---|---|---|
 | **P0** | Coach-Beta | gebaut | – | live (2026-12-15: Knopf über der Übersicht, großes Fenster mit Zahlen-Karten und 9 Tipp-Karten mit Schritten) |
 | **P1** | `lott daily` (CLI) | 0,5 Tag | – | **fertig** (Kosten als Folgeschritt offen) |
-| **P2** | Coach v1 (Feinschliff, Tour, mehr Regeln) | 1 Tag | Rückmeldung zur Beta | offen |
+| **P2** | Coach v1 (Feinschliff, Tour, mehr Regeln) | 1 Tag | Rückmeldung zur Beta | **teils fertig** (Tour, Ausreißer-Tag, nächste Stufe, Datenschutz; offen: Nachtschicht aus Stundenzählern, Tipps zu lokalen Modellen, Modell-Anteil im Knopf) |
 | **P3** | 16 neue Tools | 1 bis 2 Wochen, in Paketen | je Paket Beispiel-Logs | offen |
 | **P4** | Limits (5 Stunden, Woche) und lokale Benachrichtigungen | 3 bis 4 Tage | P1, teils P3 | **fertig** (Claude Code und Codex; Windows-Benachrichtigung und andere Tools offen) |
-| **P5** | Desktop-Mod / Plugin „Usage-Anzeige“ | 2 bis 3 Tage | P1, P4 | offen |
+| **P5** | Desktop-Mod / Plugin „Usage-Anzeige“ | 2 bis 3 Tage | P1, P4 | **gebaut, nicht in Claude Code ausprobiert** (Status-Zeile, `/lott`, Start-Hinweis; Fenster und Coach-Tipp offen) |
 | **P6** | Offline-Funktion | 3 bis 4 Tage in Stufen | unabhängig | **fertig** (6a bis 6e; Offline-Upload mit echtem Login noch nicht durchgespielt) |
 | **P7** | Playbook/Berater, Router-Anleitung | siehe [`spar-konzept.md`](spar-konzept.md) | P2 | offen |
 
@@ -126,13 +126,13 @@ Checkliste:
 
 Aufwand 1 Tag, braucht die Rückmeldung zur Beta (P0).
 
-- [ ] Tour-Schritt (`web/src/tour.ts`, Texte unter `tour` in `i18n.ts`, `data-tour`-Ziel), damit Neue den Coach finden
-- [ ] Regel Ausreißer-Tag (Tag deutlich über dem Median, mit Link auf das Tages-Detail), mit Schwelle und Test
+- [x] Tour-Schritt „coach“ (nach der Flamme, Ziel `data-tour="coach"` am Knopf; ohne Klick, damit die Tour das Fenster nicht öffnet)
+- [x] Regel Ausreißer-Tag (`outlierOf`: ab dem 3-Fachen des Medians und mindestens 100.000 Tokens, mindestens 5 Tage mit Nutzung; Karte mit Knopf „Tag ansehen“, öffnet das Tages-Detail), Tests in `coach.test.ts`. Sie sagt nur, dass der Tag auffiel, nicht warum
 - [ ] Regel Nachtschicht-Anteil aus den Stundenzählern (nur für den Besitzer sichtbar), mit Schwelle und Test
-- [ ] Regel Tool-Vielfalt („Deine nächste Stufe“, aus [`spar-konzept.md`](spar-konzept.md), Abschnitt 7), mit Schwelle und Test
+- [x] Regel Tool-Vielfalt „Deine nächste Stufe“ (`nextStepOf`: ein Tool → Skills und MCP mit Knopf zum Tab Erweiterungen, mehrere → Arbeit aufteilen; ohne Wertung), Test vorhanden
 - [ ] Tipps zu lokalen Modellen und „Werkzeug statt Text“ (Higgsfield, Blender, Figma), jeweils mit Quelle und Prüfdatum
 - [ ] Knopf im Dashboard zeigt den Modell-Anteil („69 % Spitzenklasse“) statt nur „Sparhinweise“
-- [ ] Datenschutzseite: eine Zeile unter „Browser-Speicher“ für `lott_sub_usd` und `lott_coach_tried` (**heute offen**, beide Schlüssel stehen im Code in `CoachModal.tsx` und `coach.ts` [geprüft]; die Regel in `AGENTS.md` verlangt die Zeile bei neuem lokalem Speicher)
+- [x] Datenschutzseite: Der Absatz „Browser-Speicher“ nennt den Coach (was du ausprobiert hast, Abo-Preis), seit Commit `bb5df36`; die Schlüsselnamen stehen dort bewusst nicht
 - [ ] Entscheidung offen: öffentliche Effizienz-Wertung. Empfehlung: hier **nicht** bauen (siehe [`spar-konzept.md`](spar-konzept.md), 4.5)
 
 ---
@@ -240,12 +240,12 @@ Checkliste:
 
 Ziel: In Claude Code und der Desktop-App immer sichtbar, wie viel verbraucht ist, ohne ein Fenster zu öffnen. Aufwand 2 bis 3 Tage, braucht P1 und P4.
 
-- [ ] **Status-Zeile:** `5 h 42 % ↻ 2 h 13 · Woche 18 % · heute 1,2 Mio. · ≈ $14`. Nutzt `lott statusline` (P4) und `lott daily --json` (P1).
-- [ ] **Befehl `/lott`:** gibt dasselbe ausführlicher aus (heute, Woche, Coach-Tipp des Tages).
-- [ ] **Meldung beim Sitzungsstart** (wie die Ponytail-Meldung): eine Zeile „Heute bisher 340.000 Tokens, 5-h-Fenster 12 %“.
-- [ ] Optional: Fenster oder Leiste in der Desktop-App, **erst nach dem Lesen der Anleitung des Skills `plugin-authoring`**, weil Mods ihre eigenen Regeln für Leisten, Meldungen und Hooks haben.
-- [ ] Verteilung als Plugin im Repo (Ordner `plugin/`), mit Installationsanleitung im README.
-- [ ] **Abnahme:** Zahlen der Anzeige stimmen mit `lott daily` überein, Anzeige bleibt unter 100 ms (liest nur die lokale Datei, kein Netz).
+- [x] **Status-Zeile:** `Lott · 5 h 42 % ↻ 2 h 13 min · Woche 18 % · heute 1,2 Mio.` aus dem neuen `lott brief` (eine Zeile aus Limit-Datei, Codex-Sitzungen und dem Tageswert; im Plugin `plugin/lott/hooks/register.ts`, Aktualisierung alle 2 Minuten im Hintergrund). **Ohne Kosten (`≈ $14`)**: die Preistabelle liegt nur im Web, ein zweites Exemplar im CLI wäre eine zweite Wahrheit
+- [x] **Befehl `/lott`:** gibt `lott daily` und `lott limits` aus. Der Coach-Tipp des Tages fehlt noch (die Tipps liegen nur im Web, `i18n.ts`)
+- [x] **Meldung beim Sitzungsstart:** einmal pro Sitzung dieselbe Zeile als Hinweis (Toast)
+- [ ] Optional: Fenster oder Leiste in der Desktop-App (Anleitung des Skills `plugin-authoring` am 2026-12-15 gelesen: Fenster ginge als `ui.open` mit `Pane`, noch nicht gebaut)
+- [x] Verteilung als Plugin im Repo (`plugin/lott/`, `.claude-plugin/marketplace.json`), Installationsanleitung im README
+- [x] **Abnahme (teilweise):** Der Tageswert von `lott brief` stimmt mit `lott daily` überein (am 2026-12-15 geprüft). Das Plugin ist **nur typgeprüft** (gegen die Typen des Engines), noch nicht in Claude Code geladen und mit `claude plugin validate` geprüft, weil `claude` hier nicht im PATH liegt. Die Anzeige selbst kostet nichts, der Text wird im Hintergrund erneuert; ein Lauf von `lott brief` braucht rund 0,8 s CPU alle 2 Minuten. Zum Ausprobieren: `claude --plugin-dir plugin/lott`
 
 ---
 
