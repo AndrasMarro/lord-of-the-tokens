@@ -344,7 +344,12 @@ export type Translations = {
     untry: string;
     beforeAfter: (before: number, after: number) => string;
     sourceLabel: string;
-    tips: Record<string, { title: string; text: string }>;
+    tips: Record<string, { title: string; text: string; steps: string[] }>;
+    impactLabel: string;
+    impact: { high: string; mid: string; low: string };
+    stepsLabel: string;
+    numbersTitle: string;
+    triedCount: (n: number, total: number) => string;
     disclaimer: string;
   };
   eco: {
@@ -686,38 +691,88 @@ export const translations: Record<Lang, Translations> = {
       beforeAfter: (before, after) =>
         `Anteil der obersten Preisklasse: vorher ${before} %, danach ${after} %. Das zeigt, was passiert ist, nicht dass der Tipp die Ursache war.`,
       sourceLabel: "Quelle lesen",
+      impactLabel: "Wirkung (unsere Einschätzung)",
+      impact: { high: "hoch", mid: "mittel", low: "klein" },
+      stepsLabel: "So geht's",
+      numbersTitle: "Deine Zahlen",
+      triedCount: (n, total) => `${n} von ${total} ausprobiert`,
       tips: {
         model: {
           title: "Das kleinste Modell nehmen, das reicht",
-          text: "Die Listenpreise der Modelle unterscheiden sich um ein Mehrfaches. Planen und schwere Fehler mit dem großen Modell, Alltag mit dem mittleren, Suchen und Zusammenfassen mit dem kleinsten.",
+          text: "Die Listenpreise der Modelle unterscheiden sich um ein Mehrfaches. Schwere, mehrstufige Aufgaben mit dem großen Modell, klar umrissene mit dem mittleren.",
+          steps: [
+            "`/model` wechselt das Modell mitten in der Sitzung, `/config` legt den Standard fest.",
+            "Laut Claude-Code-Doku: mit Opus für die meiste komplexe Arbeit anfangen und für leichtere, klar umrissene Aufgaben auf Sonnet wechseln.",
+            "Für einfache Hilfs-Agenten `model: haiku` angeben.",
+          ],
         },
         effort: {
           title: "Denkaufwand an die Aufgabe anpassen",
           text: "Denk-Tokens werden als Ausgabe abgerechnet. Für einfache Änderungen braucht es kein langes Nachdenken.",
+          steps: [
+            "Die Stufe senkst du mit `/effort` oder in `/model`.",
+            "Bei Opus 5.5, Sonnet 5.5, Haiku 5.5 und den Fable-Modellen lässt sich das Denken nicht abschalten, nur die Stufe senken.",
+            "`MAX_THINKING_TOKENS` wirkt nur bei Modellen mit festem Budget, die anderen ignorieren es.",
+          ],
         },
         clear: {
           title: "Zwischen Aufgaben /clear, bei langen Sitzungen /compact",
           text: "Jeder Zug schickt den bisherigen Verlauf erneut mit. Alter Kontext, der mit der neuen Aufgabe nichts zu tun hat, kostet bei jedem Zug.",
+          steps: [
+            "`/clear` beim Wechsel zu unzusammenhängender Arbeit. Es kostet nichts.",
+            "Vorher `/rename`, mit `/resume` kommst du später zurück.",
+            "`/compact Fokus auf Code und API-Nutzung` fasst zusammen. Das Zusammenfassen liest den ganzen Kontext und ist selbst eine große Anfrage.",
+          ],
         },
         claudemd: {
           title: "CLAUDE.md und AGENTS.md kurz halten",
-          text: "Die Datei wird in jeder Sitzung geladen. Selten Gebrauchtes gehört in eigene Dateien oder Skills, die nur bei Bedarf gelesen werden.",
+          text: "Die Datei wird in jeder Sitzung geladen. Selten Gebrauchtes gehört in Skills, die nur bei Bedarf gelesen werden.",
+          steps: [
+            "Die Doku empfiehlt, CLAUDE.md unter 200 Zeilen zu halten und nur das Wesentliche aufzunehmen.",
+            "Anweisungen für einzelne Abläufe in Skills auslagern: Die laden erst, wenn sie gebraucht werden.",
+          ],
         },
         mcp: {
           title: "Ungenutzte MCP-Server und Skills abschalten",
-          text: "Ihre Beschreibungen können den Startkontext jeder Sitzung vergrößern. Aktiv bleibt, was du wirklich nutzt.",
+          text: "Was aktiv ist, belegt Platz im Kontext. Aktiv bleibt, was du wirklich nutzt.",
+          steps: [
+            "`/context` zeigt, was den Kontext füllt.",
+            "`/mcp` listet die Server, ungenutzte schaltest du dort ab.",
+            "Wo es geht, CLI-Werkzeuge wie `gh` oder `aws` statt eines MCP-Servers nehmen.",
+          ],
         },
         plan: {
           title: "Erst planen lassen, dann bauen",
           text: "Einen Plan zu korrigieren ist billiger, als fertigen Code zu verwerfen.",
+          steps: [
+            "Mit Umschalt+Tab wechselst du in den Plan-Modus, bevor etwas umgesetzt wird.",
+            "Den Plan lesen und korrigieren, erst dann umsetzen lassen.",
+          ],
         },
         script: {
           title: "Wiederkehrendes als Skript statt als Prompt",
           text: "Umbenennen in vielen Dateien, Format prüfen, Tests laufen lassen: Ein Skript kostet einmal Tokens, nicht bei jedem Aufruf.",
+          steps: [
+            "Wiederkehrende Schritte als Skript im Projekt ablegen und nur noch dessen Aufruf anfordern.",
+            "Lange Ausgaben kürzen, bevor Claude sie liest: Ein Hook kann Testausgaben auf die letzten 100 Zeilen beschränken. Das Beispiel steht in der Doku, `/hooks` prüft die Einrichtung.",
+          ],
         },
         batch: {
           title: "Nicht Eiliges über die Batch-Schnittstelle",
           text: "Die Batch-Schnittstelle von Anthropic gibt 50 % Rabatt auf Eingabe und Ausgabe, läuft aber nicht sofort.",
+          steps: [
+            "Gilt für die API, nicht für Abos.",
+            "Sinnvoll für Auswertungen und Massenarbeit, bei denen ein Ergebnis später reicht.",
+          ],
+        },
+        measure: {
+          title: "Messen, was es kostet",
+          text: "Wer seine Zahlen kennt, sieht, wo sich ein Tipp lohnt.",
+          steps: [
+            "`/usage` zeigt im Block „Session“ die geschätzten Kosten und die Nutzung je Modell mit Eingabe, Ausgabe, Cache lesen und Cache schreiben.",
+            "Dazu die Zeile „Prompt cache“: Anteil der Eingabe aus dem Cache und ob er warm oder kalt ist.",
+            "Dieser Coach rechnet dasselbe aus deinen Tageszahlen, auch über mehrere Tools.",
+          ],
         },
       },
       disclaimer:
@@ -1296,38 +1351,88 @@ export const translations: Record<Lang, Translations> = {
       beforeAfter: (before, after) =>
         `Share of top-price models: ${before}% before, ${after}% after. This shows what happened, not that the tip was the cause.`,
       sourceLabel: "Read the source",
+      impactLabel: "Impact (our estimate)",
+      impact: { high: "high", mid: "medium", low: "small" },
+      stepsLabel: "How to",
+      numbersTitle: "Your numbers",
+      triedCount: (n, total) => `${n} of ${total} tried`,
       tips: {
         model: {
           title: "Use the smallest model that is enough",
-          text: "List prices of the models differ by a multiple. Planning and hard bugs with the big model, everyday work with the mid one, searching and summarising with the smallest.",
+          text: "List prices of the models differ by a multiple. Hard, multi-step work with the big model, well-scoped tasks with the mid one.",
+          steps: [
+            "`/model` switches the model mid-session, `/config` sets the default.",
+            "Per the Claude Code docs: start with Opus for most complex work and switch to Sonnet for lighter, well-scoped tasks.",
+            "For simple helper agents, specify `model: haiku`.",
+          ],
         },
         effort: {
           title: "Match the thinking effort to the task",
           text: "Thinking tokens are billed as output. Simple edits do not need long thinking.",
+          steps: [
+            "Lower the level with `/effort` or in `/model`.",
+            "On Opus 5.5, Sonnet 5.5, Haiku 5.5 and the Fable models thinking cannot be turned off, only lowered.",
+            "`MAX_THINKING_TOKENS` only applies to models with a fixed budget, the others ignore it.",
+          ],
         },
         clear: {
           title: "/clear between tasks, /compact in long sessions",
           text: "Every turn sends the history so far again. Old context that has nothing to do with the new task costs on every turn.",
+          steps: [
+            "`/clear` when you switch to unrelated work. It costs nothing.",
+            "Use `/rename` first, and `/resume` brings you back later.",
+            "`/compact Focus on code and API usage` summarises. Summarising reads the whole context and is itself a large request.",
+          ],
         },
         claudemd: {
           title: "Keep CLAUDE.md and AGENTS.md short",
-          text: "The file is loaded in every session. What is rarely needed belongs in separate files or skills that are only read when needed.",
+          text: "The file is loaded in every session. What is rarely needed belongs in skills that are only read when needed.",
+          steps: [
+            "The docs recommend keeping CLAUDE.md under 200 lines and including only the essentials.",
+            "Move instructions for single workflows into skills: they only load when needed.",
+          ],
         },
         mcp: {
           title: "Switch off unused MCP servers and skills",
-          text: "Their descriptions can enlarge the starting context of every session. Keep active what you really use.",
+          text: "Whatever is active takes room in the context. Keep active what you really use.",
+          steps: [
+            "`/context` shows what fills the context.",
+            "`/mcp` lists the servers, switch off unused ones there.",
+            "Where possible, use CLI tools such as `gh` or `aws` instead of an MCP server.",
+          ],
         },
         plan: {
           title: "Plan first, then build",
           text: "Correcting a plan is cheaper than throwing away finished code.",
+          steps: [
+            "Press Shift+Tab to switch to plan mode before anything is built.",
+            "Read and correct the plan, then let it build.",
+          ],
         },
         script: {
           title: "Recurring work as a script, not as a prompt",
           text: "Renaming across many files, checking the format, running tests: a script costs tokens once, not on every run.",
+          steps: [
+            "Keep recurring steps as a script in the project and only ask for its call.",
+            "Trim long output before Claude reads it: a hook can limit test output to the last 100 lines. The example is in the docs, `/hooks` checks the setup.",
+          ],
         },
         batch: {
           title: "Use the batch interface for what is not urgent",
           text: "Anthropic's batch interface gives 50% off input and output, but does not run immediately.",
+          steps: [
+            "Applies to the API, not to subscriptions.",
+            "Fits evaluations and bulk work where a later result is fine.",
+          ],
+        },
+        measure: {
+          title: "Measure what it costs",
+          text: "Knowing your numbers shows where a tip pays off.",
+          steps: [
+            "`/usage` shows the estimated cost in its Session block and the usage per model with input, output, cache read and cache write.",
+            "Plus the Prompt cache line: share of input from the cache and whether it is warm or cold.",
+            "This coach calculates the same from your daily counters, across several tools.",
+          ],
         },
       },
       disclaimer:

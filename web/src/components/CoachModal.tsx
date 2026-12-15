@@ -56,32 +56,38 @@ export function CoachModal({ lang, open, rows, today, onClose }: Props) {
   const whatIfFigures = coach.whatIf ? ecoFigures({ wh: coach.whatIf.wh, waterMl: 0, co2g: coach.whatIf.co2g, lines: [] }, lang) : null;
   const around = tried.model ? shareAround(rows, tried.model) : null;
 
-  return (
-    <Modal open={open} onClose={onClose} title={c.title} closeLabel={t.modalClose}>
-      <p className="muted">{c.lead}</p>
+  const triedCount = TIPS.filter((tip) => tried[tip.id]).length;
 
+  return (
+    <Modal open={open} onClose={onClose} title={c.title} closeLabel={t.modalClose} wide>
+      <p className="muted coach-lead">{c.lead}</p>
+
+      <h3 className="day-h">{c.numbersTitle}</h3>
       {!coach.enough ? (
         <p className="coach-card">{c.notEnough(coach.days, formatUsd(coach.usd, locale), MIN_DAYS, MIN_USD)}</p>
       ) : (
-        <>
+        <div className="coach-numbers">
           {coach.mix && (
             <section className="coach-card">
-              <h3 className="day-h">{c.mixTitle}</h3>
-              <p>{coach.mix.topShare >= TOP_SHARE_CALL ? c.mixCall(topPct, coach.mix.topModel ?? "") : c.mixOk(topPct)}</p>
+              <h4 className="coach-card-h">{c.mixTitle}</h4>
+              <p className="coach-big">{topPct} %</p>
               <div className="day-bar" aria-hidden="true"><span style={{ width: `${Math.max(2, topPct)}%` }} /></div>
+              <p>{coach.mix.topShare >= TOP_SHARE_CALL ? c.mixCall(topPct, coach.mix.topModel ?? "") : c.mixOk(topPct)}</p>
             </section>
           )}
 
           {coach.whatIf && whatIfFigures && (
             <section className="coach-card">
-              <h3 className="day-h">{c.whatIfTitle}</h3>
+              <h4 className="coach-card-h">{c.whatIfTitle}</h4>
+              <p className="coach-big">− {formatUsd(coach.whatIf.usd, locale)}</p>
               <p>{c.whatIf(MID_MODEL, formatUsd(coach.whatIf.usd, locale), whatIfFigures.energy, whatIfFigures.co2)}</p>
               <p className="muted eco-period">{c.whatIfNote}</p>
             </section>
           )}
 
           <section className="coach-card">
-            <h3 className="day-h">{c.subTitle}</h3>
+            <h4 className="coach-card-h">{c.subTitle}</h4>
+            {times !== null && <p className="coach-big">{times >= 1 ? `${times.toLocaleString(locale, { maximumFractionDigits: 1 })} ×` : "< 1 ×"}</p>}
             <label className="coach-sub">
               <span>{c.subLabel}</span>
               <input type="number" min="0" step="1" inputMode="decimal" value={sub} onChange={(e) => setSubPrice(e.target.value)} />
@@ -91,33 +97,43 @@ export function CoachModal({ lang, open, rows, today, onClose }: Props) {
               <p>{times >= 1 ? c.subMore(times.toLocaleString(locale, { maximumFractionDigits: 1 }), formatUsd(coach.usd, locale)) : c.subLess(formatUsd(coach.usd, locale))}</p>
             )}
           </section>
-        </>
+        </div>
       )}
 
-      <h3 className="day-h">{c.tipsTitle}</h3>
+      <div className="coach-tips-head">
+        <h3 className="day-h">{c.tipsTitle}</h3>
+        <span className="coach-progress muted">{c.triedCount(triedCount, TIPS.length)}</span>
+      </div>
       <ul className="coach-tips">
-        {TIPS.map((tip) => {
+        {TIPS.map((tip, i) => {
           const text = c.tips[tip.id];
           const date = tried[tip.id];
           return (
-            <li key={tip.id}>
-              <details>
-                <summary>
-                  {text.title}
-                  {date && <span className="coach-done"> ✓</span>}
-                </summary>
-                <p>{text.text}</p>
-                <p className="coach-tip-actions">
-                  <button type="button" className="coach-btn" onClick={() => toggleTried(tip.id)}>
-                    {date ? c.untry : c.tried}
-                  </button>
-                  {date && <span className="muted">{c.triedOn(date)}</span>}
-                  {tip.link && <a href={tip.link} target="_blank" rel="noreferrer">{c.sourceLabel}</a>}
-                </p>
-                {tip.id === "model" && date && around && (
-                  <p className="muted eco-period">{c.beforeAfter(Math.round(around.before * 100), Math.round(around.after * 100))}</p>
-                )}
+            <li key={tip.id} className={`coach-tip ${date ? "coach-tip-done" : ""}`}>
+              <div className="coach-tip-top">
+                <span className="coach-tip-no" aria-hidden="true">{date ? "✓" : i + 1}</span>
+                <span className={`coach-impact coach-impact-${tip.impact}`} title={c.impactLabel}>{c.impactLabel.split(" ")[0]}: {c.impact[tip.impact]}</span>
+              </div>
+              <h4 className="coach-tip-title">{text.title}</h4>
+              <p className="coach-tip-text">{text.text}</p>
+              <details className="coach-steps">
+                <summary>{c.stepsLabel}</summary>
+                <ul>
+                  {text.steps.map((step) => (
+                    <li key={step}>{withCode(step)}</li>
+                  ))}
+                </ul>
               </details>
+              <p className="coach-tip-actions">
+                <button type="button" className="coach-btn" onClick={() => toggleTried(tip.id)}>
+                  {date ? c.untry : c.tried}
+                </button>
+                {date && <span className="muted">{c.triedOn(date)}</span>}
+                {tip.link && <a href={tip.link} target="_blank" rel="noreferrer">{c.sourceLabel}</a>}
+              </p>
+              {tip.id === "model" && date && around && (
+                <p className="muted eco-period">{c.beforeAfter(Math.round(around.before * 100), Math.round(around.after * 100))}</p>
+              )}
             </li>
           );
         })}
@@ -125,4 +141,9 @@ export function CoachModal({ lang, open, rows, today, onClose }: Props) {
       <p className="muted day-note">{c.disclaimer}</p>
     </Modal>
   );
+}
+
+/** Text with `commands` between backticks, shown as code. */
+function withCode(text: string) {
+  return text.split("`").map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part));
 }

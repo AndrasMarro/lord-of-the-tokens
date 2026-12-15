@@ -89,7 +89,7 @@
 @media (prefers-reduced-motion: reduce) { .tut-video, .tut-video-play { animation: none; transition: none; } }
 
 /* Range switch above the overview hero */
-.range-bar { display: flex; justify-content: flex-end; margin: 0 0 0.6rem; }
+.range-bar { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 0.6rem; margin: 0 0 0.6rem; }
 .today-hours .hour-chart { margin-top: 0.4rem; }
 
 /* Most used: community and world side by side */

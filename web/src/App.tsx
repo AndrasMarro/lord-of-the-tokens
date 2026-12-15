@@ -1228,6 +1228,11 @@ export default function App() {
             route === "overview" && (
               <>
                 <div className="range-bar">
+                  {cost.pricedTokens > 0 && (
+                    <button type="button" className="coach-chip" title={t.coach.kpiHint} onClick={() => setCoachOpen(true)}>
+                      <span aria-hidden="true">✦</span> {t.coach.kpiLabel}
+                    </button>
+                  )}
                   <div className="segmented" role="group" aria-label={t.rangeAria} data-tour="range">
                     {RANGES.map((r) => (
                       <button key={r} type="button" className={`seg-btn ${range === r ? "seg-btn-active" : ""}`} aria-pressed={range === r} onClick={() => changeRange(r)}>
@@ -1297,12 +1302,6 @@ export default function App() {
                       <button type="button" className="telemetry-cell telemetry-cell-btn" title={t.cost.kpiHint} onClick={() => setCostOpen(true)}>
                         <span className="telemetry-label">{t.kpiValue}</span>
                         <span className="telemetry-sub-value telemetry-sub-gold">≈ {formatUsd(cost.usd, numberLocale(lang))}</span>
-                      </button>
-                    )}
-                    {cost.pricedTokens > 0 && (
-                      <button type="button" className="telemetry-cell telemetry-cell-btn" title={t.coach.kpiHint} onClick={() => setCoachOpen(true)}>
-                        <span className="telemetry-label">{t.coach.kpiLabel}</span>
-                        <span className="telemetry-sub-value telemetry-sub-gold telemetry-sub-small">{t.coach.kpiValue}</span>
                       </button>
                     )}
                     {eco.lines.length > 0 && (

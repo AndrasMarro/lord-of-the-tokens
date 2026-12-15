@@ -50,7 +50,7 @@ Zusammenarbeit: 71 Commits, 36 von Oleh Hnatkovskyi, 35 von AndrasMarro (`git lo
 
 | Phase | Was | Aufwand | Abhängigkeit | Stand |
 |---|---|---|---|---|
-| **P0** | Coach-Beta | gebaut | – | lokal, **nicht committet** |
+| **P0** | Coach-Beta | gebaut | – | live (2026-12-15: Knopf über der Übersicht, großes Fenster mit Zahlen-Karten und 9 Tipp-Karten mit Schritten) |
 | **P1** | `lott daily` (CLI) | 0,5 Tag | – | **fertig** (Kosten als Folgeschritt offen) |
 | **P2** | Coach v1 (Feinschliff, Tour, mehr Regeln) | 1 Tag | Rückmeldung zur Beta | offen |
 | **P3** | 16 neue Tools | 1 bis 2 Wochen, in Paketen | je Paket Beispiel-Logs | offen |
@@ -63,7 +63,7 @@ Empfehlung: **P1 und P2 zuerst** (klein, sofort sichtbar), dann P4, dann P6, par
 
 ---
 
-## 4. P0: Coach-Beta (lokal gebaut, noch nicht committet)
+## 4. P0: Coach-Beta
 
 Lokal im Arbeitsordner, **nicht committet** (`git status` zeigt `web/src/App.tsx` und `web/src/i18n.ts` als geändert, die übrigen Dateien als neu). Der Stand „Tests grün: 122 Web-Tests, 38 CLI-Tests, `tsc` und Build ohne Fehler“ stammt aus der Vorgängerfassung dieses Dokuments und wurde hier nicht neu ausgeführt.
 
@@ -73,7 +73,7 @@ Lokal im Arbeitsordner, **nicht committet** (`git status` zeigt `web/src/App.tsx
 | `web/src/coach.test.ts` | 8 Tests (zu wenig Daten, Modell-Mix, Rechenbeispiel erhält die Token-Summe, andere Anbieter bleiben unberührt, Abo, Vorher/Nachher) |
 | `web/src/components/CoachModal.tsx`, `web/src/coach.css` | Dialog „Coach (Beta)“ |
 | `web/src/i18n.ts` | Texte DE und EN, 8 Tipps mit Quelle |
-| `web/src/App.tsx` | Knopf „Coach · Beta“ neben „Wert zu API-Preisen“ und „Fußabdruck“, rechnet auf den letzten 30 Tagen unabhängig vom Zeitraum-Schalter |
+| `web/src/App.tsx` | Knopf „✦ Coach · Beta“ neben dem Zeitraum-Schalter über der Übersicht (nicht mehr in der Kennzahlen-Spalte, die machte die Karte zu hoch), rechnet auf den letzten 30 Tagen unabhängig vom Zeitraum-Schalter |
 
 Ausprobieren: `cd web && npm run dev`, dann `http://localhost:5173/lord-of-the-tokens/?preview=demo` öffnen und auf „Coach · Beta“ klicken.
 
@@ -90,7 +90,7 @@ Checkliste:
 
 ## 5. P1: `lott daily`
 
-**Stand 2026-12-14: gebaut** (`cli/src/daily.js`, `lott daily`, `--week`, `--json`, `--date`). Die Streak zählt hier über die ganze Log-Historie, die Website sieht nur 30 Tage. `--json` liefert `days[]` (je Tool Eingabe, Ausgabe, Cache, `score`), `total`, `streak` und `atRisk`; P5 liest das.
+**Stand 2026-12-15: gebaut** (`cli/src/daily.js`, `lott daily`, `--week` mit Balken, `--json`, `--date`, Farbe im Terminal, `--no-color` und `NO_COLOR` schalten sie ab). Der Installer legt zusätzlich das Skript `lott` (Linux/macOS) bzw. `lott.cmd` (Windows) neben `lott.mjs` ab und kopiert es nach `~/.local/bin`, wenn dieser Ordner schon im PATH ist. Der PATH selbst wird nie verändert. Die Streak zählt hier über die ganze Log-Historie, die Website sieht nur 30 Tage. `--json` liefert `days[]` (je Tool Eingabe, Ausgabe, Cache, `score`), `total`, `streak` und `atRisk`; P5 liest das.
 
 Ziel: Ein Befehl, der in einer Sekunde zeigt, was heute verbraucht wurde. Funktioniert offline, liest nur lokale Logs (wie `lott report`). Aufwand 0,5 Tag.
 

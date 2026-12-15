@@ -115,16 +115,17 @@ export function shareAround(rows: DailyRow[], since: string): { before: number; 
   return before === null || after === null ? null : { before, after };
 }
 
-/** Tips shown in the Coach. The texts are in i18n.ts (coach.tips), the link is the source to read. Checked 2026-12-13. */
+/** Tips shown in the Coach. The texts are in i18n.ts (coach.tips), the link is the source to read. Checked 2026-12-15 against the Claude Code costs page. */
 export const TIPS = [
-  { id: "model", link: "https://platform.claude.com/docs/en/about-claude/pricing" },
-  { id: "effort", link: "https://code.claude.com/docs/en/costs" },
-  { id: "clear", link: "https://code.claude.com/docs/en/costs" },
-  { id: "claudemd", link: "https://code.claude.com/docs/en/costs" },
-  { id: "mcp", link: "https://code.claude.com/docs/en/costs" },
-  { id: "plan", link: "" },
-  { id: "script", link: "https://code.claude.com/docs/en/costs" },
-  { id: "batch", link: "https://platform.claude.com/docs/en/about-claude/pricing" },
+  { id: "model", impact: "high", link: "https://platform.claude.com/docs/en/about-claude/pricing" },
+  { id: "effort", impact: "mid", link: "https://code.claude.com/docs/en/costs" },
+  { id: "clear", impact: "high", link: "https://code.claude.com/docs/en/costs" },
+  { id: "claudemd", impact: "low", link: "https://code.claude.com/docs/en/costs" },
+  { id: "mcp", impact: "mid", link: "https://code.claude.com/docs/en/costs" },
+  { id: "plan", impact: "mid", link: "https://code.claude.com/docs/en/costs" },
+  { id: "script", impact: "low", link: "https://code.claude.com/docs/en/costs" },
+  { id: "batch", impact: "high", link: "https://platform.claude.com/docs/en/about-claude/pricing" },
+  { id: "measure", impact: "low", link: "https://code.claude.com/docs/en/costs" },
 ] as const;
 export type TipId = (typeof TIPS)[number]["id"];
 
