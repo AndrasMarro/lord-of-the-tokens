@@ -1,0 +1,11 @@
+{
+  "name": "lord-of-the-tokens",
+  "owner": { "name": "Lord of the Tokens contributors" },
+  "plugins": [
+    {
+      "name": "lott",
+      "source": "./plugin/lott",
+      "description": "Limits and today's tokens in the Claude Code status line, /lott for the details. Reads local files only."
+    }
+  ]
+}

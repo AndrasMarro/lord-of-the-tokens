@@ -20,7 +20,8 @@ import {
   defaultLogRoot,
   parseAllLogs,
 } from "./parse.js";
-import { dailyJson, formatDaily, todayZurich, wantsColor } from "./daily.js";
+import { briefLine } from "./brief.js";
+import { dailyData, dailyJson, formatDaily, todayZurich, wantsColor } from "./daily.js";
 import { formatReport } from "./report.js";
 import { syncUsage } from "./sync.js";
 
@@ -76,6 +77,14 @@ async function runDaily(args) {
   const rows = await collectUsageRows(await loadCache({ full: Boolean(flags.full) }));
   const opts = { date, week: Boolean(flags.week) };
   console.log(flags.json ? dailyJson(rows, opts) : formatDaily(rows, { ...opts, color: wantsColor(flags) }));
+}
+
+/** One plain line (limits, today) for the desktop plugin and status lines. Reads local files only; prints nothing when there is nothing. */
+async function runBrief() {
+  const rows = await collectUsageRows(await loadCache({}));
+  const today = dailyData(rows, { date: todayZurich() }).total.score;
+  const line = briefLine({ claude: await loadLimits(), codex: await latestCodexLimits(), today }, Math.floor(Date.now() / 1000));
+  if (line) console.log(line);
 }
 
 async function runLogin(args) {
@@ -228,6 +237,10 @@ async function main() {
   }
   if (command === "daily") {
     await runDaily(rest);
+    return;
+  }
+  if (command === "brief") {
+    await runBrief();
     return;
   }
   if (command === "login") {

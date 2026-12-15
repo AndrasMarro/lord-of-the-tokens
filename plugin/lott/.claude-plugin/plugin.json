@@ -1,0 +1,5 @@
+{
+  "name": "lott",
+  "version": "0.1.0",
+  "description": "Lord of the Tokens in Claude Code: limits and today's tokens in the status line, /lott for the details. Reads local files only."
+}

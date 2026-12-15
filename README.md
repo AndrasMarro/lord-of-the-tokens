@@ -131,14 +131,24 @@ It needs [Node.js](https://nodejs.org) 18 or newer and `curl`. Afterwards, run t
 
 ```bash
 node ~/.config/lott/lott.mjs report           # your usage as a table, with totals
+node ~/.config/lott/lott.mjs daily            # today at a glance (--week for 7 days, --json for scripts)
+node ~/.config/lott/lott.mjs limits           # 5-hour and weekly limits (Claude Code, Codex), where the tool reports them
 node ~/.config/lott/lott.mjs sync --dry-run   # show exactly what would be uploaded
 node ~/.config/lott/lott.mjs sync             # upload now
 node ~/.config/lott/lott.mjs status           # config, hook and last error
 ```
 
-On Windows the hook syncs after each Claude Code session, but there is no background scheduler yet, and the Windows command has not been tested on a real Windows machine.
+The setup also writes a small `lott` launcher next to the script and copies it to `~/.local/bin` if that folder is already on your `PATH`, so `lott daily` works. It never edits your `PATH`. On Windows the hook syncs after each Claude Code session, but there is no background scheduler yet, and the Windows command has not been tested on a real Windows machine.
 
-> There is no global `lott` command. The script lives in `~/.config/lott/`, which keeps your system clean.
+### Optional: Claude Code plugin
+
+A tiny plugin puts the limits and today's tokens into the Claude Code status line (`Lott · 5 h 42 % ↻ 2 h 13 min · Woche 18 % · heute 1,2 Mio.`) and adds `/lott` for the details. It only runs the local `lott` script from above: no network, nothing stored. It needs the automatic sync setup first, because that installs the script.
+
+```
+/plugin install lott --marketplace AndrasMarro/lord-of-the-tokens
+```
+
+Limit values show up only where the tool reports them (Claude Code through its status line after `lott init --statusline`, Codex from its session files); otherwise the line shows just today's number. Try it from a checkout with `claude --plugin-dir plugin/lott`.
 
 ## What counts
 
