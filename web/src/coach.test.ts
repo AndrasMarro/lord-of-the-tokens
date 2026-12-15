@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+import { MID_MODEL, MIN_DAYS, coachOf, movedRows, shareAround, subscriptionMultiple, topShareOf } from "./coach";
+import { costOf, priceOf } from "./cost";
+import type { DailyRow } from "./series";
+
+const row = (model: string, date: string, input: number, output: number, cache = 0): DailyRow => ({
+  date, tool: "claude-code", model, input_tokens: input, output_tokens: output, cache_tokens: cache,
+});
+const day = (n: number) => `2026-12-${String(n).padStart(2, "0")}`;
+/** Five days of heavy top-price use plus a little mid-price use. */
+const heavy = [1, 2, 3, 4, 5].flatMap((d) => [
+  row("claude-opus-5-5", day(d), 2e5, 6e5, 4e7),
+  row("claude-sonnet-5-5", day(d), 1e4, 2e4, 1e6),
+]);
+
+describe("coach", () => {
+  it("the what-if target has a price rule", () => {
+    expect(priceOf(MID_MODEL)).not.toBeNull();
+  });
+
+  it("gives no hints on too little data", () => {
+    expect(coachOf([row("claude-opus-5-5", day(1), 10, 10)]).enough).toBe(false);
+    const c = coachOf([row("claude-opus-5-5", day(1), 1e6, 1e6), row("claude-opus-5-5", day(2), 1e6, 1e6)]);
+    expect(c.days).toBeLessThan(MIN_DAYS);
+    expect(c.mix).toBeNull();
+    expect(c.whatIf).toBeNull();
+  });
+
+  it("finds the top-price share and the biggest top model", () => {
+    const top = topShareOf(heavy);
+    expect(top?.model).toBe("claude-opus-5-5");
+    expect(top!.share).toBeGreaterThan(0.9);
+    expect(topShareOf([row("claude-sonnet-5-5", day(1), 1e6, 1e6)])?.share).toBe(0);
+    expect(topShareOf([row("gpt-unknown", day(1), 1e6, 1e6)])).toBeNull();
+  });
+
+  it("the what-if keeps the token total and only moves a share to the mid-price model", () => {
+    const sum = (rs: DailyRow[]) => rs.reduce((s, r) => s + r.input_tokens + r.output_tokens + r.cache_tokens, 0);
+    const moved = movedRows(heavy);
+    expect(sum(moved)).toBeCloseTo(sum(heavy), 0);
+    expect(costOf(moved).usd).toBeLessThan(costOf(heavy).usd);
+  });
+
+  it("does not move other vendors or mid-price models", () => {
+    const other = [row("grok-4.6", day(1), 1e6, 1e6), row("claude-sonnet-5-5", day(1), 1e6, 1e6)];
+    expect(movedRows(other)).toEqual(other);
+  });
+
+  it("reports savings for heavy top-price use and none when there is no top-price use", () => {
+    const c = coachOf(heavy);
+    expect(c.enough).toBe(true);
+    expect(c.whatIf!.usd).toBeGreaterThan(0);
+    expect(c.whatIf!.wh).toBeGreaterThanOrEqual(0);
+    const calm = [1, 2, 3, 4].map((d) => row("claude-sonnet-5-5", day(d), 5e6, 5e6, 1e8));
+    const c2 = coachOf(calm);
+    expect(c2.enough).toBe(true);
+    expect(c2.whatIf).toBeNull();
+    expect(c2.mix?.topShare).toBe(0);
+  });
+
+  it("subscription multiple needs a price", () => {
+    expect(subscriptionMultiple(500, 100)).toBe(5);
+    expect(subscriptionMultiple(500, 0)).toBeNull();
+    expect(subscriptionMultiple(500, -5)).toBeNull();
+  });
+
+  it("before and after a date needs enough days on both sides", () => {
+    const before = [1, 2, 3].map((d) => row("claude-opus-5-5", day(d), 1e6, 1e6));
+    const after = [10, 11, 12].map((d) => row("claude-sonnet-5-5", day(d), 1e6, 1e6));
+    const r = shareAround([...before, ...after], day(8));
+    expect(r!.before).toBe(1);
+    expect(r!.after).toBe(0);
+    expect(shareAround(before, day(8))).toBeNull();
+    expect(shareAround([...before, after[0]], day(8))).toBeNull();
+  });
+});

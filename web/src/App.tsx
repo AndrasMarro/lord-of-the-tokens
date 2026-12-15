@@ -50,6 +50,7 @@ const Tutorial = lazy(() => import("./components/Tutorial").then((m) => ({ defau
 const DayDetail = lazy(() => import("./components/DayDetail").then((m) => ({ default: m.DayDetail })));
 const EcoModal = lazy(() => import("./components/EcoModal").then((m) => ({ default: m.EcoModal })));
 const CostModal = lazy(() => import("./components/CostModal").then((m) => ({ default: m.CostModal })));
+const CoachModal = lazy(() => import("./components/CoachModal").then((m) => ({ default: m.CoachModal })));
 const Tour = lazy(() => import("./components/Tour").then((m) => ({ default: m.Tour })));
 const PrivacyPage = lazy(() => import("./components/PrivacyPage").then((m) => ({ default: m.PrivacyPage })));
 const ImprintPage = lazy(() => import("./components/ImprintPage").then((m) => ({ default: m.ImprintPage })));
@@ -382,6 +383,7 @@ export default function App() {
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const [ecoOpen, setEcoOpen] = useState(false);
   const [costOpen, setCostOpen] = useState(false);
+  const [coachOpen, setCoachOpen] = useState(false);
   // Only this browser knows when it last uploaded; the database keeps no upload times.
   const [lastUpload, setLastUpload] = useState<Date | null>(() => {
     const iso = typeof localStorage === "undefined" ? null : localStorage.getItem(LAST_UPLOAD_KEY);
@@ -671,6 +673,7 @@ export default function App() {
     () => series.reduce((sum, p) => sum + p.tokens, 0),
     [series]
   );
+  const coachRows = useMemo(() => rowsInRange(rows, "30d", todayZurich), [rows, todayZurich]);
   const shownRows = useMemo(
     () => (activeTool ? rangeRows.filter((r) => r.tool === activeTool) : rangeRows),
     [rangeRows, activeTool]
@@ -1293,6 +1296,12 @@ export default function App() {
                         <span className="telemetry-sub-value telemetry-sub-gold">≈ {formatUsd(cost.usd, numberLocale(lang))}</span>
                       </button>
                     )}
+                    {cost.pricedTokens > 0 && (
+                      <button type="button" className="telemetry-cell telemetry-cell-btn" title={t.coach.kpiHint} onClick={() => setCoachOpen(true)}>
+                        <span className="telemetry-label">{t.coach.kpiLabel}</span>
+                        <span className="telemetry-sub-value telemetry-sub-gold telemetry-sub-small">{t.coach.kpiValue}</span>
+                      </button>
+                    )}
                     {eco.lines.length > 0 && (
                       <button type="button" className="telemetry-cell telemetry-cell-btn" title={t.eco.kpiHint} onClick={() => setEcoOpen(true)}>
                         <span className="telemetry-label">{t.kpiFootprint}</span>
@@ -1447,6 +1456,7 @@ export default function App() {
             />
             <EcoModal lang={lang} open={ecoOpen} rows={rangeRows} rangeName={rangeNames[range]} onClose={() => setEcoOpen(false)} />
             <CostModal lang={lang} open={costOpen} rows={shownRows} rangeName={rangeNames[range]} onClose={() => setCostOpen(false)} />
+            <CoachModal lang={lang} open={coachOpen} rows={coachRows} today={todayZurich} onClose={() => setCoachOpen(false)} />
             <DayDetail lang={lang} date={selectedDay} rows={rows} loadHours={loadHours} onClose={() => setSelectedDay(null)} />
             <ProfileModal lang={lang} theme={theme} entry={selectedProfile} titles={selectedProfile ? titlesOf(lords, selectedProfile.user_id).map((l) => l.title) : []} loadUsage={loadProfileUsage} onClose={() => setSelectedProfile(null)} />
             <Tutorial

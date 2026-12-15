@@ -1,0 +1,149 @@
+import { costOf, priceOf, rowCost } from "./cost";
+import { ecoOf } from "./eco";
+import { canonModel, type DailyRow } from "./series";
+
+/**
+ * Coach: reads hints out of the counters we already have (per day, tool, model: input, output, cache). Nothing new is
+ * stored and no prompt is ever seen. Every rule has a threshold below, so it can be checked and changed in one place.
+ *
+ * What the counters cannot tell: cache reads and writes are one number (see CACHE_WRITE_SHARE in cost.ts), and there are
+ * no session lengths. So there is no rule about cache rewrites or long sessions, only the general tips.
+ */
+
+/** A model counts as "top price" from this output price (USD per million tokens). Checked against cost.ts on 2026-12-13. */
+export const TOP_OUTPUT_USD = 20;
+/** The mid-price model the what-if moves usage to. Must have a price rule in cost.ts. */
+export const MID_MODEL = "claude-sonnet-5-5";
+/** Share of the top-price tokens the what-if moves. A round example, not a promise. */
+export const MOVED_SHARE = 1 / 3;
+/** Below this the data is too thin for a hint: days with usage and value at API prices (USD) in the window. */
+export const MIN_DAYS = 3;
+export const MIN_USD = 5;
+/** From this share of the value on top-price models the mix is called out. */
+export const TOP_SHARE_CALL = 0.6;
+
+const ANTHROPIC = /claude|opus|sonnet|haiku|fable|mythos/;
+const isTop = (r: DailyRow) => (priceOf(r.model, r.date)?.[1] ?? 0) >= TOP_OUTPUT_USD;
+const isAnthropic = (r: DailyRow) => ANTHROPIC.test(canonModel(r.model));
+
+export type Coach = {
+  /** Days with any usage in the rows. */
+  days: number;
+  /** Value at API list prices (models with a price only). */
+  usd: number;
+  /** Enough data (MIN_DAYS and MIN_USD) for hints. */
+  enough: boolean;
+  /** Share of the value that comes from top-price models, and the biggest of them. */
+  mix: { topShare: number; topModel: string | null } | null;
+  /** What it would save if a third of the top-price Anthropic tokens had run on MID_MODEL. */
+  whatIf: { usd: number; wh: number; co2g: number } | null;
+};
+
+export function topShareOf(rows: DailyRow[]): { share: number; model: string | null } | null {
+  let total = 0;
+  let top = 0;
+  const byModel = new Map<string, number>();
+  for (const r of rows) {
+    const c = rowCost(r);
+    if (c === null) continue;
+    total += c;
+    if (isTop(r)) {
+      top += c;
+      byModel.set(r.model, (byModel.get(r.model) ?? 0) + c);
+    }
+  }
+  if (total <= 0) return null;
+  const model = [...byModel.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  return { share: top / total, model };
+}
+
+/** The same rows, with MOVED_SHARE of the top-price Anthropic tokens booked on MID_MODEL instead. */
+export function movedRows(rows: DailyRow[]): DailyRow[] {
+  const out: DailyRow[] = [];
+  for (const r of rows) {
+    if (!(isTop(r) && isAnthropic(r))) {
+      out.push(r);
+      continue;
+    }
+    const keep = 1 - MOVED_SHARE;
+    out.push({ ...r, input_tokens: r.input_tokens * keep, output_tokens: r.output_tokens * keep, cache_tokens: r.cache_tokens * keep });
+    out.push({
+      ...r,
+      model: MID_MODEL,
+      input_tokens: r.input_tokens * MOVED_SHARE,
+      output_tokens: r.output_tokens * MOVED_SHARE,
+      cache_tokens: r.cache_tokens * MOVED_SHARE,
+    });
+  }
+  return out;
+}
+
+export function coachOf(rows: DailyRow[]): Coach {
+  const days = new Set(rows.filter((r) => r.input_tokens + r.output_tokens + r.cache_tokens > 0).map((r) => r.date)).size;
+  const usd = costOf(rows).usd;
+  const enough = days >= MIN_DAYS && usd >= MIN_USD;
+  if (!enough) return { days, usd, enough, mix: null, whatIf: null };
+
+  const top = topShareOf(rows);
+  const mix = top ? { topShare: top.share, topModel: top.model } : null;
+
+  const moved = movedRows(rows);
+  const saved = usd - costOf(moved).usd;
+  const e0 = ecoOf(rows);
+  const e1 = ecoOf(moved);
+  const whatIf = saved > 0 ? { usd: saved, wh: Math.max(0, e0.wh - e1.wh), co2g: Math.max(0, e0.co2g - e1.co2g) } : null;
+  return { days, usd, enough, mix, whatIf };
+}
+
+/** "Is my subscription worth it": value at API prices divided by the monthly price. Null without a price. */
+export function subscriptionMultiple(usd: number, monthlyPrice: number): number | null {
+  return monthlyPrice > 0 ? usd / monthlyPrice : null;
+}
+
+/**
+ * The top-price share before and after a date, for the "I tried this tip" marker. Each side needs MIN_DAYS days with
+ * a priced model, otherwise null. It shows what happened, not that the tip caused it.
+ */
+export function shareAround(rows: DailyRow[], since: string): { before: number; after: number } | null {
+  const side = (rs: DailyRow[]) => {
+    const priced = rs.filter((r) => rowCost(r) !== null && r.input_tokens + r.output_tokens + r.cache_tokens > 0);
+    if (new Set(priced.map((r) => r.date)).size < MIN_DAYS) return null;
+    return topShareOf(priced)?.share ?? null;
+  };
+  const before = side(rows.filter((r) => r.date < since));
+  const after = side(rows.filter((r) => r.date >= since));
+  return before === null || after === null ? null : { before, after };
+}
+
+/** Tips shown in the Coach. The texts are in i18n.ts (coach.tips), the link is the source to read. Checked 2026-12-13. */
+export const TIPS = [
+  { id: "model", link: "https://platform.claude.com/docs/en/about-claude/pricing" },
+  { id: "effort", link: "https://code.claude.com/docs/en/costs" },
+  { id: "clear", link: "https://code.claude.com/docs/en/costs" },
+  { id: "claudemd", link: "https://code.claude.com/docs/en/costs" },
+  { id: "mcp", link: "https://code.claude.com/docs/en/costs" },
+  { id: "plan", link: "" },
+  { id: "script", link: "https://code.claude.com/docs/en/costs" },
+  { id: "batch", link: "https://platform.claude.com/docs/en/about-claude/pricing" },
+] as const;
+export type TipId = (typeof TIPS)[number]["id"];
+
+const TRIED_KEY = "lott_coach_tried";
+
+/** Which tips the user marked as tried, with the date. Only in this browser. */
+export function readTried(): Partial<Record<TipId, string>> {
+  try {
+    const v = JSON.parse(localStorage.getItem(TRIED_KEY) ?? "{}");
+    return v && typeof v === "object" ? v : {};
+  } catch {
+    return {};
+  }
+}
+
+export function writeTried(tried: Partial<Record<TipId, string>>) {
+  try {
+    localStorage.setItem(TRIED_KEY, JSON.stringify(tried));
+  } catch {
+    /* private mode: the marker just does not stick */
+  }
+}

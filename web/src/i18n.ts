@@ -320,6 +320,33 @@ export type Translations = {
     disclaimer: string;
     dayCost: (usd: string) => string;
   };
+  coach: {
+    title: string;
+    kpiLabel: string;
+    kpiValue: string;
+    kpiHint: string;
+    lead: string;
+    notEnough: (days: number, usd: string, minDays: number, minUsd: number) => string;
+    mixTitle: string;
+    mixCall: (pct: number, model: string) => string;
+    mixOk: (pct: number) => string;
+    whatIfTitle: string;
+    whatIf: (model: string, usd: string, energy: string, co2: string) => string;
+    whatIfNote: string;
+    subTitle: string;
+    subLabel: string;
+    subHint: string;
+    subMore: (times: string, usd: string) => string;
+    subLess: (usd: string) => string;
+    tipsTitle: string;
+    tried: string;
+    triedOn: (date: string) => string;
+    untry: string;
+    beforeAfter: (before: number, after: number) => string;
+    sourceLabel: string;
+    tips: Record<string, { title: string; text: string }>;
+    disclaimer: string;
+  };
   eco: {
     title: string;
     kpiHint: string;
@@ -630,6 +657,71 @@ export const translations: Record<Lang, Translations> = {
       sources: "Preise von",
       disclaimer: "Schätzung, keine Abrechnung. Preise ändern sich. Fehlt ein Modell oder stimmt ein Preis nicht, steht die Tabelle in web/src/cost.ts.",
       dayCost: (usd) => `≈ ${usd} zu API-Preisen`,
+    },
+    coach: {
+      title: "Coach (Beta)",
+      kpiLabel: "Coach · Beta",
+      kpiValue: "Sparhinweise",
+      kpiHint: "Hinweise zum Sparen, gerechnet aus deinen Zählern der letzten 30 Tage",
+      lead: "Hinweise aus deinen Zählern der letzten 30 Tage. Alles passiert in deinem Browser: Es werden keine Prompts gelesen und nichts Neues gespeichert.",
+      notEnough: (days, usd, minDays, minUsd) =>
+        `Noch zu wenig Daten für Hinweise: gebraucht werden mindestens ${minDays} Tage mit Nutzung und etwa ${minUsd} $ Wert zu API-Preisen. Bisher: ${days} ${days === 1 ? "Tag" : "Tage"}, ${usd}.`,
+      mixTitle: "Modell-Mix",
+      mixCall: (pct, model) => `${pct} % des Werts kommen von Modellen der obersten Preisklasse${model ? `, vor allem ${model}` : ""}.`,
+      mixOk: (pct) => `Dein Modell-Mix ist ausgewogen: nur ${pct} % des Werts kommen von Modellen der obersten Preisklasse.`,
+      whatIfTitle: "Rechenbeispiel",
+      whatIf: (model, usd, energy, co2) =>
+        `Wäre ein Drittel der Tokens der obersten Preisklasse mit ${model} gelaufen, hätte das zu Listenpreisen etwa ${usd} weniger gekostet, dazu etwa ${energy} Strom und ${co2} CO₂ gespart.`,
+      whatIfNote:
+        "Ein Gedankenspiel, kein Versprechen, gerechnet für Claude-Modelle. Ein kleineres Modell kann bei schweren Aufgaben schlechtere Ergebnisse liefern: nimm es für Aufgaben, die es sicher schafft, und prüfe das Ergebnis.",
+      subTitle: "Lohnt sich mein Abo?",
+      subLabel: "Mein Abo kostet pro Monat (USD)",
+      subHint: "Wird nur in diesem Browser gespeichert.",
+      subMore: (times, usd) => `Der Wert deiner letzten 30 Tage (${usd}) ist ${times}-mal so hoch wie der Abo-Preis.`,
+      subLess: (usd) => `Der Wert deiner letzten 30 Tage (${usd}) liegt unter dem Abo-Preis. Modelle ohne bekannten Preis sind nicht eingerechnet.`,
+      tipsTitle: "Tipps",
+      tried: "Ausprobiert",
+      triedOn: (date) => `Ausprobiert am ${date}`,
+      untry: "Zurücksetzen",
+      beforeAfter: (before, after) =>
+        `Anteil der obersten Preisklasse: vorher ${before} %, danach ${after} %. Das zeigt, was passiert ist, nicht dass der Tipp die Ursache war.`,
+      sourceLabel: "Quelle lesen",
+      tips: {
+        model: {
+          title: "Das kleinste Modell nehmen, das reicht",
+          text: "Die Listenpreise der Modelle unterscheiden sich um ein Mehrfaches. Planen und schwere Fehler mit dem großen Modell, Alltag mit dem mittleren, Suchen und Zusammenfassen mit dem kleinsten.",
+        },
+        effort: {
+          title: "Denkaufwand an die Aufgabe anpassen",
+          text: "Denk-Tokens werden als Ausgabe abgerechnet. Für einfache Änderungen braucht es kein langes Nachdenken.",
+        },
+        clear: {
+          title: "Zwischen Aufgaben /clear, bei langen Sitzungen /compact",
+          text: "Jeder Zug schickt den bisherigen Verlauf erneut mit. Alter Kontext, der mit der neuen Aufgabe nichts zu tun hat, kostet bei jedem Zug.",
+        },
+        claudemd: {
+          title: "CLAUDE.md und AGENTS.md kurz halten",
+          text: "Die Datei wird in jeder Sitzung geladen. Selten Gebrauchtes gehört in eigene Dateien oder Skills, die nur bei Bedarf gelesen werden.",
+        },
+        mcp: {
+          title: "Ungenutzte MCP-Server und Skills abschalten",
+          text: "Ihre Beschreibungen können den Startkontext jeder Sitzung vergrößern. Aktiv bleibt, was du wirklich nutzt.",
+        },
+        plan: {
+          title: "Erst planen lassen, dann bauen",
+          text: "Einen Plan zu korrigieren ist billiger, als fertigen Code zu verwerfen.",
+        },
+        script: {
+          title: "Wiederkehrendes als Skript statt als Prompt",
+          text: "Umbenennen in vielen Dateien, Format prüfen, Tests laufen lassen: Ein Skript kostet einmal Tokens, nicht bei jedem Aufruf.",
+        },
+        batch: {
+          title: "Nicht Eiliges über die Batch-Schnittstelle",
+          text: "Die Batch-Schnittstelle von Anthropic gibt 50 % Rabatt auf Eingabe und Ausgabe, läuft aber nicht sofort.",
+        },
+      },
+      disclaimer:
+        "Beta. Schätzung zu Listenpreisen, keine Abrechnung. Cache-Lesen und -Schreiben sind in den Zählern vermischt, deshalb gibt es dazu keinen Hinweis.",
     },
     eco: {
       title: "Strom, Wasser und CO₂ deiner Tokens",
@@ -999,7 +1091,7 @@ export const translations: Record<Lang, Translations> = {
         "GitHub (Anmeldung und Auslieferung dieser Website über GitHub Pages; GitHub kann dabei technische Zugriffsdaten wie die IP-Adresse verarbeiten) und Supabase (Datenbank und Anmeldedienst, Rechenzentrum in der EU, Irland). Beide Anbieter sind Unternehmen mit Sitz in den USA. Eine Übermittlung in Drittländer lässt sich daher nicht ausschließen.",
       ] },
       { heading: "Browser-Speicher", paragraphs: [
-        "Wir setzen keine Tracking- oder Werbe-Cookies und laden keine Schriften oder Skripte von Fremdservern. Im lokalen Speicher deines Browsers liegen deine Anmeldesitzung sowie die Einstellungen für Sprache und Design. Ein Service Worker legt die Dateien der App (Seite, Skripte, Styles, Schriften, Symbole) im Browser-Cache ab, damit sie schneller und auch offline startet. Zahlen, Profile und Anmeldedaten gehören nicht dazu: Anfragen an die Datenbank und an GitHub laufen am Service Worker vorbei.",
+        "Wir setzen keine Tracking- oder Werbe-Cookies und laden keine Schriften oder Skripte von Fremdservern. Im lokalen Speicher deines Browsers liegen deine Anmeldesitzung sowie die Einstellungen für Sprache und Design. Ein Service Worker legt die Dateien der App (Seite, Skripte, Styles, Schriften, Symbole) im Browser-Cache ab, damit sie schneller und auch offline startet. Zahlen, Profile und Anmeldedaten gehören nicht dazu: Anfragen an die Datenbank und an GitHub laufen am Service Worker vorbei. Der Coach merkt sich nur in diesem Browser, was du ausprobiert hast und was dein Abo kostet, wenn du es dort einträgt. Beides verlässt dein Gerät nicht.",
       ] },
       { heading: "Rechtsgrundlage", paragraphs: [
         "Die Verarbeitung erfolgt zur Bereitstellung des Dienstes (Art. 6 Abs. 1 lit. b DSGVO) und auf Grundlage deiner Einwilligung, wenn du Daten hochlädst und dein Profil sichtbar lässt (Art. 6 Abs. 1 lit. a DSGVO). Für Nutzende in der Schweiz gelten die entsprechenden Grundsätze des DSG.",
@@ -1175,6 +1267,71 @@ export const translations: Record<Lang, Translations> = {
       sources: "Prices from",
       disclaimer: "An estimate, not a bill. Prices change. If a model is missing or a price is wrong, the table is in web/src/cost.ts.",
       dayCost: (usd) => `≈ ${usd} at API prices`,
+    },
+    coach: {
+      title: "Coach (beta)",
+      kpiLabel: "Coach · Beta",
+      kpiValue: "Saving hints",
+      kpiHint: "Hints on saving, calculated from your counters of the last 30 days",
+      lead: "Hints from your counters of the last 30 days. Everything happens in your browser: no prompts are read and nothing new is stored.",
+      notEnough: (days, usd, minDays, minUsd) =>
+        `Not enough data for hints yet: at least ${minDays} days of usage and about $${minUsd} of value at API prices are needed. So far: ${days} ${days === 1 ? "day" : "days"}, ${usd}.`,
+      mixTitle: "Model mix",
+      mixCall: (pct, model) => `${pct}% of the value comes from top-price models${model ? `, mostly ${model}` : ""}.`,
+      mixOk: (pct) => `Your model mix is balanced: only ${pct}% of the value comes from top-price models.`,
+      whatIfTitle: "Worked example",
+      whatIf: (model, usd, energy, co2) =>
+        `Had a third of the top-price tokens run on ${model}, it would have cost about ${usd} less at list prices, and saved about ${energy} of power and ${co2} of CO₂.`,
+      whatIfNote:
+        "A thought experiment, not a promise, calculated for Claude models. A smaller model can do worse on hard tasks: use it for tasks it handles safely, and check the result.",
+      subTitle: "Is my subscription worth it?",
+      subLabel: "My subscription costs per month (USD)",
+      subHint: "Stored only in this browser.",
+      subMore: (times, usd) => `The value of your last 30 days (${usd}) is ${times} times the subscription price.`,
+      subLess: (usd) => `The value of your last 30 days (${usd}) is below the subscription price. Models without a known price are not included.`,
+      tipsTitle: "Tips",
+      tried: "I tried it",
+      triedOn: (date) => `Tried on ${date}`,
+      untry: "Reset",
+      beforeAfter: (before, after) =>
+        `Share of top-price models: ${before}% before, ${after}% after. This shows what happened, not that the tip was the cause.`,
+      sourceLabel: "Read the source",
+      tips: {
+        model: {
+          title: "Use the smallest model that is enough",
+          text: "List prices of the models differ by a multiple. Planning and hard bugs with the big model, everyday work with the mid one, searching and summarising with the smallest.",
+        },
+        effort: {
+          title: "Match the thinking effort to the task",
+          text: "Thinking tokens are billed as output. Simple edits do not need long thinking.",
+        },
+        clear: {
+          title: "/clear between tasks, /compact in long sessions",
+          text: "Every turn sends the history so far again. Old context that has nothing to do with the new task costs on every turn.",
+        },
+        claudemd: {
+          title: "Keep CLAUDE.md and AGENTS.md short",
+          text: "The file is loaded in every session. What is rarely needed belongs in separate files or skills that are only read when needed.",
+        },
+        mcp: {
+          title: "Switch off unused MCP servers and skills",
+          text: "Their descriptions can enlarge the starting context of every session. Keep active what you really use.",
+        },
+        plan: {
+          title: "Plan first, then build",
+          text: "Correcting a plan is cheaper than throwing away finished code.",
+        },
+        script: {
+          title: "Recurring work as a script, not as a prompt",
+          text: "Renaming across many files, checking the format, running tests: a script costs tokens once, not on every run.",
+        },
+        batch: {
+          title: "Use the batch interface for what is not urgent",
+          text: "Anthropic's batch interface gives 50% off input and output, but does not run immediately.",
+        },
+      },
+      disclaimer:
+        "Beta. An estimate at list prices, not a bill. Cache reads and writes are mixed in the counters, so there is no hint about them.",
     },
     eco: {
       title: "Power, water and CO₂ of your tokens",
@@ -1544,7 +1701,7 @@ export const translations: Record<Lang, Translations> = {
         "GitHub (sign-in and delivery of this website through GitHub Pages; GitHub may process technical access data such as your IP address) and Supabase (database and sign-in service, data centre in the EU, Ireland). Both providers are US-based companies, so a transfer to third countries cannot be ruled out.",
       ] },
       { heading: "Browser storage", paragraphs: [
-        "We use no tracking or advertising cookies and load no fonts or scripts from third-party servers. Your browser’s local storage holds your sign-in session and your language and theme settings. A service worker keeps the app’s files (page, scripts, styles, fonts, icons) in the browser cache so it starts faster and offline. Numbers, profiles and sign-in data are not part of it: requests to the database and to GitHub bypass the service worker.",
+        "We use no tracking or advertising cookies and load no fonts or scripts from third-party servers. Your browser’s local storage holds your sign-in session and your language and theme settings. A service worker keeps the app’s files (page, scripts, styles, fonts, icons) in the browser cache so it starts faster and offline. Numbers, profiles and sign-in data are not part of it: requests to the database and to GitHub bypass the service worker. The coach remembers, in this browser only, which tips you tried and what your subscription costs if you enter it there. Neither leaves your device.",
       ] },
       { heading: "Legal basis", paragraphs: [
         "Processing is based on providing the service (Art. 6(1)(b) GDPR) and on your consent when you upload data and keep your profile visible (Art. 6(1)(a) GDPR). For users in Switzerland the corresponding principles of the FADP apply.",
