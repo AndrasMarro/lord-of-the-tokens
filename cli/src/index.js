@@ -11,7 +11,8 @@ import {
   writeLastError,
 } from "./config.js";
 import { clearCache, loadCache, saveCache } from "./cache.js";
-import { hookCommand, hookInstalled, installHook, installScheduler } from "./init.js";
+import { hookCommand, hookInstalled, installHook, installScheduler, installStatusLine, statuslineCommand } from "./init.js";
+import { latestCodexLimits, loadLimits, formatLimits, notify, saveLimits, statusLine, statusUpdate } from "./limits.js";
 import {
   defaultAntigravityRoot,
   defaultCodexRoot,
@@ -136,7 +137,7 @@ async function runSync(args) {
 }
 
 // argv[1] is the script Node was started with: lott.mjs when installed by setup.js.
-async function runInit(entryPath = process.argv[1]) {
+async function runInit(entryPath = process.argv[1], flags = {}) {
   const settingsPath = claudeSettingsPath();
   const result = await installHook(settingsPath, hookCommand(entryPath));
   if (result === "exists") {
@@ -144,6 +145,53 @@ async function runInit(entryPath = process.argv[1]) {
   } else {
     console.log(`SessionEnd-Hook installiert in ${settingsPath}`);
   }
+  if (flags.statusline) {
+    const status = await installStatusLine(settingsPath, statuslineCommand(entryPath));
+    console.log(
+      status === "other"
+        ? `Status-Zeile: In ${settingsPath} ist schon eine andere gesetzt, sie bleibt unverändert. Eigene Zeile: lott statusline liest das JSON von Claude Code (stdin).`
+        : status === "exists"
+          ? "Status-Zeile bereits eingerichtet."
+          : "Status-Zeile eingerichtet: zeigt deine Limits und merkt sich den Stand für lott limits."
+    );
+  }
+}
+
+// Called by Claude Code's statusLine with a JSON object on stdin. Must never fail loudly: output counts only on exit 0.
+async function runStatusline() {
+  if (process.stdin.isTTY) {
+    console.log("Wird von Claude Code aufgerufen (JSON auf stdin). Einrichten: lott init --statusline");
+    return;
+  }
+  try {
+    let raw = "";
+    for await (const chunk of process.stdin) raw += chunk;
+    let status = {};
+    try {
+      status = JSON.parse(raw);
+    } catch {
+      // no JSON: treat as no data
+    }
+    const now = Math.floor(Date.now() / 1000);
+    const { state, notify: resets } = statusUpdate(await loadLimits(), status, now);
+    await saveLimits(state);
+    for (const label of resets) notify("Lord of the Tokens", label === "5 h" ? "Dein 5-Stunden-Limit ist zurückgesetzt." : "Dein Wochen-Limit ist zurückgesetzt.");
+    const line = statusLine(state.windows, now, true);
+    if (line) console.log(line);
+  } catch {
+    // leave the status line blank
+  }
+}
+
+async function runLimits(args) {
+  const flags = parseFlags(args);
+  const claude = await loadLimits();
+  const codex = await latestCodexLimits();
+  if (flags.json) {
+    console.log(JSON.stringify({ claude, codex }, null, 2));
+    return;
+  }
+  console.log(formatLimits({ claude, codex }, Math.floor(Date.now() / 1000), { color: wantsColor(flags) }));
 }
 
 function claudeSettingsPath() {
@@ -191,7 +239,15 @@ async function main() {
     return;
   }
   if (command === "init") {
-    await runInit();
+    await runInit(process.argv[1], parseFlags(rest));
+    return;
+  }
+  if (command === "statusline") {
+    await runStatusline();
+    return;
+  }
+  if (command === "limits") {
+    await runLimits(rest);
     return;
   }
   if (command === "status") {

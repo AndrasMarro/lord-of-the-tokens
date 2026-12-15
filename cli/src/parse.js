@@ -43,7 +43,7 @@ export function defaultGrokRoot() {
   );
 }
 
-async function collectFiles(dir, predicate) {
+export async function collectFiles(dir, predicate) {
   let entries;
   try {
     entries = await fs.readdir(dir, { withFileTypes: true });

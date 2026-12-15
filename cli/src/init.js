@@ -211,3 +211,27 @@ export async function installScheduler(entryPath) {
 
   return null;
 }
+
+/** Command for Claude Code's statusLine setting (same quoting rules as hookCommand). */
+export function statuslineCommand(entryPath, platform = process.platform) {
+  return hookCommand(entryPath, platform).replace(/ sync --quiet$/, " statusline");
+}
+
+/**
+ * Sets Claude Code's status line to `command`, but only if none is set: an existing one of the user is never replaced.
+ * @returns {Promise<"added" | "exists" | "other">}
+ */
+export async function installStatusLine(settingsPath, command) {
+  let settings = {};
+  try {
+    const raw = (await fs.readFile(settingsPath, "utf8")).trim();
+    settings = raw ? JSON.parse(raw) : {};
+  } catch (err) {
+    if (!err || err.code !== "ENOENT") throw err;
+  }
+  if (!settings || typeof settings !== "object" || Array.isArray(settings)) throw new Error(`Ungültiges JSON-Objekt in ${settingsPath}`);
+  if (settings.statusLine) return settings.statusLine.command === command ? "exists" : "other";
+  await fs.mkdir(path.dirname(settingsPath), { recursive: true });
+  await fs.writeFile(settingsPath, `${JSON.stringify({ ...settings, statusLine: { type: "command", command } }, null, 2)}\n`, "utf8");
+  return "added";
+}

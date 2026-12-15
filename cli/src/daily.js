@@ -37,7 +37,7 @@ export function dailyData(rows, { date, week = false }) {
 
 // ANSI styling, only when asked for (see wantsColor). Padding happens before painting, so columns stay aligned.
 const TOOL_COLOR = { "claude-code": "38;5;208", codex: "38;5;41", antigravity: "38;5;75", grok: "38;5;250", perplexity: "38;5;44" };
-const paint = (on) => (code, s) => (on ? `\x1b[${code}m${s}\x1b[0m` : s);
+export const paint = (on) => (code, s) => (on ? `\x1b[${code}m${s}\x1b[0m` : s);
 const BAR_WIDTH = 16;
 const bar = (v, max) => "█".repeat(max > 0 && v > 0 ? Math.max(1, Math.round((v / max) * BAR_WIDTH)) : 0);
 
