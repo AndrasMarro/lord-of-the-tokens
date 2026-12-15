@@ -320,6 +320,18 @@ export type Translations = {
     disclaimer: string;
     dayCost: (usd: string) => string;
   };
+  limits: {
+    title: string;
+    source: string;
+    asOf: (span: string) => string;
+    resetIn: (span: string, clock: string) => string;
+    resetWas: (clock: string, pct: number) => string;
+    w5h: string;
+    wWeek: string;
+    w30d: string;
+    dayUnit: string;
+    hint: string;
+  };
   coach: {
     title: string;
     kpiLabel: string;
@@ -350,6 +362,18 @@ export type Translations = {
     stepsLabel: string;
     numbersTitle: string;
     triedCount: (n: number, total: number) => string;
+    tabSave: string;
+    tabTools: string;
+    toolsLead: string;
+    toolKind: { skill: string; mcp: string };
+    toolInstall: string;
+    toolCopy: string;
+    toolCopied: string;
+    toolSource: string;
+    toolTokens: string;
+    toolsConnectors: string;
+    toolsDisclaimer: string;
+    tools: Record<string, { name: string; text: string; tokens?: string; installHint?: string }>;
     disclaimer: string;
   };
   eco: {
@@ -663,6 +687,18 @@ export const translations: Record<Lang, Translations> = {
       disclaimer: "Schätzung, keine Abrechnung. Preise ändern sich. Fehlt ein Modell oder stimmt ein Preis nicht, steht die Tabelle in web/src/cost.ts.",
       dayCost: (usd) => `≈ ${usd} zu API-Preisen`,
     },
+    limits: {
+      title: "Limits",
+      source: "Codex",
+      asOf: (span) => `Stand vor ${span}`,
+      resetIn: (span, clock) => `Reset in ${span} (${clock})`,
+      resetWas: (clock, pct) => `Reset war ${clock} (zuletzt ${pct} %)`,
+      w5h: "5 h",
+      wWeek: "Woche",
+      w30d: "30 Tage",
+      dayUnit: "T",
+      hint: "Gelesen aus deinem zuletzt gewählten Codex-Ordner, nur in diesem Browser gespeichert und nie hochgeladen. Die Limits von Claude Code stehen nicht in seinen Logs: im Terminal zeigt sie `lott limits`.",
+    },
     coach: {
       title: "Coach (Beta)",
       kpiLabel: "Coach · Beta",
@@ -774,6 +810,27 @@ export const translations: Record<Lang, Translations> = {
             "Dieser Coach rechnet dasselbe aus deinen Tageszahlen, auch über mehrere Tools.",
           ],
         },
+      },
+      tabSave: "Sparen",
+      tabTools: "Erweiterungen",
+      toolsLead: "Eine allgemeine Auswahl, keine Rangliste. Mehr ist nicht besser: Jede aktive Erweiterung belegt Platz im Kontext. Bei Skills lädt beim Start nur die Beschreibung, der Rest erst bei Gebrauch. Bei MCP-Servern lädt nach der Claude-Code-Doku zunächst nur der Name der Werkzeuge. Was du nicht nutzt, schaltest du ab.",
+      toolKind: { skill: "Skill / Plugin", mcp: "MCP-Server" },
+      toolInstall: "Installieren",
+      toolCopy: "Kopieren",
+      toolCopied: "Kopiert",
+      toolSource: "Projektseite",
+      toolTokens: "Zu Tokens",
+      toolsConnectors: "Connectors: Viele sind fertige MCP-Server der Anbieter, zum Beispiel Supabase und GitHub weiter oben. Genauere Empfehlungen je nach deiner Umgebung folgen später.",
+      toolsDisclaimer: "Stand 2026-12-15, geprüft an der Projektseite (README und Installationszeile). Das ist keine Bewertung und keine Garantie. Zahlen zu Tokens stammen vom jeweiligen Projekt, nicht von uns.",
+      tools: {
+        ponytail: { name: "Ponytail", text: "Lässt den Agenten die kleinste Lösung schreiben, die funktioniert, dazu Befehle für Review und Audit.", tokens: "Die README nennt aus einer eigenen Messung (39 Aufgaben, Opus 5.5) -45 % Tokens und -26 % Kosten. Das ist die Angabe des Projekts, nicht unsere." },
+        superpowers: { name: "Superpowers", text: "Ein Satz Skills für den ganzen Ablauf: Brainstorming, Planen, Tests zuerst, Umsetzung mit Hilfs-Agenten und Review." },
+        impeccable: { name: "Impeccable", text: "Skills für Oberflächen: Befehle zum Gestalten und Prüfen von UI und ein Detektor für austauschbares KI-Design." },
+        anthropicSkills: { name: "Anthropic-Beispiel-Skills", text: "Offizielle Beispiele von Anthropic, darunter Skills für Word, PDF, PowerPoint und Excel." },
+        context7: { name: "Context7", text: "Holt aktuelle, zur Version passende Dokumentation von Bibliotheken in den Kontext, damit der Agent nicht mit veraltetem Wissen rät." },
+        github: { name: "GitHub MCP", text: "Der offizielle GitHub-Server: Repos, Issues, Pull Requests und Actions. Die Werkzeuge lassen sich in Gruppen abschalten.", tokens: "Das Projekt schreibt, dass Gruppen den Kontext verkleinern können. Eine Zahl nennt es nicht.", installHint: "Zur Installation: siehe die Projektseite (OAuth oder Docker-Zeile)." },
+        playwright: { name: "Playwright MCP", text: "Lässt den Agenten einen Browser bedienen, über Struktur-Abzüge der Seite statt Bildschirmfotos.", tokens: "Das Projekt nennt seine Kommandozeilen-Variante sparsamer bei Tokens, ohne Zahl." },
+        supabase: { name: "Supabase MCP", text: "Verbindet ein Supabase-Projekt mit dem Agenten: Tabellen, Konfiguration und Daten." },
       },
       disclaimer:
         "Beta. Schätzung zu Listenpreisen, keine Abrechnung. Cache-Lesen und -Schreiben sind in den Zählern vermischt, deshalb gibt es dazu keinen Hinweis.",
@@ -1146,7 +1203,7 @@ export const translations: Record<Lang, Translations> = {
         "GitHub (Anmeldung und Auslieferung dieser Website über GitHub Pages; GitHub kann dabei technische Zugriffsdaten wie die IP-Adresse verarbeiten) und Supabase (Datenbank und Anmeldedienst, Rechenzentrum in der EU, Irland). Beide Anbieter sind Unternehmen mit Sitz in den USA. Eine Übermittlung in Drittländer lässt sich daher nicht ausschließen.",
       ] },
       { heading: "Browser-Speicher", paragraphs: [
-        "Wir setzen keine Tracking- oder Werbe-Cookies und laden keine Schriften oder Skripte von Fremdservern. Im lokalen Speicher deines Browsers liegen deine Anmeldesitzung sowie die Einstellungen für Sprache und Design. Ein Service Worker legt die Dateien der App (Seite, Skripte, Styles, Schriften, Symbole) im Browser-Cache ab, damit sie schneller und auch offline startet. Zahlen, Profile und Anmeldedaten gehören nicht dazu: Anfragen an die Datenbank und an GitHub laufen am Service Worker vorbei. Der Coach merkt sich nur in diesem Browser, was du ausprobiert hast und was dein Abo kostet, wenn du es dort einträgt. Beides verlässt dein Gerät nicht.",
+        "Wir setzen keine Tracking- oder Werbe-Cookies und laden keine Schriften oder Skripte von Fremdservern. Im lokalen Speicher deines Browsers liegen deine Anmeldesitzung sowie die Einstellungen für Sprache und Design. Ein Service Worker legt die Dateien der App (Seite, Skripte, Styles, Schriften, Symbole) im Browser-Cache ab, damit sie schneller und auch offline startet. Zahlen, Profile und Anmeldedaten gehören nicht dazu: Anfragen an die Datenbank und an GitHub laufen am Service Worker vorbei. Der Coach merkt sich nur in diesem Browser, was du ausprobiert hast und was dein Abo kostet, wenn du es dort einträgt. Nach einem Import von Codex-Logs merkt sich die App außerdem den zuletzt gelesenen Limit-Stand (Prozent und Reset-Zeit), um ihn auf der Übersicht zu zeigen. Das alles verlässt dein Gerät nicht, der Limit-Stand wird beim Abmelden und beim Löschen des Kontos entfernt.",
       ] },
       { heading: "Rechtsgrundlage", paragraphs: [
         "Die Verarbeitung erfolgt zur Bereitstellung des Dienstes (Art. 6 Abs. 1 lit. b DSGVO) und auf Grundlage deiner Einwilligung, wenn du Daten hochlädst und dein Profil sichtbar lässt (Art. 6 Abs. 1 lit. a DSGVO). Für Nutzende in der Schweiz gelten die entsprechenden Grundsätze des DSG.",
@@ -1323,6 +1380,18 @@ export const translations: Record<Lang, Translations> = {
       disclaimer: "An estimate, not a bill. Prices change. If a model is missing or a price is wrong, the table is in web/src/cost.ts.",
       dayCost: (usd) => `≈ ${usd} at API prices`,
     },
+    limits: {
+      title: "Limits",
+      source: "Codex",
+      asOf: (span) => `as of ${span} ago`,
+      resetIn: (span, clock) => `Reset in ${span} (${clock})`,
+      resetWas: (clock, pct) => `Reset was ${clock} (last ${pct} %)`,
+      w5h: "5 h",
+      wWeek: "Week",
+      w30d: "30 days",
+      dayUnit: "d",
+      hint: "Read from the Codex folder you chose last, stored only in this browser and never uploaded. Claude Code's limits are not in its logs: in the terminal `lott limits` shows them.",
+    },
     coach: {
       title: "Coach (beta)",
       kpiLabel: "Coach · Beta",
@@ -1434,6 +1503,27 @@ export const translations: Record<Lang, Translations> = {
             "This coach calculates the same from your daily counters, across several tools.",
           ],
         },
+      },
+      tabSave: "Saving",
+      tabTools: "Extensions",
+      toolsLead: "A general pick, not a ranking. More is not better: every active extension takes room in the context. For skills only the description loads at start, the rest when used. For MCP servers, per the Claude Code docs, only the tool names load first. Switch off what you do not use.",
+      toolKind: { skill: "Skill / plugin", mcp: "MCP server" },
+      toolInstall: "Install",
+      toolCopy: "Copy",
+      toolCopied: "Copied",
+      toolSource: "Project page",
+      toolTokens: "On tokens",
+      toolsConnectors: "Connectors: many are ready-made MCP servers from the vendors, for example Supabase and GitHub above. More specific advice for your environment follows later.",
+      toolsDisclaimer: "As of 2026-12-15, checked against the project page (README and install line). This is not a rating and no guarantee. Numbers on tokens come from the project itself, not from us.",
+      tools: {
+        ponytail: { name: "Ponytail", text: "Makes the agent write the smallest solution that works, plus review and audit commands.", tokens: "The README cites its own benchmark (39 tasks, Opus 5.5): -45% tokens and -26% cost. That is the project's claim, not ours." },
+        superpowers: { name: "Superpowers", text: "A set of skills for the whole flow: brainstorming, planning, tests first, building with helper agents and review." },
+        impeccable: { name: "Impeccable", text: "Skills for interfaces: commands to design and review UI and a detector for generic AI design." },
+        anthropicSkills: { name: "Anthropic example skills", text: "Official examples from Anthropic, including skills for Word, PDF, PowerPoint and Excel." },
+        context7: { name: "Context7", text: "Pulls current, version-specific library docs into the context, so the agent does not guess from stale knowledge." },
+        github: { name: "GitHub MCP", text: "The official GitHub server: repos, issues, pull requests and Actions. Its tools can be switched off in groups.", tokens: "The project says groups can reduce the context size. It gives no number.", installHint: "For installation, see the project page (OAuth or Docker line)." },
+        playwright: { name: "Playwright MCP", text: "Lets the agent drive a browser, through structured snapshots of the page instead of screenshots.", tokens: "The project calls its command-line variant more token-efficient, without a number." },
+        supabase: { name: "Supabase MCP", text: "Connects a Supabase project to the agent: tables, configuration and data." },
       },
       disclaimer:
         "Beta. An estimate at list prices, not a bill. Cache reads and writes are mixed in the counters, so there is no hint about them.",
@@ -1806,7 +1896,7 @@ export const translations: Record<Lang, Translations> = {
         "GitHub (sign-in and delivery of this website through GitHub Pages; GitHub may process technical access data such as your IP address) and Supabase (database and sign-in service, data centre in the EU, Ireland). Both providers are US-based companies, so a transfer to third countries cannot be ruled out.",
       ] },
       { heading: "Browser storage", paragraphs: [
-        "We use no tracking or advertising cookies and load no fonts or scripts from third-party servers. Your browser’s local storage holds your sign-in session and your language and theme settings. A service worker keeps the app’s files (page, scripts, styles, fonts, icons) in the browser cache so it starts faster and offline. Numbers, profiles and sign-in data are not part of it: requests to the database and to GitHub bypass the service worker. The coach remembers, in this browser only, which tips you tried and what your subscription costs if you enter it there. Neither leaves your device.",
+        "We use no tracking or advertising cookies and load no fonts or scripts from third-party servers. Your browser’s local storage holds your sign-in session and your language and theme settings. A service worker keeps the app’s files (page, scripts, styles, fonts, icons) in the browser cache so it starts faster and offline. Numbers, profiles and sign-in data are not part of it: requests to the database and to GitHub bypass the service worker. The coach remembers, in this browser only, which tips you tried and what your subscription costs if you enter it there. After an import of Codex logs the app also remembers the limit reading it last saw (percent and reset time) to show it on the overview. None of this leaves your device, and the limit reading is removed when you sign out or delete your account.",
       ] },
       { heading: "Legal basis", paragraphs: [
         "Processing is based on providing the service (Art. 6(1)(b) GDPR) and on your consent when you upload data and keep your profile visible (Art. 6(1)(a) GDPR). For users in Switzerland the corresponding principles of the FADP apply.",

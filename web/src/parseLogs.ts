@@ -1,3 +1,5 @@
+import { codexWindows, type LimitReading } from "./limits";
+
 export type UsageTool = "claude-code" | "antigravity" | "codex" | "grok" | "perplexity";
 
 export type UsageRow = {
@@ -89,6 +91,7 @@ export class UsageAggregator {
   private seen = new Map<string, Counts>();
   private codexFiles = new Map<string, CodexState>();
   private codexItems: Counts[] = [];
+  private codexLimits: LimitReading | null = null;
 
   private getCodexState(fileKey: string): CodexState {
     let state = this.codexFiles.get(fileKey);
@@ -220,6 +223,12 @@ export class UsageAggregator {
     }
 
     if (e.type === "event_msg" && e.payload?.type === "token_count") {
+      // The limit reading rides on the same event, also when it carries no token info. Newest event wins.
+      const at = Date.parse(e.timestamp);
+      if (Number.isFinite(at) && e.payload.rate_limits && (!this.codexLimits || at > this.codexLimits.updatedAt)) {
+        const windows = codexWindows(e.payload.rate_limits, at);
+        if (windows.length) this.codexLimits = { windows, updatedAt: at };
+      }
       const date = toZurichDate(e.timestamp) || dateFromPath(fileKey);
       const info = e.payload?.info;
       if (!date || !info || typeof info !== "object") return;
@@ -263,6 +272,11 @@ export class UsageAggregator {
         cache,
       });
     }
+  }
+
+  /** Newest Codex limit reading seen in the lines so far, or null. */
+  limits(): LimitReading | null {
+    return this.codexLimits;
   }
 
   rows(): UsageRow[] {
@@ -310,6 +324,7 @@ export function isUsageLog(filePath: string): boolean {
 export async function parseFiles(
   files: File[],
   onProgress?: (done: number, total: number) => void,
+  onLimits?: (reading: LimitReading) => void,
 ): Promise<UsageRow[]> {
   const jsonl = files.filter((f) =>
     isUsageLog((f as File & { webkitRelativePath?: string }).webkitRelativePath || f.name),
@@ -324,5 +339,7 @@ export async function parseFiles(
     for (let n = 0; n < lines.length; n++) agg.addLine(lines[n], key, n);
     onProgress?.(i + 1, jsonl.length);
   }
+  const limits = agg.limits();
+  if (limits) onLimits?.(limits);
   return agg.rows();
 }

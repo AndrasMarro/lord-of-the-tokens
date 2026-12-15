@@ -149,3 +149,20 @@
   .lb-row .lb-name { font-size: 1rem; }
   .lb-row .lb-total { font-size: 1.05rem; }
 }
+
+/* Limits card (Codex reading, kept in this browser) */
+.limits-card { padding: 0.9rem 1.1rem 1rem; }
+.limits-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0.4rem 1rem; margin-bottom: 0.6rem; }
+.limits-title { margin: 0; font-family: var(--font-mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
+.limits-age { font-size: 0.8rem; }
+.limits-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.limits-row { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) 3.2rem minmax(0, 13rem); align-items: center; gap: 0.8rem; font-size: 0.88rem; }
+.limits-label { font-weight: 600; }
+.limits-bar { height: 8px; border-radius: 999px; background: var(--bg-elevated); overflow: hidden; }
+.limits-bar > span { display: block; height: 100%; border-radius: 999px; background: var(--gold-accent); transition: width 400ms ease; }
+.limits-bar > .limits-warm { background: #d9a400; }
+.limits-bar > .limits-hot { background: #c4452f; }
+.limits-pct { font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; font-weight: 600; }
+.limits-reset { font-size: 0.8rem; }
+.limits-hint { margin: 0.7rem 0 0; font-size: 0.78rem; line-height: 1.5; max-width: 80ch; }
+@media (max-width: 720px) { .limits-row { grid-template-columns: 3.6rem minmax(0, 1fr) 3rem; } .limits-reset { grid-column: 1 / -1; } }

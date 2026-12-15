@@ -54,7 +54,7 @@ Zusammenarbeit: 71 Commits, 36 von Oleh Hnatkovskyi, 35 von AndrasMarro (`git lo
 | **P1** | `lott daily` (CLI) | 0,5 Tag | – | **fertig** (Kosten als Folgeschritt offen) |
 | **P2** | Coach v1 (Feinschliff, Tour, mehr Regeln) | 1 Tag | Rückmeldung zur Beta | offen |
 | **P3** | 16 neue Tools | 1 bis 2 Wochen, in Paketen | je Paket Beispiel-Logs | offen |
-| **P4** | Limits (5 Stunden, Woche) und lokale Benachrichtigungen | 3 bis 4 Tage | P1, teils P3 | offen |
+| **P4** | Limits (5 Stunden, Woche) und lokale Benachrichtigungen | 3 bis 4 Tage | P1, teils P3 | **fertig** (Claude Code und Codex; Windows-Benachrichtigung und andere Tools offen) |
 | **P5** | Desktop-Mod / Plugin „Usage-Anzeige“ | 2 bis 3 Tage | P1, P4 | offen |
 | **P6** | Offline-Funktion | 3 bis 4 Tage in Stufen | unabhängig | offen |
 | **P7** | Playbook/Berater, Router-Anleitung | siehe [`spar-konzept.md`](spar-konzept.md) | P2 | offen |
@@ -225,13 +225,14 @@ Offen und **zu prüfen [Annahme]:** Auf Linux ohne Desktop-Umgebung gibt es kein
 
 Checkliste:
 
-- [ ] Parser für beide Formate (Claude-Status-Zeile, Codex-`token_count`) mit Tests: Fenster fehlt, Fenster abgelaufen, `resets_at` und `resets_in_seconds`, Zeitberechnung mit festem Datum
-- [ ] `lott statusline` schreibt `~/.config/lott/limits.json`
-- [ ] `lott limits` zeigt je Anbieter Stand, Reset und Alter, sonst „keine Daten“
-- [ ] Dashboard-Karte „Limits“ nur für Anbieter mit Daten (Texte DE/EN)
-- [ ] Lokale Benachrichtigung zum Reset (Linux, macOS; Windows nach Entscheidung, offene Frage 6)
-- [ ] Format der Codex-Felder an einem echten Log prüfen, bevor der Parser gebaut wird
-- [ ] Datenschutzseite ergänzen, falls etwas im Browser gespeichert wird
+- [x] Parser für beide Formate (Claude-Status-Zeile, Codex-`token_count`) mit Tests (`cli/src/limits.js`, `web/src/limits.ts`): Fenster fehlt, Fenster abgelaufen, `resets_at` und `resets_in_seconds`, Zeitberechnung mit festem Datum
+- [x] `lott statusline` schreibt `~/.config/lott/limits.json`. Einrichten mit `lott init --statusline`: setzt `statusLine` in `~/.claude/settings.json` nur, wenn dort noch keine steht
+- [x] **Reset-Benachrichtigung ohne Hintergrundprogramm:** Claude Code ruft die Status-Zeile auch auf, wenn ein Fenster `resets_at` erreicht (Doku, 2026-12-15 gelesen). Dabei fehlt das Fenster im JSON, `lott statusline` merkt das und meldet es einmal (Linux `notify-send`, macOS `osascript`). Gilt nur, solange eine Claude-Code-Sitzung offen ist. Ein Reset, der länger als 6 Stunden zurückliegt, löst nichts mehr aus.
+- [x] `lott limits` zeigt je Anbieter Stand, Reset und Alter, sonst „keine Daten“ (`--json`, Farbe wie `lott daily`). Nach einem Reset steht „Reset war um …“ und das letzte Prozent als „zuletzt“
+- [x] Dashboard-Karte „Limits“ (nur Codex, aus dem zuletzt importierten Ordner, nur im Browser gespeichert, Texte DE/EN, Hinweis auf `lott limits` für Claude Code)
+- [x] Lokale Benachrichtigung zum Reset (Linux, macOS). **Windows: offen** (offene Frage 6)
+- [x] Format der Codex-Felder am echten Log geprüft (2026-12-15): `payload.rate_limits.primary` mit `used_percent`, `window_minutes`, `resets_at`; `secondary` kann `null` sein. Bei einem kostenlosen Konto war das Fenster 43.200 Minuten (30 Tage). Das Ereignis kann ohne `info` kommen
+- [x] Datenschutzseite ergänzt (Limit-Stand im Browser, entfernt beim Abmelden und Löschen)
 
 ---
 

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { COACH_TOOLS } from "../coachTools";
 import { MID_MODEL, MIN_DAYS, MIN_USD, TIPS, TOP_SHARE_CALL, coachOf, readTried, shareAround, subscriptionMultiple, writeTried, type TipId } from "../coach";
 import { formatUsd } from "../cost";
 import { ecoFigures } from "../eco";
@@ -57,9 +58,56 @@ export function CoachModal({ lang, open, rows, today, onClose }: Props) {
   const around = tried.model ? shareAround(rows, tried.model) : null;
 
   const triedCount = TIPS.filter((tip) => tried[tip.id]).length;
+  const [tab, setTab] = useState<"save" | "tools">("save");
+  const [copied, setCopied] = useState("");
+  const copy = (line: string) => {
+    navigator.clipboard?.writeText(line).then(() => {
+      setCopied(line);
+      setTimeout(() => setCopied((c) => (c === line ? "" : c)), 1500);
+    }, () => {});
+  };
 
   return (
     <Modal open={open} onClose={onClose} title={c.title} closeLabel={t.modalClose} wide>
+      <div className="segmented coach-tabs" role="tablist">
+        {(["save", "tools"] as const).map((id) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} className={`seg-btn ${tab === id ? "seg-btn-active" : ""}`} onClick={() => setTab(id)}>
+            {id === "save" ? c.tabSave : c.tabTools}
+          </button>
+        ))}
+      </div>
+
+      {tab === "tools" ? (
+        <>
+          <p className="muted coach-lead">{c.toolsLead}</p>
+          <ul className="coach-tips coach-tools">
+            {COACH_TOOLS.map((tool) => {
+              const text = c.tools[tool.id];
+              return (
+                <li key={tool.id} className="coach-tip">
+                  <div className="coach-tip-top">
+                    <h4 className="coach-tip-title">{text.name}</h4>
+                    <span className="coach-impact">{c.toolKind[tool.kind]}</span>
+                  </div>
+                  <p className="coach-tip-text">{text.text}</p>
+                  {text.tokens && <p className="coach-tip-text muted"><strong>{c.toolTokens}:</strong> {text.tokens}</p>}
+                  {tool.install.map((line) => (
+                    <div key={line} className="coach-install">
+                      <code>{line}</code>
+                      <button type="button" className="coach-btn" onClick={() => copy(line)}>{copied === line ? c.toolCopied : c.toolCopy}</button>
+                    </div>
+                  ))}
+                  {text.installHint && <p className="coach-tip-text muted">{text.installHint}</p>}
+                  <p className="coach-tip-actions"><a href={tool.link} target="_blank" rel="noreferrer">{c.toolSource}</a></p>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="muted day-note">{c.toolsConnectors}</p>
+          <p className="muted day-note">{c.toolsDisclaimer}</p>
+        </>
+      ) : (
+      <>
       <p className="muted coach-lead">{c.lead}</p>
 
       <h3 className="day-h">{c.numbersTitle}</h3>
@@ -139,6 +187,8 @@ export function CoachModal({ lang, open, rows, today, onClose }: Props) {
         })}
       </ul>
       <p className="muted day-note">{c.disclaimer}</p>
+      </>
+      )}
     </Modal>
   );
 }

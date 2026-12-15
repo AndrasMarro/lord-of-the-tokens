@@ -28,6 +28,8 @@ import { Landing } from "./components/Landing";
 import { buildLoginCommand, detectOS, type OS } from "./os";
 import { ecoFigures, ecoOf } from "./eco";
 import { StreakCard } from "./components/StreakCard";
+import { LimitsCard } from "./components/LimitsCard";
+import { clearLimits, readLimits, writeLimits, type LimitReading } from "./limits";
 import { PwaBar } from "./components/PwaBar";
 import { YearCalendar } from "./components/YearCalendar";
 import { dailyCsv, downloadText, exportJson, type HourlyRow } from "./exportData";
@@ -136,6 +138,15 @@ function buildDemoUsage(userId: string): DailyRow[] {
       cache_tokens: Math.round(r.cache_tokens * scale),
     }));
 }
+
+/** Demo only: a Codex reading with a 5 h and a weekly window, so the Limits card can be seen. */
+const DEMO_LIMITS: LimitReading = {
+  updatedAt: Date.now() - 12 * 60_000,
+  windows: [
+    { id: "primary", minutes: 300, usedPct: 42, resetsAt: Math.round(Date.now() / 1000) + 2 * 3600 + 13 * 60 },
+    { id: "secondary", minutes: 10080, usedPct: 71, resetsAt: Math.round(Date.now() / 1000) + 3 * 86400 },
+  ],
+};
 
 const RANGE_DAYS: Record<Range, TimeframeDays> = { today: 1, "7d": 7, "30d": 30, all: null };
 
@@ -387,6 +398,7 @@ export default function App() {
   const [ecoOpen, setEcoOpen] = useState(false);
   const [costOpen, setCostOpen] = useState(false);
   const [coachOpen, setCoachOpen] = useState(false);
+  const [limits, setLimits] = useState<LimitReading | null>(() => (demoMode ? DEMO_LIMITS : readLimits()));
   // Only this browser knows when it last uploaded; the database keeps no upload times.
   const [lastUpload, setLastUpload] = useState<Date | null>(() => {
     const iso = typeof localStorage === "undefined" ? null : localStorage.getItem(LAST_UPLOAD_KEY);
@@ -811,8 +823,13 @@ export default function App() {
         return;
       }
       setImportStatus(msgs.readingFilesCount(logCount));
-      const usage = await parseFiles(files, (done, total) =>
-        setImportStatus(translations[langRef.current].readingFileProgress(done, total))
+      const usage = await parseFiles(
+        files,
+        (done, total) => setImportStatus(translations[langRef.current].readingFileProgress(done, total)),
+        (reading) => {
+          writeLimits(reading);
+          setLimits(reading);
+        }
       );
       if (usage.length === 0) {
         setImportStatus(translations[langRef.current].noUsageFoundInLogs);
@@ -897,6 +914,8 @@ export default function App() {
       return;
     }
     clearGitHubConnectionsCache();
+    clearLimits();
+    setLimits(null);
     // The server session is already gone with the user; only clear this browser.
     await supabase.auth.signOut({ scope: "local" });
     setDeletingAccount(false);
@@ -911,6 +930,10 @@ export default function App() {
     setError(null);
     const { error: signOutErr } = await supabase.auth.signOut();
     if (signOutErr) setError(signOutErr.message);
+    else {
+      clearLimits();
+      setLimits(null);
+    }
   }
 
   async function handleChangeVisibility(nextVis: Visibility) {
@@ -1316,6 +1339,7 @@ export default function App() {
                 </section>
 
                 <StreakCard series={streakSeries} lang={lang} />
+                {limits && <LimitsCard lang={lang} reading={limits} />}
 
                 <section className="card chart-card" data-tour="chart">
                   {!loadingData && toolsInRows.length > 1 && (
