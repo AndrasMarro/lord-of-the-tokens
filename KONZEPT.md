@@ -1,103 +1,65 @@
-# Lord of the Tokens – Konzept
+# Lord of the Tokens: Konzept und Landkarte
 
-Rangliste für KI-Usage (Tokens pro Tag und Modell). Man sieht die eigene Nutzung im Web-Dashboard und vergleicht sich mit Freunden.
-Tools: Claude Code (Start), Antigravity (Phase 4).
+Stand 2026-12-13. Dies ist der Einstieg. Die Details stehen in den Teil-Dokumenten unter „Verzweigungen“. Die verbindlichen Arbeitsregeln für beide Entwickler und ihre Agenten stehen in [`AGENTS.md`](AGENTS.md).
 
-## Entscheidungen
+## Vision
+
+Dashboard und Rangliste für KI-Token-Nutzung. Man sieht die eigene Nutzung (Tokens pro Tag, Tool und Modell), vergleicht sich mit Freunden und kann Titel gewinnen („Lord des Tages, der Woche, des Monats, of the Tokens“). Die Logs werden auf dem eigenen Rechner gelesen, gespeichert werden nur Zähler. Dazu kommt, was sich aus den Zählern ehrlich ableiten lässt: der Wert zu API-Preisen, grobe Strom-, Wasser- und CO₂-Schätzungen und Sparhinweise.
+
+Zielgruppe: Freunde, Teams und Hackathon-Gruppen auf GitHub, die KI-Coding-Werkzeuge nutzen (siehe [`PRODUCT.md`](PRODUCT.md)).
+
+## Aktuelle Entscheidungen
 
 | Thema | Entscheidung |
 |---|---|
+| Name | **Lord of the Tokens**, CLI-Befehl `lott`. Zur Namensfrage (Anspielung auf Tolkien, bisher nicht rechtlich geprüft) siehe [`docs/marketing-konzept.md`](docs/marketing-konzept.md), Abschnitt 7. |
 | Login | GitHub OAuth über Supabase Auth (kein Google) |
-| Backend | Supabase (Postgres + RLS), Region EU (Irland, eu-west-1), kein eigener Server |
-| Frontend | Vite + React, statisch, GitHub Pages (Hash-Routing wegen SPA) |
-| Datenquelle | Lokales Sync-Tool liest Logs, aggregiert lokal, sendet nur Zähler pro Tag und Stunde |
-| Auto-Sync | Claude-Code-Hook (`SessionEnd`) ruft `lott sync` auf, einmal einrichten |
-| Fallback ohne CLI | Browser-Upload der Logs (File System Access API, nur Chromium), Parsing im Browser |
-| Datenschutz | DSGVO (EU) + DSG/nDSG (CH), beides im Footer verlinkt |
+| Backend | Supabase (Postgres + RLS), Region EU (Irland, `eu-west-1`), kein eigener Server. Die Oberfläche und das README sagen Irland, `PRODUCT.md` sagt noch „Frankfurt“ (Widerspruch, siehe Marketing-Konzept, Abschnitt 2). |
+| Frontend | Vite + React, statisch, GitHub Pages (Hash-Routing wegen SPA), installierbar als App (PWA) |
+| Datenquelle | Logs werden lokal gelesen und zu Zählern verdichtet: im Browser per Ordnerauswahl (Standardweg, ohne Installation) oder per kleinem Node-Skript (`setup.js`, optional) |
+| Auto-Sync (optional) | Hooks für Claude Code (`Stop`, `SessionEnd`) und unter Linux/macOS ein Timer im Minutentakt. Unter Windows nur der Hook. |
+| Datenschutz | DSGVO (EU) und DSG/nDSG (CH), Datenschutzseite im Footer. Entwurf, keine Rechtsberatung, vor dem öffentlichen Start prüfen. |
+| Lizenz | MIT, Urheber „Lord of the Tokens contributors“ |
 
-## Gespeicherte Daten (nur das Nötige)
+## Datenschutz-Grundsätze
 
-- `profiles`: `github_id`, `username`, `avatar_url`, `visibility` (private | group | public). **Keine E-Mail.**
-- `daily_usage`: `user_id`, `date`, `tool`, `model`, `input_tokens`, `output_tokens`, `cache_tokens`.
-- `groups`, `group_members`: Name, Invite-Code, Zugehörigkeit.
-- Nie gespeichert: Prompts, Antworten, Projektnamen, Dateipfade.
+Das ist der Teil des Konzepts, der sich nicht ändern soll. Er hat kein eigenes Teil-Dokument, die Regeln stehen hier und in `AGENTS.md` (Abschnitte „Projektregeln“ und „Datenbank“).
 
-## Datenschutz
-
-- Lokales Aggregieren vor dem Upload, `sync --dry-run` zeigt vorher, was gesendet wird.
-- RLS: Schreiben nur in eigene Zeilen, Lesen nur eigene plus Gruppe bzw. öffentlich je nach `visibility`.
-- Button "Konto und alle Daten löschen" (Art. 17 DSGVO, Art. 32 DSG).
-- Footer: Link auf eigene Datenschutzerklärung (nennt beide Rechtsrahmen) plus Links auf die Gesetzestexte:
-  - DSGVO: https://eur-lex.europa.eu/eli/reg/2016/679/oj
-  - DSG (CH): https://www.fedlex.admin.ch/eli/cc/2022/491/de
-- Auftragsverarbeitungsvertrag (DPA) mit Supabase, Impressum.
-- Hinweis: Entwurf, keine Rechtsberatung. Vor dem öffentlichen Start prüfen.
-- Bekannte Schwäche: Zahlen kommen vom Client und sind fälschbar. Für Freunde okay, öffentlich später Plausibilitätsgrenzen.
-
-## Phasen und Zuständigkeit
-
-Legende: **CC** = Claude Code, **AG** = Antigravity, **Du** = manuell (Konten, Freigaben).
-
-### Phase 0 – Spike (1 Abend)
-Ziel: Eigene Tageszahlen aus den Logs korrekt auslesen.
-- CC: Log-Parser (`~/.claude/projects/**/*.jsonl`, ggf. `ccusage --json` wiederverwenden), Test dagegen.
-- AG: Prüfen, ob und wo Antigravity lokale Nutzungsdaten ablegt (Format dokumentieren). Ergebnis entscheidet über Phase 4.
-- Du: Repo `lord-of-the-tokens` auf GitHub anlegen.
-
-### Phase 1 – Auth + Upload
-Ziel: Login, Upload, eigene Daten im Dashboard.
-- Du: Supabase-Projekt (Region EU), GitHub OAuth App erstellen, Redirect-URL für GitHub Pages eintragen.
-- CC: Schema und Migrationen, RLS-Policies (Skills `supabase`, `supabase-postgres-best-practices`), Upload-Funktion (RPC), CLI `login` / `sync` / `--dry-run`, Hook-Setup (`lott init`), Tests.
-- AG: Vite-React-Grundgerüst, Login-Button, Seite "Meine Nutzung" mit Chart (Skill `dataviz`).
-
-### Phase 2 – Rangliste + Freunde
-Ziel: Du und ein Freund seht euch gegenseitig.
-- CC: Views/RPCs für Leaderboard (Woche/Monat/Gesamt), Gruppen mit Invite-Code, RLS-Tests.
-- AG: Leaderboard-UI, Gruppen-UI, Design-Feinschliff (Skills `impeccable`, `vectorlab-ux-skills`), leere und Fehlerzustände.
-
-### Phase 3 – Datenschutz + Launch
-Ziel: Ein Fremder kann es gefahrlos nutzen.
-- CC: Konto-löschen-Funktion (Kaskade), Sichtbarkeits-Einstellung serverseitig, Security-Check (`get_advisors`).
-- AG: Footer, Datenschutzerklärung und Impressum als Seiten, Einstellungs-UI, GitHub-Actions-Deploy auf Pages.
-- Du: Texte juristisch gegenlesen, Impressum-Angaben liefern, DPA mit Supabase abschließen.
-
-### Phase 4 – Optional
-- AG: Antigravity-Support im Sync-Tool (wenn Phase 0 Daten gefunden hat), Badges, Streaks.
-- CC: Browser-Upload-Fallback, Plausibilitätsgrenzen.
-
-## Verteilungsprinzip
-- CC: alles mit Daten, Sicherheit und Tests (DB, RLS, CLI, Parser).
-- AG: alles Sichtbare (UI, Texte, Deploy-Workflow).
-- Du: alles, was Konten oder Freigaben braucht.
-- Pro Phase nur eine Seite am selben Ordner arbeiten lassen (CLI/DB in `/cli` und `/supabase`, UI in `/web`), damit es keine Merge-Konflikte gibt.
-
-## Vorgehen
-Nach Freigabe dieses Konzepts: `superpowers:writing-plans` für Phase 0 und 1, dann bauen.
+- **Nur Zähler.** Gespeichert werden Tokens pro Tag, Tool und Modell (Eingabe, Ausgabe, Cache) und pro volle Stunde (Zürcher Zeit) ein Zähler mit Eingabe + Ausgabe. Keine genauen Zeitstempel. Nie Prompts, Antworten, Projektnamen, Dateipfade oder E-Mail-Adressen.
+- **Stundenzähler nur für den Besitzer.** Sie sind durch RLS auf den eigenen Nutzer beschränkt und erscheinen nie in der Rangliste.
+- **Sichtbarkeit in drei Stufen:** `public` (alle Angemeldeten), `connections` (nur GitHub-Kontakte, die der Besitzer freigibt), `private`. Durchgesetzt in der Datenbank über `_can_view_profile`, nicht nur in der Oberfläche. Jede neue Funktion, die Zahlen anderer Nutzer ausgibt, muss sie verwenden.
+- **Lokal zuerst.** Das Lesen und Verdichten der Logs passiert auf dem Rechner. `sync --dry-run` zeigt vorher, was gesendet würde.
+- **Kontrolle beim Nutzer.** Konto und alle Daten mit einem Klick löschen, alle eigenen Daten als JSON oder CSV herunterladen (Konto-Einstellungen).
+- **Nichts Neues speichern, wenn es lokal geht.** Neuer lokaler Browser-Speicher braucht eine Zeile in der Datenschutzseite („Browser-Speicher“). Der Service Worker fasst nie fremde Origins und keine Zahlen an.
+- **Bekannte Schwäche:** Zahlen kommen vom Client und sind fälschbar. Die Datenbank lehnt nur unbekannte Tools, unplausible Daten und überlange Modellnamen ab (`0011`), Mengen begrenzt sie nicht. Für Freunde okay, vor einem öffentlichen Start zu prüfen (siehe Marketing-Konzept, Abschnitt 7).
 
 ## Wertung
-Überall (Dashboard, Rangliste, `lott report`) zählt **Eingabe + Ausgabe**. Cache wird angezeigt, zählt aber nicht, weil er bis zu ~90 % der Rohsumme ausmacht und je Tool anders gezählt wird.
 
-## Zusammenarbeit
-Die verbindlichen Regeln für beide Entwickler und ihre Agenten stehen in `AGENTS.md`.
+Überall (Dashboard, Rangliste, `lott report`) zählt **Eingabe + Ausgabe, ohne Cache**. Cache wird angezeigt, zählt aber nicht, weil er bis zu etwa 90 % der Rohsumme ausmacht und je Tool anders gezählt wird. Einzige Ausnahme ist der Schalter „Inkl. Cache“ in der Rangliste: standardmäßig aus, ändert nur die Ansicht und nie die Titel. Die Kosten-Schätzung zählt Cache mit, hat aber mit der Wertung nichts zu tun.
 
-## Ideen für später
-Stand 2026-12-10, in dieser Reihenfolge gedacht. Schon gebaut: Jahres-Kalender (Übersicht, „Gesamt“) und „Meine Daten herunterladen“ (Konto-Einstellungen).
+## Stand heute
 
-- **Profil-Badge fürs GitHub-README** (Plan unten).
-- **Gruppen:** private Ranglisten für einen Freundeskreis, mit Einladungslink und eigenem Titel.
-- **Sparsamkeits-Rangliste:** Wertung nach Ausgabe pro Eingabe oder nach Wert pro Tag, damit nicht nur Menge zählt (passt zur Cache-Frage).
-- **Erfolge:** Serien von 7, 30 und 100 Tagen, „Nachteule“ aus den Stundenzählern (nur für den Besitzer sichtbar), „1-Mrd.-Club“.
-- **Jahresrückblick** im Stil von Spotify, als teilbares Bild.
-- **Budget-Linie:** monatliches Limit in Dollar mit Warnung im Dashboard, nur im Browser gespeichert.
-- **Mehr Tools:** Parser für Cursor, Copilot, Gemini CLI. Jedes Tool ist die bekannte Änderung an vier Stellen (siehe `AGENTS.md`).
-- **Hintergrundprogramm** für echten Auto-Sync auf allen Systemen (Installer für drei Systeme, deshalb groß).
+Die ursprünglichen Phasen 0 bis 4 sind erledigt, bis auf zwei Punkte (Impressum füllen, Auftragsverarbeitungsvertrag). Die Liste dazu und alles Weitere steht in [`docs/code-roadmap.md`](docs/code-roadmap.md), Abschnitt 1.
 
-### Plan: Profil-Badge
-Ein Bild wie „Lord der Woche · 12 Tage in Folge“, das man ins eigene README setzt: `![](…/badge?u=<GitHub-ID>)`. Damit GitHub es Fremden zeigen kann, muss es ohne Anmeldung abrufbar sein. Das ist neu: bisher sieht jeden Zahlenwert nur, wer angemeldet ist.
+Stand der Hauptzweige, geprüft an Git-Historie und Migrationen (`0001` bis `0020`):
 
-1. **Entscheiden:** Das Badge ist ein Opt-in, standardmäßig aus. Es zeigt nur Titel und Serie, keine Token-Zahlen. Wir zeichnen das SVG selbst (kein shields.io, kein Dritter).
-2. **Datenbank (Migration 0021):** `profiles.badge_public boolean not null default false`, Spaltenrecht wie bei `visibility`. Eine Funktion `get_badge(p_github_id)`, die an `anon` ausführbar sein darf (gewollt, die Sicherheitswarnung ist dann erwartet), liefert eine Zeile nur bei `badge_public` und Sichtbarkeit `public`. Für „unbekannt“ und „nicht freigegeben“ kommt dieselbe Antwort, damit niemand Namen abtasten kann. Test mit Rollback.
-3. **Edge Function `badge`** (Deno, ohne Pflicht-Login, Deploy über den Supabase-Connector): liest `?u=`, ruft `get_badge` mit dem öffentlichen Schlüssel (nie mit der Service-Rolle), baut das SVG und sendet `image/svg+xml`, `Cache-Control: public, max-age=600` und eine strenge CSP. Die GitHub-ID steht in der URL, weil sie sich nicht ändert, wenn jemand seinen Namen wechselt.
-4. **Oberfläche:** Schalter in den Konto-Einstellungen, dazu der fertige Markdown-Schnipsel zum Kopieren und eine Vorschau, DE und EN. Die Datenschutzseite nennt die neue öffentliche Ausgabe (Supabase bleibt der Auftragsverarbeiter).
-5. **Prüfen:** nicht freigegebene Profile liefern nichts; Aufruf ohne Anmeldung; GitHub lädt Bilder über einen Proxy, das Badge ist also nicht sofort, sondern nach einigen Minuten aktuell.
-6. **Grenzen:** Der Gratis-Tarif hat 500.000 Funktionsaufrufe im Monat (der Cache hilft). Aufwand grob ein halber bis ein ganzer Tag.
+- **Releases:** `v1.0.0` (Lord-Titel, „Inkl. Cache“-Schalter, Stundenzähler, Sichtbarkeit „Nur Kontakte“, Startseite), `v1.1.0` (Grok Build, Perplexity per CSV, Eco-Anzeige, Tour, README, MIT), `v1.2.0` (Wert zu API-Listenpreisen). Alle drei vom 2026-12-10.
+- **Danach** (13 Commits bis 2026-12-11): Tages-Detail mit Stunden, Titel-Embleme, tägliche Flamme, Zeitraum-Schalter, „Meistgenutzt“, Rangliste als eigene Seite, Impressum-Seite (Angaben noch leer), Jahres-Kalender, Datenexport, installierbare App, Marken-Symbole.
+- **Tools:** Claude Code, Codex, Antigravity, Grok Build; Perplexity über CSV-Import.
+- **Lokal gebaut, noch nicht committet:** Coach-Beta (Dialog mit Sparhinweisen im Dashboard). Siehe P0 in der Roadmap.
+- **Offen:** Impressum und Domain, Fälschungsschutz, weitere Tools, Limits-Anzeige, Offline-Daten, Spar-Inhalte, Marketing. Jeweils im passenden Teil-Dokument.
+
+## Verzweigungen
+
+| Teil | Dokument | Worum es geht |
+|---|---|---|
+| Code | [`docs/code-roadmap.md`](docs/code-roadmap.md) | Erledigtes, offene Bau-Phasen P0 bis P7 als Checkliste und „Später“ (Badge-Plan, weitere Ideen). Nur Programmierung. |
+| Marketing | [`docs/marketing-konzept.md`](docs/marketing-konzept.md) | LinkedIn-Serie und Launch-Plan, Vertrauens-Basics vor dem Start (Impressum, Domain, Fälschungsschutz), Hosting und Kosten, Geld verdienen. |
+| Sparen / Coach | [`docs/spar-konzept.md`](docs/spar-konzept.md) | Sparhinweise, Coach im Dashboard, Aufgaben-Berater, Router-Einordnung, Lernpfad „vom Chat zum Werkzeugkasten“. |
+| Datenschutz | dieses Dokument, Abschnitt „Datenschutz-Grundsätze“ | Grundsätze und Sichtbarkeit; Umsetzung in `supabase/` und in `AGENTS.md`. Kein eigenes Dokument. |
+
+Weitere Dokumente: [`docs/antigravity-logs.md`](docs/antigravity-logs.md) (Log-Format von Antigravity), [`docs/branding/github-oauth-app.md`](docs/branding/github-oauth-app.md) (Angaben für die GitHub-OAuth-App), [`docs/superpowers/plans/`](docs/superpowers/plans/) (alter Bauplan für Phase 0 und 1).
+
+## Zusammenarbeit zu zweit
+
+Andras und Oleh arbeiten parallel, jeweils mit einem Agenten, und pushen beide auf `main`. Vor Arbeitsbeginn und vor jedem Commit gilt: `git fetch`, neue Commits lesen, `git pull --rebase`. Alle Regeln (generierte Dateien, Migrationen, Parser, Tests vor dem Push) stehen in [`AGENTS.md`](AGENTS.md) und werden hier nicht wiederholt. Ein Vorschlag zur Aufteilung der offenen Phasen steht in der Roadmap, Abschnitt 12.
