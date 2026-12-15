@@ -180,6 +180,11 @@ export type Translations = {
   freshLastUpload: (when: string) => string;
   freshNewestDay: (day: string) => string;
   freshHint: string;
+  staleLabel: (ago: string) => string;
+  leaderboardOffline: string;
+  queuedNote: (count: number) => string;
+  queuedOffline: (count: number) => string;
+  queueSent: (count: number) => string;
   autoRefreshLabel: string;
   loadingUsage: string;
   emptyUsageBefore: string;
@@ -319,6 +324,19 @@ export type Translations = {
     sources: string;
     disclaimer: string;
     dayCost: (usd: string) => string;
+  };
+  local: {
+    title: string;
+    text: string;
+    choose: string;
+    reading: string;
+    noLogs: string;
+    resultTitle: string;
+    kpiTotal: string;
+    kpiDays: string;
+    compare: string;
+    discard: string;
+    note: string;
   };
   limits: {
     title: string;
@@ -557,6 +575,11 @@ export const translations: Record<Lang, Translations> = {
     freshLastUpload: (when) => `Letzter Upload aus diesem Browser: ${when}.`,
     freshNewestDay: (day) => `Neuester Tag in deinen Daten: ${day}.`,
     freshHint: "Neue Nutzung erscheint erst nach einem Upload.",
+    staleLabel: (ago) => `Offline · zuletzt geladen ${ago}`,
+    leaderboardOffline: "Die Rangliste braucht eine Verbindung. Zahlen anderer Personen speichert die App nie, denn sie können jederzeit auf privat gestellt werden.",
+    queuedNote: (count) => `${count} Tageswerte warten auf eine Verbindung und werden dann hochgeladen.`,
+    queuedOffline: (count) => `Keine Verbindung: ${count} Tageswerte sind vorgemerkt und werden hochgeladen, sobald du wieder online bist.`,
+    queueSent: (count) => `Verbindung zurück: ${count} vorgemerkte Tageswerte hochgeladen.`,
     autoRefreshLabel: "Auto-Refresh",
     loadingUsage: "Lade Nutzungsdaten…",
     emptyUsageBefore: "Noch keine Daten. Richte unten",
@@ -686,6 +709,19 @@ export const translations: Record<Lang, Translations> = {
       sources: "Preise von",
       disclaimer: "Schätzung, keine Abrechnung. Preise ändern sich. Fehlt ein Modell oder stimmt ein Preis nicht, steht die Tabelle in web/src/cost.ts.",
       dayCost: (usd) => `≈ ${usd} zu API-Preisen`,
+    },
+    local: {
+      title: "Erst ausprobieren, ohne Konto",
+      text: "Wähle deinen Log-Ordner (zum Beispiel .claude/projects). Übersicht, Kosten und Coach werden nur in diesem Tab aus den Logs gerechnet: keine Anmeldung, kein Upload, nichts wird gespeichert.",
+      choose: "Ordner wählen",
+      reading: "Logs werden gelesen …",
+      noLogs: "In diesem Ordner wurden keine Nutzungs-Logs gefunden.",
+      resultTitle: "Dein Stand, nur lokal",
+      kpiTotal: "30 Tage · ohne Cache",
+      kpiDays: "Aktive Tage",
+      compare: "Mit Freunden vergleichen: anmelden",
+      discard: "Verwerfen",
+      note: "Diese Ansicht verlässt deinen Browser nicht und ist beim Schließen des Tabs weg. Die Rangliste braucht ein Konto.",
     },
     limits: {
       title: "Limits",
@@ -871,7 +907,7 @@ export const translations: Record<Lang, Translations> = {
     pwa: {
       updateReady: "Neue Version bereit.",
       reload: "Neu laden",
-      offline: "Offline: Die App läuft aus dem Speicher, Zahlen aktualisieren sich wieder mit Verbindung.",
+      offline: "Offline: Die App läuft aus dem Speicher und zeigt deinen zuletzt geladenen Stand. Neue Zahlen kommen mit der Verbindung.",
       installText: "Als App installieren?",
       install: "Installieren",
       dismiss: "Nicht mehr fragen",
@@ -1203,7 +1239,7 @@ export const translations: Record<Lang, Translations> = {
         "GitHub (Anmeldung und Auslieferung dieser Website über GitHub Pages; GitHub kann dabei technische Zugriffsdaten wie die IP-Adresse verarbeiten) und Supabase (Datenbank und Anmeldedienst, Rechenzentrum in der EU, Irland). Beide Anbieter sind Unternehmen mit Sitz in den USA. Eine Übermittlung in Drittländer lässt sich daher nicht ausschließen.",
       ] },
       { heading: "Browser-Speicher", paragraphs: [
-        "Wir setzen keine Tracking- oder Werbe-Cookies und laden keine Schriften oder Skripte von Fremdservern. Im lokalen Speicher deines Browsers liegen deine Anmeldesitzung sowie die Einstellungen für Sprache und Design. Ein Service Worker legt die Dateien der App (Seite, Skripte, Styles, Schriften, Symbole) im Browser-Cache ab, damit sie schneller und auch offline startet. Zahlen, Profile und Anmeldedaten gehören nicht dazu: Anfragen an die Datenbank und an GitHub laufen am Service Worker vorbei. Der Coach merkt sich nur in diesem Browser, was du ausprobiert hast und was dein Abo kostet, wenn du es dort einträgt. Nach einem Import von Codex-Logs merkt sich die App außerdem den zuletzt gelesenen Limit-Stand (Prozent und Reset-Zeit), um ihn auf der Übersicht zu zeigen. Das alles verlässt dein Gerät nicht, der Limit-Stand wird beim Abmelden und beim Löschen des Kontos entfernt.",
+        "Wir setzen keine Tracking- oder Werbe-Cookies und laden keine Schriften oder Skripte von Fremdservern. Im lokalen Speicher deines Browsers liegen deine Anmeldesitzung sowie die Einstellungen für Sprache und Design. Ein Service Worker legt die Dateien der App (Seite, Skripte, Styles, Schriften, Symbole) im Browser-Cache ab, damit sie schneller und auch offline startet. Zahlen, Profile und Anmeldedaten gehören nicht dazu: Anfragen an die Datenbank und an GitHub laufen am Service Worker vorbei. Der Coach merkt sich nur in diesem Browser, was du ausprobiert hast und was dein Abo kostet, wenn du es dort einträgt. Nach einem Import von Codex-Logs merkt sich die App außerdem den zuletzt gelesenen Limit-Stand (Prozent und Reset-Zeit), um ihn auf der Übersicht zu zeigen. Damit die Übersicht auch ohne Verbindung öffnet, legt die App deine zuletzt geladenen Tageszahlen und dein Profil in der IndexedDB deines Browsers ab (nie die Zahlen anderer Personen). Zähler, die ohne Verbindung eingelesen wurden, warten dort auf den Upload. Das alles verlässt dein Gerät nicht, und beides wird, wie der Limit-Stand, beim Abmelden und beim Löschen des Kontos entfernt.",
       ] },
       { heading: "Rechtsgrundlage", paragraphs: [
         "Die Verarbeitung erfolgt zur Bereitstellung des Dienstes (Art. 6 Abs. 1 lit. b DSGVO) und auf Grundlage deiner Einwilligung, wenn du Daten hochlädst und dein Profil sichtbar lässt (Art. 6 Abs. 1 lit. a DSGVO). Für Nutzende in der Schweiz gelten die entsprechenden Grundsätze des DSG.",
@@ -1250,6 +1286,11 @@ export const translations: Record<Lang, Translations> = {
     freshLastUpload: (when) => `Last upload from this browser: ${when}.`,
     freshNewestDay: (day) => `Newest day in your data: ${day}.`,
     freshHint: "New usage only shows up after an upload.",
+    staleLabel: (ago) => `Offline · last loaded ${ago}`,
+    leaderboardOffline: "The leaderboard needs a connection. The app never stores other people’s numbers, because they can be set to private at any time.",
+    queuedNote: (count) => `${count} daily rows are waiting for a connection and will be uploaded then.`,
+    queuedOffline: (count) => `No connection: ${count} daily rows are queued and will be uploaded as soon as you are back online.`,
+    queueSent: (count) => `Back online: uploaded ${count} queued daily rows.`,
     autoRefreshLabel: "Auto-Refresh",
     loadingUsage: "Loading usage data…",
     emptyUsageBefore: "No data yet. Configure",
@@ -1379,6 +1420,19 @@ export const translations: Record<Lang, Translations> = {
       sources: "Prices from",
       disclaimer: "An estimate, not a bill. Prices change. If a model is missing or a price is wrong, the table is in web/src/cost.ts.",
       dayCost: (usd) => `≈ ${usd} at API prices`,
+    },
+    local: {
+      title: "Try it first, without an account",
+      text: "Pick your log folder (for example .claude/projects). Overview, costs and coach are computed in this tab only, from the logs: no sign-in, no upload, nothing is stored.",
+      choose: "Choose folder",
+      reading: "Reading logs …",
+      noLogs: "No usage logs were found in this folder.",
+      resultTitle: "Your numbers, local only",
+      kpiTotal: "30 days · excl. cache",
+      kpiDays: "Active days",
+      compare: "Compare with friends: sign in",
+      discard: "Discard",
+      note: "This view never leaves your browser and is gone when you close the tab. The leaderboard needs an account.",
     },
     limits: {
       title: "Limits",
@@ -1564,7 +1618,7 @@ export const translations: Record<Lang, Translations> = {
     pwa: {
       updateReady: "New version ready.",
       reload: "Reload",
-      offline: "Offline: the app runs from storage, numbers refresh once you are back online.",
+      offline: "Offline: the app runs from storage and shows what you last loaded. New numbers arrive with the connection.",
       installText: "Install as an app?",
       install: "Install",
       dismiss: "Do not ask again",
@@ -1896,7 +1950,7 @@ export const translations: Record<Lang, Translations> = {
         "GitHub (sign-in and delivery of this website through GitHub Pages; GitHub may process technical access data such as your IP address) and Supabase (database and sign-in service, data centre in the EU, Ireland). Both providers are US-based companies, so a transfer to third countries cannot be ruled out.",
       ] },
       { heading: "Browser storage", paragraphs: [
-        "We use no tracking or advertising cookies and load no fonts or scripts from third-party servers. Your browser’s local storage holds your sign-in session and your language and theme settings. A service worker keeps the app’s files (page, scripts, styles, fonts, icons) in the browser cache so it starts faster and offline. Numbers, profiles and sign-in data are not part of it: requests to the database and to GitHub bypass the service worker. The coach remembers, in this browser only, which tips you tried and what your subscription costs if you enter it there. After an import of Codex logs the app also remembers the limit reading it last saw (percent and reset time) to show it on the overview. None of this leaves your device, and the limit reading is removed when you sign out or delete your account.",
+        "We use no tracking or advertising cookies and load no fonts or scripts from third-party servers. Your browser’s local storage holds your sign-in session and your language and theme settings. A service worker keeps the app’s files (page, scripts, styles, fonts, icons) in the browser cache so it starts faster and offline. Numbers, profiles and sign-in data are not part of it: requests to the database and to GitHub bypass the service worker. The coach remembers, in this browser only, which tips you tried and what your subscription costs if you enter it there. After an import of Codex logs the app also remembers the limit reading it last saw (percent and reset time) to show it on the overview. To open the overview without a connection, the app keeps your last loaded daily numbers and your profile in your browser’s IndexedDB (never other people’s numbers). Counters read while offline wait there for the upload. None of this leaves your device, and all of it, like the limit reading, is removed when you sign out or delete your account.",
       ] },
       { heading: "Legal basis", paragraphs: [
         "Processing is based on providing the service (Art. 6(1)(b) GDPR) and on your consent when you upload data and keep your profile visible (Art. 6(1)(a) GDPR). For users in Switzerland the corresponding principles of the FADP apply.",

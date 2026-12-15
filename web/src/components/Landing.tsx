@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { translations, type Lang } from "../i18n";
 import "../landing.css";
 
@@ -13,10 +14,10 @@ function Shot({ base, alt }: { base: string; alt: string }) {
   );
 }
 
-type Props = { lang: Lang; onLogin: () => void };
+type Props = { lang: Lang; onLogin: () => void; /** Shown right under the hero: the local mode. */ local?: ReactNode };
 
 /** What signed-out visitors see: pitch, how it works, screenshots, privacy promise. */
-export function Landing({ lang, onLogin }: Props) {
+export function Landing({ lang, onLogin, local }: Props) {
   const t = translations[lang];
   const L = t.landing;
   return (
@@ -45,6 +46,8 @@ export function Landing({ lang, onLogin }: Props) {
           </ul>
         </div>
       </section>
+
+      {local}
 
       <section className="landing-grid" aria-label={t.heroTitle}>
         {L.features.map((f) => (

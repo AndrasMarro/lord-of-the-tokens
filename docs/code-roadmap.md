@@ -56,7 +56,7 @@ Zusammenarbeit: 71 Commits, 36 von Oleh Hnatkovskyi, 35 von AndrasMarro (`git lo
 | **P3** | 16 neue Tools | 1 bis 2 Wochen, in Paketen | je Paket Beispiel-Logs | offen |
 | **P4** | Limits (5 Stunden, Woche) und lokale Benachrichtigungen | 3 bis 4 Tage | P1, teils P3 | **fertig** (Claude Code und Codex; Windows-Benachrichtigung und andere Tools offen) |
 | **P5** | Desktop-Mod / Plugin „Usage-Anzeige“ | 2 bis 3 Tage | P1, P4 | offen |
-| **P6** | Offline-Funktion | 3 bis 4 Tage in Stufen | unabhängig | offen |
+| **P6** | Offline-Funktion | 3 bis 4 Tage in Stufen | unabhängig | **fertig** (6a bis 6e; Offline-Upload mit echtem Login noch nicht durchgespielt) |
 | **P7** | Playbook/Berater, Router-Anleitung | siehe [`spar-konzept.md`](spar-konzept.md) | P2 | offen |
 
 Empfehlung: **P1 und P2 zuerst** (klein, sofort sichtbar), dann P4, dann P6, parallel P3 in Paketen, am Ende P5. Begründung: P5 baut auf P1 und P4 auf, P3 ist der größte Brocken und hängt an Beispiel-Logs.
@@ -265,11 +265,11 @@ Die Umsetzung in Stufen, jede einzeln nützlich:
 
 Checkliste:
 
-- [ ] 6a Offline-Start prüfen, Hinweis „Du bist offline“ (DE/EN)
-- [ ] 6b Eigene Zeilen in IndexedDB, Stand-Anzeige, Leeren bei Abmelden und Kontolöschung, Zeile in der Datenschutzseite
-- [ ] 6c Upload-Warteschlange mit `online`-Ereignis
-- [ ] 6d Lokaler Modus ohne Konto
-- [ ] 6e Entscheidung zur Rangliste offline (Empfehlung: nicht speichern)
+- [x] 6a Offline-Start (am 2026-12-13 in Chrome gegen die Live-Seite geprüft) und Hinweis „Offline“ (DE/EN, `PwaBar`); der Text sagt jetzt, dass der zuletzt geladene Stand zu sehen ist
+- [x] 6b Eigene Zeilen und Profil in IndexedDB (`web/src/offlineCache.ts`), die Übersicht öffnet sofort mit dem gespeicherten Stand und aktualisiert dann; ohne Verbindung steht „Offline · zuletzt geladen vor …“ statt „Live“. Geleert beim Abmelden und bei Kontolöschung, Datenschutzseite ergänzt. Ein anderer Nutzer auf demselben Gerät bekommt den Speicher nie zu sehen (Schlüssel = Nutzer-ID)
+- [x] 6c Upload-Warteschlange: ohne Verbindung (oder bei „Failed to fetch“) werden die Tageswerte in IndexedDB vorgemerkt (je Tag, Tool, Modell gewinnt der größere Zähler, `mergeQueue`), beim `online`-Ereignis und beim Start gesendet. Hinweis „X Tageswerte warten auf eine Verbindung“
+- [x] 6d Lokaler Modus ohne Konto: auf der Startseite unter dem Kopf („Erst ausprobieren, ohne Konto“): Ordner wählen, Übersicht der letzten 30 Tage, Flamme, Aufschlüsselung und Coach nur in diesem Tab, nichts gespeichert, kein Upload (`web/src/components/LocalView.tsx`). Rangliste bleibt aus
+- [x] 6e Entschieden: Die Rangliste wird **nicht** gespeichert. Ohne Verbindung steht ein ruhiger Hinweis statt eines Netzwerkfehlers (Zahlen anderer können jederzeit auf privat gestellt werden)
 
 Risiken: Veraltete Zahlen müssen klar als „Stand“ erkennbar sein. Mehrere Tabs, mehrere Geräte: immer neu laden, wenn online. Speicher auf einem gemeinsam genutzten Gerät: Abmelden leert alles.
 

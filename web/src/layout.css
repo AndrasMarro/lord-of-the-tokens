@@ -166,3 +166,14 @@
 .limits-reset { font-size: 0.8rem; }
 .limits-hint { margin: 0.7rem 0 0; font-size: 0.78rem; line-height: 1.5; max-width: 80ch; }
 @media (max-width: 720px) { .limits-row { grid-template-columns: 3.6rem minmax(0, 1fr) 3rem; } .limits-reset { grid-column: 1 / -1; } }
+
+/* Local mode on the landing page (no account) */
+.local-card { padding: 1.2rem 1.3rem 1.3rem; }
+.local-card h2 { margin: 0 0 0.4rem; font-size: 1.15rem; }
+.local-card .muted { max-width: 70ch; }
+.local-head { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem 1.5rem; flex-wrap: wrap; }
+.local-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.local-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.8rem 1.5rem; margin: 0.9rem 0 0.4rem; }
+.local-kpis dt { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
+.local-kpis dd { margin: 0.15rem 0 0; font-family: var(--font-mono); font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.local-note { font-size: 0.82rem; margin: 0.4rem 0 0; }

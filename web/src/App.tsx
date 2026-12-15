@@ -29,6 +29,8 @@ import { buildLoginCommand, detectOS, type OS } from "./os";
 import { ecoFigures, ecoOf } from "./eco";
 import { StreakCard } from "./components/StreakCard";
 import { LimitsCard } from "./components/LimitsCard";
+import { LocalView } from "./components/LocalView";
+import { clearOffline, clearQueue, loadOwn, loadQueue, mergeQueue, saveOwn, saveQueue } from "./offlineCache";
 import { clearLimits, readLimits, writeLimits, type LimitReading } from "./limits";
 import { PwaBar } from "./components/PwaBar";
 import { YearCalendar } from "./components/YearCalendar";
@@ -398,6 +400,9 @@ export default function App() {
   const [ecoOpen, setEcoOpen] = useState(false);
   const [costOpen, setCostOpen] = useState(false);
   const [coachOpen, setCoachOpen] = useState(false);
+  // Offline help: the overview shows the last loaded numbers (staleAt = when), counters wait in the queue.
+  const [staleAt, setStaleAt] = useState<number | null>(null);
+  const [queued, setQueued] = useState(0);
   const [limits, setLimits] = useState<LimitReading | null>(() => (demoMode ? DEMO_LIMITS : readLimits()));
   // Only this browser knows when it last uploaded; the database keeps no upload times.
   const [lastUpload, setLastUpload] = useState<Date | null>(() => {
@@ -526,10 +531,22 @@ export default function App() {
     const userId = session.user.id;
     let mounted = true;
 
+    let hadCache = false;
+    let lastProfile: unknown = null;
+
     async function fetchUsage(initial = false) {
       if (initial) {
         setLoadingData(true);
         setError(null);
+        // Open with the last loaded numbers while the network answers (or does not).
+        const cached = await loadOwn(userId);
+        if (cached && mounted) {
+          hadCache = true;
+          setRows(mergeModelSpellings(cached.rows));
+          if (cached.profile) setProfile(cached.profile as Profile);
+          lastProfile = cached.profile;
+          setStaleAt(cached.savedAt);
+        }
       }
 
       const [profileRes, usageRes] = await Promise.all([
@@ -549,13 +566,18 @@ export default function App() {
         setError(profileRes.error.message);
       } else if (profileRes.data) {
         setProfile(profileRes.data as Profile);
+        lastProfile = profileRes.data;
       }
 
       if (usageRes.error) {
-        if (initial) setError(usageRes.error.message);
+        // With a stored copy on screen, an unreachable server is no error: the overview says how old the numbers are.
+        if (initial && !hadCache) setError(usageRes.error.message);
       } else {
-        setRows(mergeModelSpellings((usageRes.data as DailyRow[] | null) ?? []));
+        const fresh = mergeModelSpellings((usageRes.data as DailyRow[] | null) ?? []);
+        setRows(fresh);
         setLastSynced(new Date());
+        setStaleAt(null);
+        void saveOwn(userId, fresh, lastProfile);
       }
 
       if (initial) setLoadingData(false);
@@ -616,7 +638,7 @@ export default function App() {
       .rpc("get_leaderboard", { p_days: leaderboardDays, p_tool: leaderboardTool })
       .then(({ data, error: lbErr }) => {
         if (!mounted) return;
-        if (lbErr) setError(lbErr.message);
+        if (lbErr) setError(!navigator.onLine || /failed to fetch|network|load failed/i.test(lbErr.message) ? translations[langRef.current].leaderboardOffline : lbErr.message);
         else if (Array.isArray(data)) setLeaderboard(data as LeaderboardEntry[]);
       });
     return () => {
@@ -719,8 +741,8 @@ export default function App() {
     if (loginErr) setError(loginErr.message);
   }
 
-  /** Sends parsed daily rows in chunks of 1000 and refreshes the charts. */
-  async function uploadRows(usage: UsageRow[]) {
+  /** Sends day rows in chunks of 1000 and refreshes the charts. Throws if the server cannot be reached. */
+  async function sendRows(usage: UsageRow[]) {
     if (!supabase) return;
     for (let i = 0; i < usage.length; i += 1000) {
       setImportStatus(
@@ -734,6 +756,52 @@ export default function App() {
     setLastUpload(now);
     setReloadKey((k) => k + 1);
   }
+
+  /** Uploads, or queues the rows when there is no connection (they go out when the browser is back online). */
+  async function uploadRows(usage: UsageRow[]): Promise<"sent" | "queued"> {
+    const uid = session?.user.id;
+    try {
+      if (!navigator.onLine) throw new TypeError("offline");
+      await sendRows(usage);
+      return "sent";
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      if (!uid || !(!navigator.onLine || err instanceof TypeError || /failed to fetch|network|load failed/i.test(message))) throw err;
+      const queue = mergeQueue(await loadQueue(uid), usage);
+      await saveQueue(uid, queue);
+      setQueued(queue.length);
+      setImportStatus(translations[langRef.current].queuedOffline(queue.length));
+      return "queued";
+    }
+  }
+
+  // Back online: send what waited in the queue. A failed try leaves it queued.
+  useEffect(() => {
+    if (demoMode || !supabase || !session?.user) return;
+    const uid = session.user.id;
+    let busy = false;
+    const flush = async () => {
+      if (busy || !navigator.onLine) return;
+      busy = true;
+      try {
+        const queue = await loadQueue(uid);
+        setQueued(queue.length);
+        if (queue.length === 0) return;
+        await sendRows(queue);
+        await clearQueue();
+        setQueued(0);
+        setImportStatus(translations[langRef.current].queueSent(queue.length));
+      } catch {
+        // stays queued
+      } finally {
+        busy = false;
+      }
+    };
+    void flush();
+    window.addEventListener("online", flush);
+    return () => window.removeEventListener("online", flush);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [demoMode, session?.user?.id]);
 
   async function handleCsvPicked(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -749,8 +817,7 @@ export default function App() {
         setError(msgs.csvImportInvalid);
         return;
       }
-      await uploadRows(rows);
-      setImportStatus(msgs.csvImportDone(rows.length, skipped));
+      if ((await uploadRows(rows)) === "sent") setImportStatus(msgs.csvImportDone(rows.length, skipped));
     } catch (err) {
       setImportStatus(null);
       setError(err instanceof Error ? err.message : String(err));
@@ -835,8 +902,7 @@ export default function App() {
         setImportStatus(translations[langRef.current].noUsageFoundInLogs);
         return;
       }
-      await uploadRows(usage);
-      setImportStatus(translations[langRef.current].uploadDone(usage.length));
+      if ((await uploadRows(usage)) === "sent") setImportStatus(translations[langRef.current].uploadDone(usage.length));
     } catch (err) {
       setImportStatus(null);
       setError(err instanceof Error ? err.message : String(err));
@@ -916,6 +982,7 @@ export default function App() {
     clearGitHubConnectionsCache();
     clearLimits();
     setLimits(null);
+    await clearOffline();
     // The server session is already gone with the user; only clear this browser.
     await supabase.auth.signOut({ scope: "local" });
     setDeletingAccount(false);
@@ -933,6 +1000,7 @@ export default function App() {
     else {
       clearLimits();
       setLimits(null);
+      await clearOffline();
     }
   }
 
@@ -1242,7 +1310,7 @@ export default function App() {
             !isAuthenticated &&
             route !== "privacy" &&
             route !== "imprint" && (
-            <Landing lang={lang} onLogin={handleGitHubLogin} />
+            <Landing lang={lang} onLogin={handleGitHubLogin} local={<LocalView lang={lang} theme={theme} onLogin={handleGitHubLogin} />} />
           )}
 
           {(demoMode || isSupabaseConfigured) &&
@@ -1274,8 +1342,8 @@ export default function App() {
                           className={`live-dot ${realtimeLive ? "live-dot-on" : ""}`}
                           aria-hidden="true"
                         />
-                        <span>{realtimeLive ? t.liveLabel : t.autoRefreshLabel}</span>
-                        {lastSynced && (
+                        <span>{staleAt ? t.staleLabel(formatAgo(new Date(staleAt), lang)) : realtimeLive ? t.liveLabel : t.autoRefreshLabel}</span>
+                        {lastSynced && !staleAt && (
                           <span className="live-time">
                             · {t.checkedLabel} {lastSynced.toLocaleTimeString(numberLocale(lang))}
                           </span>
@@ -1295,6 +1363,7 @@ export default function App() {
                         {t.freshHint}
                       </p>
                     )}
+                    {queued > 0 && <p className="telemetry-fresh">{t.queuedNote(queued)}</p>}
                   </div>
 
                   <div className="telemetry-side">
