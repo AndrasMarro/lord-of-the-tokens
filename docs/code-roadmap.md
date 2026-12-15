@@ -143,6 +143,8 @@ Die Liste aus dem Screenshot von Andras: Claude Code, Codex, OpenCode, Amp, Droi
 
 Schon drin: Claude Code, Codex, Antigravity, Grok. **Neu: 16** (Perplexity läuft separat über den CSV-Import).
 
+**Bestandsaufnahme 2026-12-15 (Rechner von Andras, geprüft mit `find` und `ls`):** Von den 16 neuen Tools liegt **kein** Log-Ordner vor. Vorhanden sind nur `~/.claude`, `~/.codex`, `~/.grok`, `~/.gemini/antigravity*` (schon abgedeckt) und `~/.copilot`. Letzteres ist die Copilot-Desktop-App mit einer großen SQLite-Datei (`data.db`, u. a. eine Tabelle `session_context_usage`), keine JSONL-Sitzungen mit Token-Zählern wie beim CLI. Ich habe keine Token-Zähler darin gefunden und baue dafür nichts. `~/.gemini/antigravity-cli` hat 0 Dateien `transcript.jsonl`, dort ist also nichts zu lesen. **Ohne echte Logs von dir oder Oleh gibt es keinen Parser.** Siehe „Offene Fragen“ am Ende.
+
 **Ehrlich vorweg:** Für jedes Tool braucht es das **echte Log-Format**, und für die meisten ist es nicht geprüft. Ohne Beispiel-Logs wird kein Parser gebaut, sonst entstehen Zahlen, die nicht stimmen. Wege zu Formaten: (1) die Dokumentation des Tools, (2) anonymisierte Beispiel-Dateien von Andras oder Oleh, (3) als Orientierung für **Ort und Aufbau** der Dateien offene Projekte wie Tokscale oder ccusage anschauen (Lizenz vorher prüfen, Code nicht einfach kopieren, die Zähl-Regeln von uns gelten: Eingabe, Ausgabe, Cache getrennt).
 
 Die Zuordnung der Namen ist eine **[Annahme]** (Droid = Factory, Amp = Sourcegraph Amp, Kilo = Kilo Code, Qwen = Qwen Code, Kimi = Kimi CLI), bitte bestätigen. Vorgeschlagene Kennungen: `opencode`, `amp`, `droid`, `codebuff`, `cline`, `hermes`, `pi`, `goose`, `openclaw`, `kilo`, `kimi`, `qwen`, `copilot-cli`, `gemini-cli`, `zcode`, `deepseek`.
