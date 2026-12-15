@@ -114,7 +114,7 @@
 .lb-toolbar-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-width: 0; }
 
 /* Top Lords: centered heading and help text with air above the tiles */
-.lb-page > .lords { padding: 1.3rem 1.3rem 1.35rem; }
+.lb-page > .lords { padding: 0.8rem 1rem 0.9rem; }
 .lords .lords-help { margin: 0 auto 1.15rem; max-width: 60ch; line-height: 1.5; text-wrap: balance; }
 
 /* Both hero cards rise in, one part after the other (transform and opacity only) */
@@ -135,4 +135,17 @@
   .lb-hero-side .telemetry-cell:first-child { grid-column: 1 / -1; border-bottom: 1px solid var(--border-divider); }
   .lb-hero-side .telemetry-cell:nth-child(2) { border-left: none; }
   .lb-toolbar-group { width: 100%; }
+}
+
+/* The people are the point of the leaderboard: bigger avatar, name and score in the rows; the title tiles stay small */
+.lb-row { padding: 0.9rem 1.1rem; gap: 1rem; }
+.lb-row .avatar { width: 44px; height: 44px; border-radius: 8px; }
+.lb-row .avatar-fallback { font-size: 1rem; }
+.lb-row .lb-name { font-size: 1.1rem; }
+.lb-row .lb-total { font-size: 1.2rem; }
+.lb-row .lb-rank { font-size: 1.05rem; }
+@media (max-width: 720px) {
+  .lb-row .avatar { width: 36px; height: 36px; }
+  .lb-row .lb-name { font-size: 1rem; }
+  .lb-row .lb-total { font-size: 1.05rem; }
 }
