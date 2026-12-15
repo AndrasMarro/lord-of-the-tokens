@@ -137,6 +137,8 @@ function buildDemoUsage(userId: string): DailyRow[] {
     }));
 }
 
+const RANGE_DAYS: Record<Range, TimeframeDays> = { today: 1, "7d": 7, "30d": 30, all: null };
+
 function buildDemoLeaderboard(days: TimeframeDays): LeaderboardEntry[] {
   const factor = days === 1 ? 0.14 : days === 7 ? 0.45 : days === 30 ? 1 : 2.3;
   const orderSwap = days === 1 || days === 7;
@@ -350,7 +352,6 @@ export default function App() {
   const [reloadKey, setReloadKey] = useState(0);
   const [importStatus, setImportStatus] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
-  const [leaderboardDays, setLeaderboardDays] = useState<TimeframeDays>(30);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>(() =>
     demoMode ? buildDemoLeaderboard(30) : []
   );
@@ -365,6 +366,8 @@ export default function App() {
     const saved = localStorage.getItem("lott_range");
     return RANGES.includes(saved as Range) ? (saved as Range) : "30d";
   });
+  // The leaderboard follows the overview's period (one switch for both pages).
+  const leaderboardDays = RANGE_DAYS[range];
   // How many days one bar of the history chart stands for. Only offered where it makes sense (see granOptions).
   const [gran, setGran] = useState<Granularity>(() => {
     const saved = localStorage.getItem("lott_gran");
@@ -1422,7 +1425,7 @@ export default function App() {
                 currentUserId={effectiveUserId}
                 days={leaderboardDays}
                 loadCommunity={loadCommunity}
-                onChangeDays={setLeaderboardDays}
+                onChangeDays={(days) => changeRange(RANGES.find((r) => RANGE_DAYS[r] === days) ?? "30d")}
                 tool={leaderboardTool}
                 onChangeTool={setLeaderboardTool}
                 visibility={profile?.visibility}

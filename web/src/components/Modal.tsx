@@ -30,7 +30,9 @@ export function Modal({ open, onClose, title, closeLabel, wide, children }: Prop
       ref={ref}
       className={wide ? "modal modal-wide" : "modal"}
       aria-labelledby={titleId}
-      onClose={onClose}
+      // React passes a nested dialog's close event on to this one's onClose; only react to our own, so Esc or a click on
+      // the backdrop closes the top dialog and the one below stays.
+      onClose={(e) => e.target === e.currentTarget && onClose()}
       // The dialog has no padding, so a click on itself is a click on the backdrop.
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
