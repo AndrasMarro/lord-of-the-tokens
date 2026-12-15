@@ -35,34 +35,51 @@ export function dailyData(rows, { date, week = false }) {
   return { date, days, total: totals(rows.filter((r) => dates.includes(r.date))), streak, atRisk };
 }
 
-const toolLine = (name, w, t, cw) =>
-  `${name.padEnd(w)}  ${num(t.score).padStart(cw)} (Eingabe ${num(t.input)} + Ausgabe ${num(t.output)})  ·  Cache ${num(t.cache)} (nicht gewertet)`;
+// ANSI styling, only when asked for (see wantsColor). Padding happens before painting, so columns stay aligned.
+const TOOL_COLOR = { "claude-code": "38;5;208", codex: "38;5;41", antigravity: "38;5;75", grok: "38;5;250", perplexity: "38;5;44" };
+const paint = (on) => (code, s) => (on ? `\x1b[${code}m${s}\x1b[0m` : s);
+const BAR_WIDTH = 16;
+const bar = (v, max) => "█".repeat(max > 0 && v > 0 ? Math.max(1, Math.round((v / max) * BAR_WIDTH)) : 0);
+
+/** Colour when stdout is a terminal, unless NO_COLOR is set; --color / --no-color override. */
+export const wantsColor = (flags = {}, env = process.env, isTTY = process.stdout.isTTY) =>
+  flags["no-color"] ? false : flags.color || env.FORCE_COLOR ? true : Boolean(isTTY) && !env.NO_COLOR && env.TERM !== "dumb";
+
+const toolLine = (name, w, t, cw, p, tool) =>
+  `${p(`1;${TOOL_COLOR[tool] ?? "36"}`, name.padEnd(w))}  ${p("1;32", num(t.score).padStart(cw))} ${p("2", `(Eingabe ${num(t.input)} + Ausgabe ${num(t.output)})  ·  Cache ${num(t.cache)} (nicht gewertet)`)}`;
 
 /** Human-readable text for `lott daily`. `today` is only passed by tests. */
-export function formatDaily(rows, { date, week = false, today = todayZurich() }) {
+export function formatDaily(rows, { date, week = false, today = todayZurich(), color = false }) {
   if (rows.length === 0) return "keine Logs gefunden";
+  const p = paint(color);
   const d = dailyData(rows, { date, week });
-  const streak = d.streak
-    ? `Serie: ${d.streak} ${d.streak === 1 ? "Tag" : "Tage"}${d.atRisk ? " (heute noch nichts, die Serie bleibt bis Mitternacht Zürcher Zeit)" : ""}`
-    : "Serie: 0 Tage";
+  const streak = p(
+    d.atRisk ? "33" : "1;33",
+    d.streak
+      ? `Serie: ${d.streak} ${d.streak === 1 ? "Tag" : "Tage"}${d.atRisk ? " (heute noch nichts, die Serie bleibt bis Mitternacht Zürcher Zeit)" : ""}`
+      : "Serie: 0 Tage"
+  );
 
   if (week) {
-    const lines = [`Letzte 7 Tage bis ${dmy(date)}`, ""];
-    lines.push(
-      ...table(
-        ["Datum", "Wertung", "Eingabe", "Ausgabe", "Cache (nicht gewertet)"],
-        d.days.map(({ date: x, total: t }) => [x, num(t.score), num(t.input), num(t.output), num(t.cache)]),
-        new Set([0])
-      ),
-      "",
-      `Gesamt ${num(d.total.score)}  (Eingabe ${num(d.total.input)} + Ausgabe ${num(d.total.output)})  ·  Cache ${num(d.total.cache)} (nicht gewertet)`,
-      "",
-      streak
+    const max = Math.max(...d.days.map((x) => x.total.score));
+    const [head, ...body] = table(
+      ["Datum", "Wertung", "Eingabe", "Ausgabe", "Cache (nicht gewertet)", "Verlauf"],
+      d.days.map(({ date: x, total: t }) => [x, num(t.score), num(t.input), num(t.output), num(t.cache), bar(t.score, max)]),
+      new Set([0, 5])
     );
-    return lines.join("\n");
+    return [
+      p("1", `Letzte 7 Tage bis ${dmy(date)}`),
+      "",
+      p("1;2", head),
+      ...body.map((l) => l.replace(/█+/, (b) => p("38;5;208", b))),
+      "",
+      `${p("1", "Gesamt")} ${p("1;32", num(d.total.score))}  ${p("2", `(Eingabe ${num(d.total.input)} + Ausgabe ${num(d.total.output)})  ·  Cache ${num(d.total.cache)} (nicht gewertet)`)}`,
+      "",
+      streak,
+    ].join("\n");
   }
 
-  const head = `${date === today ? "Heute, " : ""}${dmy(date)}`;
+  const head = p("1", `${date === today ? "Heute, " : ""}${dmy(date)}`);
   const day = d.days[0];
   if (day.tools.length === 0) return [head, "", date === today ? "Heute noch keine Nutzung." : "An diesem Tag keine Nutzung.", "", streak].join("\n");
   const w = Math.max("Gesamt".length, ...day.tools.map((t) => label(t.tool).length));
@@ -70,12 +87,12 @@ export function formatDaily(rows, { date, week = false, today = todayZurich() })
   return [
     head,
     "",
-    ...day.tools.map((t) => toolLine(label(t.tool), w, t, cw)),
-    `${"Gesamt".padEnd(w)}  ${num(d.total.score).padStart(cw)}`,
+    ...day.tools.map((t) => toolLine(label(t.tool), w, t, cw, p, t.tool)),
+    `${p("1", "Gesamt".padEnd(w))}  ${p("1;32", num(d.total.score).padStart(cw))}`,
     "",
     streak,
     "",
-    "Wertung = Eingabe + Ausgabe. Cache wird angezeigt, zählt aber nicht.",
+    p("2", "Wertung = Eingabe + Ausgabe. Cache wird angezeigt, zählt aber nicht."),
   ].join("\n");
 }
 

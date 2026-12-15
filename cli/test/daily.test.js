@@ -61,3 +61,23 @@ test("a day without usage says so instead of printing zeros", () => {
 test("no logs at all", () => {
   assert.equal(formatDaily([], { date: "2026-12-13", today: "2026-12-13" }), "keine Logs gefunden");
 });
+
+const strip = (s) => s.replace(/\x1b\[[0-9;]*m/g, "");
+
+test("colour only adds styling: without it no escape codes, stripped it is the same text", () => {
+  for (const week of [false, true]) {
+    const opts = { date: "2026-12-13", today: "2026-12-13", week };
+    const plain = formatDaily(rows, opts);
+    const coloured = formatDaily(rows, { ...opts, color: true });
+    assert.ok(!plain.includes("\x1b"));
+    assert.ok(coloured.includes("\x1b["));
+    assert.equal(strip(coloured), plain);
+  }
+});
+
+test("--week draws a bar per day, longest for the busiest day, none for an empty day", () => {
+  const lines = formatDaily(rows, { date: "2026-12-13", today: "2026-12-13", week: true }).split("\n");
+  const bar = (date) => (lines.find((l) => l.startsWith(date)).match(/█+/) ?? [""])[0].length;
+  assert.ok(bar("2026-12-13") > bar("2026-12-10"));
+  assert.equal(bar("2026-12-07"), 0);
+});
