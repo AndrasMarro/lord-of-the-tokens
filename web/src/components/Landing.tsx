@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { translations, type Lang } from "../i18n";
 import "../landing.css";
+import type { Visibility } from "./LeaderboardPage";
+import { SignupVisibility } from "./SignupVisibility";
 
 const img = (name: string) => `${import.meta.env.BASE_URL}img/${name}`;
 
@@ -14,10 +16,18 @@ function Shot({ base, alt }: { base: string; alt: string }) {
   );
 }
 
-type Props = { lang: Lang; onLogin: () => void; /** Shown right under the hero: the local mode. */ local?: ReactNode };
+type Props = {
+  lang: Lang;
+  onLogin: () => void;
+  /** Who may see the numbers of a new account; chosen here, before the sign-in. */
+  visibility: Visibility;
+  onChangeVisibility: (v: Visibility) => void;
+  /** Shown right under the hero: the local mode. */
+  local?: ReactNode;
+};
 
 /** What signed-out visitors see: pitch, how it works, screenshots, privacy promise. */
-export function Landing({ lang, onLogin, local }: Props) {
+export function Landing({ lang, onLogin, visibility, onChangeVisibility, local }: Props) {
   const t = translations[lang];
   const L = t.landing;
   return (
@@ -36,6 +46,7 @@ export function Landing({ lang, onLogin, local }: Props) {
           <h1>{t.heroTitle}</h1>
           <p className="hero-tagline">{L.tagline}</p>
           <p className="muted hero-copy">{t.heroCopy}</p>
+          <SignupVisibility lang={lang} value={visibility} onChange={onChangeVisibility} />
           <div className="hero-actions">
             <button className="btn btn-primary btn-lg" onClick={onLogin}>
               {t.signInWithGitHub}

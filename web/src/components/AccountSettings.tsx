@@ -1,7 +1,10 @@
+import { useState } from "react";
 import { translations, type Lang } from "../i18n";
-import { formatExactTokens } from "../format";
+import type { ToolSummary } from "../accountTools";
+import { formatCompactTokens, formatExactTokens, TOOL_LABELS } from "../format";
 import type { Lord } from "../lords";
 import { Avatar } from "./Avatar";
+import { ToolName } from "./Brand";
 import { DeleteAccount } from "./DeleteAccount";
 import { LordBadge, LordMarks } from "./LordBadge";
 import type { Visibility } from "./LeaderboardPage";
@@ -22,6 +25,16 @@ type Props = {
   subscriptions?: string[];
   savingSubscriptions?: boolean;
   onChangeSubscriptions?: (next: SubscriptionId[]) => void;
+  /** A plan the logs point to (Codex plan_type); shown as a suggestion, never set without a click. */
+  detectedPlan?: { id: SubscriptionId; label: string; source: string } | null;
+  /** The AIs with usage in the loaded data (and stopped ones), and what the numbers cover ("30 days"). */
+  tools?: ToolSummary[];
+  toolsRange?: string;
+  /** Tool currently being deleted, and the last result line. */
+  busyTool?: string | null;
+  toolStatus?: string | null;
+  onDeleteTool?: (tool: string) => void;
+  onAllowTool?: (tool: string) => void;
   connections: ConnectionsStatus;
   /** Titles this user holds right now, the highest first. */
   titles: Lord[];
@@ -33,6 +46,7 @@ type Props = {
 };
 
 export function AccountSettings(p: Props) {
+  const [confirmTool, setConfirmTool] = useState<string | null>(null);
   const t = translations[p.lang];
   const vis: Visibility = p.visibility === "private" || p.visibility === "connections" ? p.visibility : "public";
   const subs = normalizeSubscriptions(p.subscriptions);
@@ -116,6 +130,60 @@ export function AccountSettings(p: Props) {
             })}
           </div>
           <p className="muted settings-help">{t.settingsSubscriptionsHelp}</p>
+          {p.detectedPlan && !subs.includes(p.detectedPlan.id) && subs.length < MAX_SUBSCRIPTIONS && (
+            <p className="settings-detected" role="status">
+              <span>{t.settingsDetectedPlan(p.detectedPlan.label, p.detectedPlan.source)}</span>
+              <button type="button" className="btn btn-secondary btn-xs" disabled={p.savingSubscriptions} onClick={() => p.onChangeSubscriptions?.(toggleSubscription(subs, p.detectedPlan!.id))}>
+                {t.settingsDetectedAccept}
+              </button>
+            </p>
+          )}
+        </>
+      )}
+
+      {p.tools && (
+        <>
+          <h3 className="day-h">{t.settingsToolsTitle}</h3>
+          {p.tools.length === 0 ? (
+            <p className="muted settings-help">{t.settingsToolsEmpty}</p>
+          ) : (
+            <>
+              <p className="muted settings-help">{t.settingsToolsHelp(p.toolsRange ?? "")}</p>
+              <ul className="settings-tools">
+                {p.tools.map((x) => {
+                  const name = TOOL_LABELS[x.tool] ?? x.tool;
+                  const busy = p.busyTool === x.tool;
+                  return (
+                    <li key={x.tool} className={`settings-tool ${x.blocked ? "settings-tool-stopped" : ""}`}>
+                      <div className="settings-tool-main">
+                        <ToolName tool={x.tool} label={name} link={false} />
+                        <span className="muted settings-tool-usage">{x.tokens > 0 ? t.toolUsage(formatCompactTokens(x.tokens), x.days) : ""}</span>
+                        {x.blocked && <span className="settings-tool-chip">{t.toolStopped}</span>}
+                      </div>
+                      {confirmTool === x.tool ? (
+                        <div className="settings-tool-confirm alert alert-error" role="alert">
+                          <p>{t.toolDeleteConfirm(name)}</p>
+                          <div className="settings-tool-actions">
+                            <button type="button" className="btn btn-secondary btn-xs" disabled={busy} onClick={() => { p.onDeleteTool?.(x.tool); setConfirmTool(null); }}>{t.toolDeleteYes}</button>
+                            <button type="button" className="btn btn-secondary btn-xs" onClick={() => setConfirmTool(null)}>{t.toolDeleteNo}</button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="settings-tool-actions">
+                          {x.blocked ? (
+                            <button type="button" className="btn btn-secondary btn-xs" disabled={busy} onClick={() => p.onAllowTool?.(x.tool)}>{t.toolAllow}</button>
+                          ) : (
+                            <button type="button" className="btn btn-secondary btn-xs" disabled={busy} onClick={() => setConfirmTool(x.tool)}>{busy ? t.toolDeleting : t.toolDelete}</button>
+                          )}
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
+          {p.toolStatus && <p className="muted settings-help" role="status">{p.toolStatus}</p>}
         </>
       )}
 

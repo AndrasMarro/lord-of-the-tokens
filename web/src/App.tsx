@@ -29,6 +29,11 @@ import { isSupabaseConfigured, supabase, supabaseAnonKey, supabaseUrl } from "./
 import { applyTheme, detectInitialTheme, type Theme } from "./theme";
 import { TOUR_STEPS, type StepId } from "./tour";
 import { useAuthAndUsage } from "./useAuthAndUsage";
+import { detectedSubscription, toolSummaries } from "./accountTools";
+import { readSignupChoice, saveSignupChoice } from "./signupVisibility";
+import type { Visibility } from "./components/LeaderboardPage";
+import { subscriptionLabel } from "./subscriptions";
+import { TOOL_LABELS } from "./format";
 import { useLeaderboardData } from "./useLeaderboardData";
 import { useUsageImport } from "./useUsageImport";
 import { useZurichToday } from "./useZurichToday";
@@ -108,6 +113,7 @@ export default function App() {
   const [costOpen, setCostOpen] = useState(false);
   const [coachOpen, setCoachOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
+  const [signupVis, setSignupVis] = useState<Visibility>(readSignupChoice);
   const [limits, setLimits] = useState<LimitReading | null>(() => (demoMode ? DEMO_LIMITS : readLimits()));
 
   const gridGlowRef = useRef<HTMLDivElement | null>(null);
@@ -160,8 +166,12 @@ export default function App() {
     savingVisibility,
     savingSubscriptions,
     connections,
+    busyTool,
+    toolResult,
     exporting,
     exportFailed,
+    handleDeleteTool,
+    handleAllowTool,
     handleGitHubLogin,
     handleLogout,
     handleDeleteAccount,
@@ -181,6 +191,7 @@ export default function App() {
     onSignedOut: handleSignedOut,
     onAccountDeleted: handleAccountDeletedDone,
     deleteFailedText: t.deleteFailed,
+    signupVisibility: signupVis,
   });
 
   const isAuthenticated = demoMode || Boolean(session);
@@ -392,6 +403,13 @@ export default function App() {
     (session?.user.user_metadata?.avatar_url as string | undefined) ||
     "";
 
+  const detected = detectedSubscription(limits?.planType);
+  const detectedPlan = detected ? { id: detected.id, label: subscriptionLabel(detected.id), source: detected.source } : null;
+  const toolStatus = !toolResult
+    ? null
+    : toolResult.kind === "deleted"
+      ? t.toolDeleted(TOOL_LABELS[toolResult.tool] ?? toolResult.tool, toolResult.rows)
+      : t.toolAllowed(TOOL_LABELS[toolResult.tool] ?? toolResult.tool);
   const rangeNames: Record<Range, string> = {
     today: t.timeframeToday,
     "7d": t.timeframe7d,
@@ -470,6 +488,8 @@ export default function App() {
               <Landing
                 lang={lang}
                 onLogin={onLogin}
+                visibility={signupVis}
+                onChangeVisibility={(v) => { setSignupVis(v); saveSignupChoice(v); }}
                 local={<LocalView lang={lang} theme={theme} onLogin={onLogin} />}
               />
             )}
@@ -686,6 +706,13 @@ export default function App() {
               subscriptions={profile?.subscriptions}
               savingSubscriptions={savingSubscriptions}
               onChangeSubscriptions={handleChangeSubscriptions}
+              detectedPlan={detectedPlan}
+              tools={toolSummaries(rows, profile?.blocked_tools)}
+              toolsRange={rangeNames[loadAll ? "all" : "30d"]}
+              busyTool={busyTool}
+              toolStatus={toolStatus}
+              onDeleteTool={handleDeleteTool}
+              onAllowTool={handleAllowTool}
               connections={connections}
               titles={myTitles}
               exporting={exporting}

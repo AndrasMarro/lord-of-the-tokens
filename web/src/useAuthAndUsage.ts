@@ -7,7 +7,8 @@ import { buildDemoRows } from "./demoData";
 import { dailyCsv, downloadText, exportJson, type HourlyRow } from "./exportData";
 import { clearGitHubConnectionsCache, getGitHubConnections, GitHubRateLimitError } from "./githubGraph";
 import { clearLimits } from "./limits";
-import { clearOffline, loadOwn, saveOwn } from "./offlineCache";
+import { clearOffline, loadOwn, loadQueue, saveOwn, saveQueue } from "./offlineCache";
+import { clearPendingVisibility, isNewAccount, readPendingVisibility, setPendingVisibility } from "./signupVisibility";
 import { todayZurichDate } from "./parseLogs";
 import { mergeModelSpellings, rowsInRange, toSeries, type DailyRow } from "./series";
 import { normalizeSubscriptions, type SubscriptionId } from "./subscriptions";
@@ -19,7 +20,12 @@ export type Profile = {
   avatar_url: string | null;
   visibility?: Visibility;
   subscriptions?: string[];
+  /** AIs whose uploads the owner stopped (see delete_my_tool_data). */
+  blocked_tools?: string[];
 };
+
+/** Result of the last per-AI action in the account settings, for the caller to word. */
+export type ToolResult = { kind: "deleted" | "allowed"; tool: string; rows: number };
 
 const FALLBACK_POLL_MS = 60_000;
 const VISIBILITY_THROTTLE_MS = 15_000;
@@ -35,6 +41,8 @@ type Options = {
   onSignedOut: () => void;
   onAccountDeleted: () => void;
   deleteFailedText: string;
+  /** Who may see the numbers of an account that is created by this sign-in (chosen on the start page). */
+  signupVisibility: Visibility;
 };
 
 /**
@@ -52,6 +60,7 @@ export function useAuthAndUsage({
   onSignedOut,
   onAccountDeleted,
   deleteFailedText,
+  signupVisibility,
 }: Options) {
   const [session, setSession] = useState<Session | null>(null);
   const [authReady, setAuthReady] = useState(demoMode || !isSupabaseConfigured);
@@ -73,6 +82,8 @@ export function useAuthAndUsage({
   const [savingVisibility, setSavingVisibility] = useState(false);
   const [savingSubscriptions, setSavingSubscriptions] = useState(false);
   const [connections, setConnections] = useState<ConnectionsStatus>({ state: "idle", count: null });
+  const [busyTool, setBusyTool] = useState<string | null>(null);
+  const [toolResult, setToolResult] = useState<ToolResult | null>(null);
   const [exporting, setExporting] = useState(false);
   const [exportFailed, setExportFailed] = useState(false);
 
@@ -89,6 +100,7 @@ export function useAuthAndUsage({
       avatar_url: prev?.avatar_url ?? null,
       visibility: prev?.visibility ?? "public",
       subscriptions: prev?.subscriptions,
+      blocked_tools: prev?.blocked_tools,
       ...patch,
     }));
   }
@@ -125,6 +137,7 @@ export function useAuthAndUsage({
     if (demoMode || !supabase || !session?.user) return;
     const client = supabase;
     const userId = session.user.id;
+    const createdAt = session.user.created_at;
     let mounted = true;
     let hadCache = false;
     let lastProfile: unknown = null;
@@ -157,8 +170,22 @@ export function useAuthAndUsage({
       if (profileRes.error) {
         onErrorRef.current(profileRes.error.message);
       } else if (profileRes.data) {
-        setProfile(profileRes.data as Profile);
+        const loaded = profileRes.data as Profile;
+        setProfile(loaded);
         lastProfile = profileRes.data;
+        // The choice made before signing in counts for a brand-new account only; an existing setting never changes.
+        const pending = initial ? readPendingVisibility() : null;
+        if (pending) {
+          if (isNewAccount(createdAt) && pending !== loaded.visibility) {
+            const { error: visErr } = await client.from("profiles").update({ visibility: pending }).eq("id", userId);
+            if (visErr) onErrorRef.current(visErr.message); // the choice stays stored and is tried again at the next load
+            else {
+              clearPendingVisibility();
+              setProfile({ ...loaded, visibility: pending });
+              lastProfile = { ...loaded, visibility: pending };
+            }
+          } else clearPendingVisibility();
+        }
       }
 
       if (usageRes.error) {
@@ -241,6 +268,7 @@ export function useAuthAndUsage({
   async function handleGitHubLogin() {
     if (!supabase) return;
     onError(null);
+    setPendingVisibility(signupVisibility);
     const { error: loginErr } = await supabase.auth.signInWithOAuth({
       provider: "github",
       options: { redirectTo: window.location.origin + import.meta.env.BASE_URL },
@@ -304,6 +332,51 @@ export function useAuthAndUsage({
     setSavingVisibility(false);
     patchProfile({ visibility: nextVis });
     onLeaderboardTick();
+  }
+
+  async function handleDeleteTool(tool: string) {
+    setBusyTool(tool);
+    setToolResult(null);
+    onError(null);
+    let removed = 0;
+    if (!demoMode) {
+      if (!supabase || !session?.user) return setBusyTool(null);
+      const { data, error: delErr } = await supabase.rpc("delete_my_tool_data", { p_tool: tool });
+      if (delErr) {
+        setBusyTool(null);
+        onError(delErr.message);
+        return;
+      }
+      removed = typeof data === "number" ? data : 0;
+      // Rows of this AI that still wait in the offline queue must not go out later.
+      const userId = session.user.id;
+      void loadQueue(userId).then((q) => saveQueue(userId, q.filter((r) => r.tool !== tool)));
+    }
+    const left = rowsRef.current.filter((r) => r.tool !== tool);
+    setRows(left);
+    const blocked = [...new Set([...(profile?.blocked_tools ?? []), tool])];
+    if (session?.user && !demoMode) void saveOwn(session.user.id, left, { ...profile, blocked_tools: blocked });
+    patchProfile({ blocked_tools: blocked });
+    setToolResult({ kind: "deleted", tool, rows: removed });
+    setBusyTool(null);
+    onLeaderboardTick();
+  }
+
+  async function handleAllowTool(tool: string) {
+    setBusyTool(tool);
+    setToolResult(null);
+    if (!demoMode) {
+      if (!supabase) return setBusyTool(null);
+      const { error: allowErr } = await supabase.rpc("allow_my_tool", { p_tool: tool });
+      if (allowErr) {
+        setBusyTool(null);
+        onError(allowErr.message);
+        return;
+      }
+    }
+    patchProfile({ blocked_tools: (profile?.blocked_tools ?? []).filter((x) => x !== tool) });
+    setToolResult({ kind: "allowed", tool, rows: 0 });
+    setBusyTool(null);
   }
 
   async function handleChangeSubscriptions(nextSubs: SubscriptionId[]) {
@@ -406,8 +479,12 @@ export function useAuthAndUsage({
     savingVisibility,
     savingSubscriptions,
     connections,
+    busyTool,
+    toolResult,
     exporting,
     exportFailed,
+    handleDeleteTool,
+    handleAllowTool,
     handleGitHubLogin,
     handleLogout,
     handleDeleteAccount,
