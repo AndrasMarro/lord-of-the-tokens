@@ -57,7 +57,7 @@ Stand der Hauptzweige, geprüft an Git-Historie und Migrationen (`0001` bis `002
 | Sparen / Coach | [`docs/spar-konzept.md`](docs/spar-konzept.md) | Sparhinweise, Coach im Dashboard, Aufgaben-Berater, Router-Einordnung, Lernpfad „vom Chat zum Werkzeugkasten“. |
 | Datenschutz | dieses Dokument, Abschnitt „Datenschutz-Grundsätze“ | Grundsätze und Sichtbarkeit; Umsetzung in `supabase/` und in `AGENTS.md`. Kein eigenes Dokument. |
 
-Weitere Dokumente: [`docs/improvement-ideas.md`](docs/improvement-ideas.md) (gesammelte Verbesserungsideen und Refactorings), [`docs/antigravity-logs.md`](docs/antigravity-logs.md) (Log-Format von Antigravity), [`docs/branding/github-oauth-app.md`](docs/branding/github-oauth-app.md) (Angaben für die GitHub-OAuth-App), [`docs/superpowers/plans/`](docs/superpowers/plans/) (alter Bauplan für Phase 0 und 1).
+Weitere Dokumente: [`docs/improvement-ideas.md`](docs/improvement-ideas.md) (gesammelte Verbesserungsideen und Refactorings), [`docs/antigravity-logs.md`](docs/antigravity-logs.md) (Log-Format von Antigravity), [`docs/branding/github-oauth-app.md`](docs/branding/github-oauth-app.md) (Angaben für die GitHub-OAuth-App).
 
 ## Zusammenarbeit zu zweit
 

@@ -44,8 +44,7 @@ Strict local-first privacy: raw session logs are parsed exclusively on the user'
 
 - Product specification and roadmap: `KONZEPT.md`, `docs/code-roadmap.md`, `docs/spar-konzept.md`, `docs/marketing-konzept.md`
 - Antigravity log format findings: `docs/antigravity-logs.md`
-- Phase 0+1 implementation plan: `docs/superpowers/plans/2026-12-10-phase-0-1-upload-and-dashboard.md`
-- Working CLI, Supabase migrations (`0001`–`0020`), and Vite React web app in `cli/`, `supabase/`, and `web/`.
+- Working CLI, Supabase migrations (`0001`–`0023`), and Vite React web app in `cli/`, `supabase/`, and `web/`.
 - Absences: No external customer testimonials, press, or third-party benchmarks exist — do not fabricate any.
 
 ## Product Principles

@@ -157,7 +157,6 @@ export function rowsInRange(rows: DailyRow[], range: Range, today: string): Dail
 }
 
 export type Granularity = "day" | "week" | "month";
-export const GRANULARITIES: readonly Granularity[] = ["day", "week", "month"];
 
 /**
  * Sums a daily series into weeks (Monday first) or calendar months. A bucket carries the date of its first day.
