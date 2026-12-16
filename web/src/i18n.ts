@@ -354,6 +354,7 @@ export type Translations = {
     title: string;
     kpiLabel: string;
     kpiValue: string;
+    kpiShare: (pct: number) => string;
     kpiHint: string;
     lead: string;
     notEnough: (days: number, usd: string, minDays: number, minUsd: number) => string;
@@ -366,6 +367,8 @@ export type Translations = {
     outlierTitle: string;
     outlier: (date: string, tokens: string, factor: string) => string;
     outlierButton: string;
+    nightTitle: string;
+    night: (pct: number, tokens: string) => string;
     stepTitle: string;
     stepSkills: string;
     stepAgents: (tools: number) => string;
@@ -381,6 +384,7 @@ export type Translations = {
     untry: string;
     beforeAfter: (before: number, after: number) => string;
     sourceLabel: string;
+    checkedOn: (date: string) => string;
     tips: Record<string, { title: string; text: string; steps: string[] }>;
     impactLabel: string;
     impact: { high: string; mid: string; low: string };
@@ -747,6 +751,7 @@ export const translations: Record<Lang, Translations> = {
       title: "Coach (Beta)",
       kpiLabel: "Coach · Beta",
       kpiValue: "Sparhinweise",
+      kpiShare: (pct) => `${pct} % Spitzenklasse`,
       kpiHint: "Hinweise zum Sparen, gerechnet aus deinen Zählern der letzten 30 Tage",
       lead: "Hinweise aus deinen Zählern der letzten 30 Tage. Alles passiert in deinem Browser: Es werden keine Prompts gelesen und nichts Neues gespeichert.",
       notEnough: (days, usd, minDays, minUsd) =>
@@ -762,6 +767,9 @@ export const translations: Record<Lang, Translations> = {
       outlierTitle: "Ausreißer-Tag",
       outlier: (date, tokens, factor) => `Am ${date} waren es ${tokens} Tokens, rund ${factor}-mal so viel wie an einem typischen Tag (Median). Die Zähler sagen nicht, warum. Ein Blick lohnt sich: lief eine sehr lange Sitzung ohne /clear, ein großer Auftrag oder eine Schleife?`,
       outlierButton: "Tag ansehen",
+      nightTitle: "Nachtschicht",
+      night: (pct, tokens) =>
+        `${pct} % deiner Tokens der letzten 30 Tage (${tokens}) fielen zwischen 22 und 6 Uhr an (Zürcher Zeit). Die Stundenzähler siehst nur du. Geplante Nachtläufe sind prima; bei müden Schleifen spart ein klarer Neustart am Morgen oft mehr Tokens.`,
       stepTitle: "Deine nächste Stufe",
       stepSkills: "In den letzten 30 Tagen hast du nur ein Tool genutzt. Eine nächste Stufe sind Skills und MCP-Server: gleiches Modell, besser vorbereitet. Eine allgemeine Auswahl steht im Tab Erweiterungen. Kein Maßstab, nur ein Vorschlag.",
       stepAgents: (tools) => `Du hast ${tools} verschiedene Tools genutzt. Eine nächste Stufe ist, Arbeit aufzuteilen: ein Unteragent pro Teilaufgabe oder ein Skript, das nachts läuft. Kein Maßstab, nur ein Vorschlag.`,
@@ -778,6 +786,7 @@ export const translations: Record<Lang, Translations> = {
       beforeAfter: (before, after) =>
         `Anteil der obersten Preisklasse: vorher ${before} %, danach ${after} %. Das zeigt, was passiert ist, nicht dass der Tipp die Ursache war.`,
       sourceLabel: "Quelle lesen",
+      checkedOn: (date) => `Stand ${date}`,
       impactLabel: "Wirkung (unsere Einschätzung)",
       impact: { high: "hoch", mid: "mittel", low: "klein" },
       stepsLabel: "So geht's",
@@ -859,6 +868,24 @@ export const translations: Record<Lang, Translations> = {
             "`/usage` zeigt im Block „Session“ die geschätzten Kosten und die Nutzung je Modell mit Eingabe, Ausgabe, Cache lesen und Cache schreiben.",
             "Dazu die Zeile „Prompt cache“: Anteil der Eingabe aus dem Cache und ob er warm oder kalt ist.",
             "Dieser Coach rechnet dasselbe aus deinen Tageszahlen, auch über mehrere Tools.",
+          ],
+        },
+        local: {
+          title: "Lokale Modelle für Massenarbeit und sensible Daten",
+          text: "Hunderte kleine Bilder beschreiben, Texte sortieren, Logs zusammenfassen oder Embeddings bauen: Lokal kostet es Strom statt Tokens, und die Daten bleiben auf dem Rechner.",
+          steps: [
+            "Mit Ollama oder LM Studio ein kleines lokales Modell testen (z. B. zuerst an 20 Beispielen auf Qualität prüfen).",
+            "Massenlauf lokal erledigen und nur unklare Ausnahmen an ein großes Cloud-Modell schicken.",
+            "Vorher RAM/GPU prüfen: Nicht jeder Rechner trägt große lokale Modelle flüssig.",
+          ],
+        },
+        toolFirst: {
+          title: "Spezialwerkzeug steuern statt alles als Text erzeugen",
+          text: "Das Sprachmodell plant und steuert, ein Fachwerkzeug über MCP erzeugt das Ergebnis: weniger Umwege über Text und weniger Korrekturschleifen.",
+          steps: [
+            "Video: Das Modell schreibt Drehbuch und Prompts, Higgsfield MCP erzeugt die Clips.",
+            "3D: Blender über einen MCP-Server direkt steuern, statt Geometrie als Text zu beschreiben.",
+            "UI: Figma MCP liefert Design-Kontext direkt aus der Datei, statt Bildschirmfotos zu raten.",
           ],
         },
       },
@@ -1466,6 +1493,7 @@ export const translations: Record<Lang, Translations> = {
       title: "Coach (beta)",
       kpiLabel: "Coach · Beta",
       kpiValue: "Saving hints",
+      kpiShare: (pct) => `${pct}% top tier`,
       kpiHint: "Hints on saving, calculated from your counters of the last 30 days",
       lead: "Hints from your counters of the last 30 days. Everything happens in your browser: no prompts are read and nothing new is stored.",
       notEnough: (days, usd, minDays, minUsd) =>
@@ -1481,6 +1509,9 @@ export const translations: Record<Lang, Translations> = {
       outlierTitle: "Outlier day",
       outlier: (date, tokens, factor) => `On ${date} it was ${tokens} tokens, about ${factor} times a typical day (the median). The counters do not say why. Worth a look: a very long session without /clear, one big job or a loop?`,
       outlierButton: "Open that day",
+      nightTitle: "Night shift",
+      night: (pct, tokens) =>
+        `${pct}% of your tokens in the last 30 days (${tokens}) fell between 22:00 and 06:00 (Zurich time). Only you can see your hourly counters. Scheduled overnight runs are great; during tired loops, a fresh start in the morning often saves more tokens.`,
       stepTitle: "Your next step",
       stepSkills: "You used only one tool in the last 30 days. A next step is skills and MCP servers: same model, better prepared. A general pick is in the Extensions tab. Not a yardstick, just a suggestion.",
       stepAgents: (tools) => `You used ${tools} different tools. A next step is to split the work up: one sub-agent per sub-task, or a script that runs overnight. Not a yardstick, just a suggestion.`,
@@ -1497,6 +1528,7 @@ export const translations: Record<Lang, Translations> = {
       beforeAfter: (before, after) =>
         `Share of top-price models: ${before}% before, ${after}% after. This shows what happened, not that the tip was the cause.`,
       sourceLabel: "Read the source",
+      checkedOn: (date) => `Checked ${date}`,
       impactLabel: "Impact (our estimate)",
       impact: { high: "high", mid: "medium", low: "small" },
       stepsLabel: "How to",
@@ -1578,6 +1610,24 @@ export const translations: Record<Lang, Translations> = {
             "`/usage` shows the estimated cost in its Session block and the usage per model with input, output, cache read and cache write.",
             "Plus the Prompt cache line: share of input from the cache and whether it is warm or cold.",
             "This coach calculates the same from your daily counters, across several tools.",
+          ],
+        },
+        local: {
+          title: "Local models for bulk work and sensitive data",
+          text: "Describing hundreds of small images, sorting texts, summarising logs or building embeddings: running locally costs power instead of tokens, and the data stays on your machine.",
+          steps: [
+            "Test a small local model with Ollama or LM Studio on 20 sample items first to verify quality.",
+            "Run the bulk pass locally and send only ambiguous cases to a large cloud model.",
+            "Check RAM/GPU first: not every machine runs larger local models smoothly.",
+          ],
+        },
+        toolFirst: {
+          title: "Steer a specialist tool instead of generating raw text",
+          text: "Let the language model plan and steer while a specialist tool over MCP builds the output: fewer text round-trips and fewer rework loops.",
+          steps: [
+            "Video: let the model write script and prompts while Higgsfield MCP renders the clips.",
+            "3D: drive Blender directly through an MCP server instead of describing geometry as text.",
+            "UI: use Figma MCP to pull structured design context straight from the file instead of guessing from screenshots.",
           ],
         },
       },

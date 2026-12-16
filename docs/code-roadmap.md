@@ -52,7 +52,7 @@ Zusammenarbeit: 71 Commits, 36 von Oleh Hnatkovskyi, 35 von AndrasMarro (`git lo
 |---|---|---|---|---|
 | **P0** | Coach-Beta | gebaut | – | live (2026-12-15: Knopf über der Übersicht, großes Fenster mit Zahlen-Karten und 9 Tipp-Karten mit Schritten) |
 | **P1** | `lott daily` (CLI) | 0,5 Tag | – | **fertig** (Kosten als Folgeschritt offen) |
-| **P2** | Coach v1 (Feinschliff, Tour, mehr Regeln) | 1 Tag | Rückmeldung zur Beta | **teils fertig** (Tour, Ausreißer-Tag, nächste Stufe, Datenschutz; offen: Nachtschicht aus Stundenzählern, Tipps zu lokalen Modellen, Modell-Anteil im Knopf) |
+| **P2** | Coach v1 (Feinschliff, Tour, mehr Regeln) | 1 Tag | Rückmeldung zur Beta | **fertig** (Tour, Ausreißer-Tag, Nachtschicht aus Stundenzählern, nächste Stufe, Tipps zu lokalen Modellen und Spezialwerkzeugen, Modell-Anteil im Knopf, Datenschutz; offen nur die Grundsatzfrage zur öffentlichen Effizienz-Wertung) |
 | **P3** | 16 neue Tools | 1 bis 2 Wochen, in Paketen | je Paket Beispiel-Logs | offen |
 | **P4** | Limits (5 Stunden, Woche) und lokale Benachrichtigungen | 3 bis 4 Tage | P1, teils P3 | **fertig** (Claude Code und Codex; Windows-Benachrichtigung und andere Tools offen) |
 | **P5** | Desktop-Mod / Plugin „Usage-Anzeige“ | 2 bis 3 Tage | P1, P4 | **gebaut, nicht in Claude Code ausprobiert** (Status-Zeile, `/lott`, Start-Hinweis; Fenster und Coach-Tipp offen) |
@@ -128,10 +128,10 @@ Aufwand 1 Tag, braucht die Rückmeldung zur Beta (P0).
 
 - [x] Tour-Schritt „coach“ (nach der Flamme, Ziel `data-tour="coach"` am Knopf; ohne Klick, damit die Tour das Fenster nicht öffnet)
 - [x] Regel Ausreißer-Tag (`outlierOf`: ab dem 3-Fachen des Medians und mindestens 100.000 Tokens, mindestens 5 Tage mit Nutzung; Karte mit Knopf „Tag ansehen“, öffnet das Tages-Detail), Tests in `coach.test.ts`. Sie sagt nur, dass der Tag auffiel, nicht warum
-- [ ] Regel Nachtschicht-Anteil aus den Stundenzählern (nur für den Besitzer sichtbar), mit Schwelle und Test
+- [x] Regel Nachtschicht-Anteil aus den Stundenzählern (nur für den Besitzer sichtbar), mit Schwelle und Test
 - [x] Regel Tool-Vielfalt „Deine nächste Stufe“ (`nextStepOf`: ein Tool → Skills und MCP mit Knopf zum Tab Erweiterungen, mehrere → Arbeit aufteilen; ohne Wertung), Test vorhanden
-- [ ] Tipps zu lokalen Modellen und „Werkzeug statt Text“ (Higgsfield, Blender, Figma), jeweils mit Quelle und Prüfdatum
-- [ ] Knopf im Dashboard zeigt den Modell-Anteil („69 % Spitzenklasse“) statt nur „Sparhinweise“
+- [x] Tipps zu lokalen Modellen und „Werkzeug statt Text“ (Higgsfield, Blender, Figma), jeweils mit Quelle und Prüfdatum
+- [x] Knopf im Dashboard zeigt den Modell-Anteil („69 % Spitzenklasse“) statt nur „Sparhinweise“
 - [x] Datenschutzseite: Der Absatz „Browser-Speicher“ nennt den Coach (was du ausprobiert hast, Abo-Preis), seit Commit `bb5df36`; die Schlüsselnamen stehen dort bewusst nicht
 - [ ] Entscheidung offen: öffentliche Effizienz-Wertung. Empfehlung: hier **nicht** bauen (siehe [`spar-konzept.md`](spar-konzept.md), 4.5)
 

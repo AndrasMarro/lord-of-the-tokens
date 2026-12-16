@@ -126,6 +126,33 @@ export function nextStepOf(rows: DailyRow[]): { tools: number; next: "skills" | 
   return tools === 0 ? null : { tools, next: tools === 1 ? "skills" : "agents" };
 }
 
+/** Europe/Zurich hours counted as night shift: [22:00, 06:00) -> hours 22, 23, 0..5. */
+export const NIGHT_START_HOUR = 22;
+export const NIGHT_END_HOUR = 6;
+/** Call out night-shift usage from this share of hourly tokens, with at least NIGHT_MIN_TOKENS total. */
+export const NIGHT_SHARE_CALL = 0.2;
+export const NIGHT_MIN_TOKENS = 100_000;
+
+export type NightHour = { hour: number; tokens: number };
+
+/**
+ * Share of scored tokens falling between 22:00 and 06:00 (Zurich time) from owner-only hourly counters.
+ * Null when hourly data is below NIGHT_MIN_TOKENS or the night share is under NIGHT_SHARE_CALL.
+ */
+export function nightShiftOf(hours: readonly NightHour[]): { share: number; nightTokens: number; totalTokens: number } | null {
+  let totalTokens = 0;
+  let nightTokens = 0;
+  for (const h of hours) {
+    if (!Number.isInteger(h.hour) || h.hour < 0 || h.hour >= 24 || !Number.isFinite(h.tokens) || h.tokens <= 0) continue;
+    totalTokens += h.tokens;
+    if (h.hour >= NIGHT_START_HOUR || h.hour < NIGHT_END_HOUR) nightTokens += h.tokens;
+  }
+  if (totalTokens < NIGHT_MIN_TOKENS) return null;
+  const share = nightTokens / totalTokens;
+  if (share < NIGHT_SHARE_CALL) return null;
+  return { share, nightTokens, totalTokens };
+}
+
 /** "Is my subscription worth it": value at API prices divided by the monthly price. Null without a price. */
 export function subscriptionMultiple(usd: number, monthlyPrice: number): number | null {
   return monthlyPrice > 0 ? usd / monthlyPrice : null;
@@ -146,17 +173,26 @@ export function shareAround(rows: DailyRow[], since: string): { before: number; 
   return before === null || after === null ? null : { before, after };
 }
 
-/** Tips shown in the Coach. The texts are in i18n.ts (coach.tips), the link is the source to read. Checked 2026-12-15 against the Claude Code costs page. */
+/**
+ * Tips shown in the Coach. The texts are in i18n.ts (coach.tips), the link is the source to read.
+ * Existing entries checked 2026-12-15 against the Claude Code costs & Anthropic pricing pages.
+ * `local` checked 2026-12-16 against Ollama GitHub docs (https://github.com/ollama/ollama);
+ * `toolFirst` checked 2026-12-16 against MCP (https://modelcontextprotocol.io), Figma MCP
+ * (https://github.com/figma/mcp-server-guide), Blender MCP (https://github.com/ahujasid/mcp-for-blender),
+ * and Higgsfield MCP (https://www.higgsfieldmcp.com).
+ */
 export const TIPS = [
-  { id: "model", impact: "high", link: "https://platform.claude.com/docs/en/about-claude/pricing" },
-  { id: "effort", impact: "mid", link: "https://code.claude.com/docs/en/costs" },
-  { id: "clear", impact: "high", link: "https://code.claude.com/docs/en/costs" },
-  { id: "claudemd", impact: "low", link: "https://code.claude.com/docs/en/costs" },
-  { id: "mcp", impact: "mid", link: "https://code.claude.com/docs/en/costs" },
-  { id: "plan", impact: "mid", link: "https://code.claude.com/docs/en/costs" },
-  { id: "script", impact: "low", link: "https://code.claude.com/docs/en/costs" },
-  { id: "batch", impact: "high", link: "https://platform.claude.com/docs/en/about-claude/pricing" },
-  { id: "measure", impact: "low", link: "https://code.claude.com/docs/en/costs" },
+  { id: "model", impact: "high", link: "https://platform.claude.com/docs/en/about-claude/pricing", checked: "2026-12-15" },
+  { id: "effort", impact: "mid", link: "https://code.claude.com/docs/en/costs", checked: "2026-12-15" },
+  { id: "clear", impact: "high", link: "https://code.claude.com/docs/en/costs", checked: "2026-12-15" },
+  { id: "claudemd", impact: "low", link: "https://code.claude.com/docs/en/costs", checked: "2026-12-15" },
+  { id: "mcp", impact: "mid", link: "https://code.claude.com/docs/en/costs", checked: "2026-12-15" },
+  { id: "plan", impact: "mid", link: "https://code.claude.com/docs/en/costs", checked: "2026-12-15" },
+  { id: "script", impact: "low", link: "https://code.claude.com/docs/en/costs", checked: "2026-12-15" },
+  { id: "batch", impact: "high", link: "https://platform.claude.com/docs/en/about-claude/pricing", checked: "2026-12-15" },
+  { id: "measure", impact: "low", link: "https://code.claude.com/docs/en/costs", checked: "2026-12-15" },
+  { id: "local", impact: "mid", link: "https://github.com/ollama/ollama", checked: "2026-12-16" },
+  { id: "toolFirst", impact: "mid", link: "https://modelcontextprotocol.io", checked: "2026-12-16" },
 ] as const;
 export type TipId = (typeof TIPS)[number]["id"];
 

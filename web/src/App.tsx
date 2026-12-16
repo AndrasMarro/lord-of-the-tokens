@@ -37,6 +37,7 @@ import { YearCalendar } from "./components/YearCalendar";
 import { dailyCsv, downloadText, exportJson, type HourlyRow } from "./exportData";
 import { canRememberFolders, ensureRead, filesOf, forgetFolders, loadFolders, pickFolder, rememberFolder, type Dir } from "./folderMemory";
 import { costOf, formatUsd } from "./cost";
+import { coachOf } from "./coach";
 import { TOUR_STEPS, type StepId } from "./tour";
 import { imprintReady } from "./imprint";
 import { ToolFilter } from "./components/ToolFilter";
@@ -217,13 +218,13 @@ async function fetchUsageRows(client: NonNullable<typeof supabase>, since: strin
   }
 }
 
-/** Every hourly counter of the caller, page by page (PostgREST returns at most 1,000 rows per request). */
-async function fetchHourlyRows(client: NonNullable<typeof supabase>) {
+/** Every hourly counter of the caller, optionally from `since` onward, page by page (PostgREST returns at most 1,000 rows per request). */
+async function fetchHourlyRows(client: NonNullable<typeof supabase>, since?: string) {
   const out: HourlyRow[] = [];
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await client
-      .from("hourly_usage")
-      .select("date, hour, tool, model, tokens")
+    let query = client.from("hourly_usage").select("date, hour, tool, model, tokens");
+    if (since) query = query.gte("date", since);
+    const { data, error } = await query
       .order("date").order("hour").order("tool").order("model")
       .range(from, from + 999);
     if (error) return { data: null, error };
@@ -711,6 +712,7 @@ export default function App() {
     [series]
   );
   const coachRows = useMemo(() => rowsInRange(rows, "30d", todayZurich), [rows, todayZurich]);
+  const coachSummary = useMemo(() => coachOf(coachRows), [coachRows]);
   const shownRows = useMemo(
     () => (activeTool ? rangeRows.filter((r) => r.tool === activeTool) : rangeRows),
     [rangeRows, activeTool]
@@ -928,6 +930,20 @@ export default function App() {
     },
     [demoMode],
   );
+
+  // Hourly counters across the last 30 days for the Coach's night-shift rule (owner-only, never cached).
+  const loadCoachHours = useCallback(async () => {
+    if (demoMode) {
+      return rowsInRange(rowsRef.current, "30d", todayZurich).flatMap((r) =>
+        buildDemoHours(`${r.date}${r.model}`, r.input_tokens + r.output_tokens).map((tokens, hour) => ({ hour, tokens })),
+      );
+    }
+    if (!supabase) return [];
+    const start = toSeries([], 30, todayZurich)[0].date;
+    const { data, error: hourErr } = await fetchHourlyRows(supabase, start);
+    if (hourErr) throw new Error(hourErr.message);
+    return (data ?? []).map((r) => ({ hour: Number(r.hour), tokens: Number(r.tokens) }));
+  }, [demoMode, todayZurich]);
 
   // Most used tools and models among the people this user may see (the database applies the visibility).
   const loadCommunity = useCallback(
@@ -1319,9 +1335,12 @@ export default function App() {
             route === "overview" && (
               <>
                 <div className="range-bar">
-                  {cost.pricedTokens > 0 && (
+                  {(cost.pricedTokens > 0 || coachSummary.usd > 0) && (
                     <button type="button" className="coach-chip" data-tour="coach" title={t.coach.kpiHint} onClick={() => setCoachOpen(true)}>
-                      <span aria-hidden="true">✦</span> {t.coach.kpiLabel}
+                      <span aria-hidden="true">✦</span>{" "}
+                      {coachSummary.enough && coachSummary.mix
+                        ? `Coach · ${t.coach.kpiShare(Math.round(coachSummary.mix.topShare * 100))}`
+                        : t.coach.kpiLabel}
                     </button>
                   )}
                   <div className="segmented" role="group" aria-label={t.rangeAria} data-tour="range">
@@ -1551,7 +1570,7 @@ export default function App() {
             />
             <EcoModal lang={lang} open={ecoOpen} rows={rangeRows} rangeName={rangeNames[range]} onClose={() => setEcoOpen(false)} />
             <CostModal lang={lang} open={costOpen} rows={shownRows} rangeName={rangeNames[range]} onClose={() => setCostOpen(false)} />
-            <CoachModal lang={lang} open={coachOpen} rows={coachRows} today={todayZurich} onSelectDay={setSelectedDay} onClose={() => setCoachOpen(false)} />
+            <CoachModal lang={lang} open={coachOpen} rows={coachRows} today={todayZurich} onSelectDay={setSelectedDay} loadHours={loadCoachHours} onClose={() => setCoachOpen(false)} />
             <DayDetail lang={lang} date={selectedDay} rows={rows} loadHours={loadHours} onClose={() => setSelectedDay(null)} />
             <ProfileModal lang={lang} theme={theme} entry={selectedProfile} titles={selectedProfile ? titlesOf(lords, selectedProfile.user_id).map((l) => l.title) : []} loadUsage={loadProfileUsage} onClose={() => setSelectedProfile(null)} />
             <Tutorial

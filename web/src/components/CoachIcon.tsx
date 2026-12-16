@@ -10,6 +10,7 @@ const ICONS: Record<string, ReactNode> = {
   whatIf: <path d="M8 2.5v10M3.8 8.7L8 12.9l4.2-4.2" {...s} strokeWidth={2} />,
   sub: <><rect x="2" y="3.5" width="12" height="9" rx="1.6" {...s} /><path d="M2 7h12M4.5 10h2.5" {...s} /></>,
   outlier: <path d="M2.5 13h11M5 13V9M8 13V3M11 13V7" {...s} strokeWidth={2.2} />,
+  night: <path d="M11.6 10.6A5.2 5.2 0 0 1 5.4 4.4a5.5 5.5 0 1 0 6.2 6.2z" {...s} />,
   step: <path d="M2.5 13h3.2V9.8h3.2V6.6h3.2V3.4h1.4" {...s} strokeWidth={2} />,
   // tips
   model: <path d="M8 2l6 3-6 3-6-3 6-3zM2 8l6 3 6-3M2 11l6 3 6-3" {...s} />,
@@ -21,6 +22,8 @@ const ICONS: Record<string, ReactNode> = {
   script: <><rect x="2" y="3" width="12" height="10" rx="1.6" {...s} /><path d="M5 6.4l2 1.7-2 1.7M8.6 10.4H11" {...s} /></>,
   batch: <><circle cx="8" cy="8" r="5.6" {...s} /><path d="M8 4.8V8l2.2 1.4" {...s} /></>,
   measure: <path d="M3 13V8.5M8 13V3.5M13 13V6" {...s} strokeWidth={2.4} />,
+  local: <><rect x="2.2" y="3" width="11.6" height="8" rx="1.4" {...s} /><path d="M1.5 13h13" {...s} /></>,
+  toolFirst: <><rect x="2.2" y="2.2" width="5" height="5" rx="1" {...s} /><rect x="8.8" y="8.8" width="5" height="5" rx="1" {...s} /><path d="M7.2 4.7h4.1v4.1M8.8 11.3H4.7V7.2" {...s} /></>,
   // tools
   ponytail: <><circle cx="5" cy="4" r="1.7" fill="currentColor" /><path d="M6.4 5.2c3.4.4 6 2.4 6.4 5.2.2 1.4-.4 2.6-1.4 3.3 0-2-1.4-3.2-3.2-3.8" {...s} /></>,
   superpowers: <path d="M9.2 1.6L3.6 9h4l-1 5.4L12.4 7h-4z" fill="currentColor" />,
@@ -32,8 +35,8 @@ const ICONS: Record<string, ReactNode> = {
 };
 
 export const COACH_COLORS: Record<string, string> = {
-  mix: "#d97757", whatIf: "#10a37f", sub: "#4285f4", outlier: "#ef4444", step: "#7c3aed",
-  model: "#d97757", effort: "#7c3aed", clear: "#0ea5e9", claudemd: "#10a37f", mcp: "#f59e0b", plan: "#4d6bfe", script: "#76b900", batch: "#ef4444", measure: "#20b8cd",
+  mix: "#d97757", whatIf: "#10a37f", sub: "#4285f4", outlier: "#ef4444", night: "#6366f1", step: "#7c3aed",
+  model: "#d97757", effort: "#7c3aed", clear: "#0ea5e9", claudemd: "#10a37f", mcp: "#f59e0b", plan: "#4d6bfe", script: "#76b900", batch: "#ef4444", measure: "#20b8cd", local: "#14b8a6", toolFirst: "#ec4899",
   ponytail: "#f59e0b", superpowers: "#7c3aed", impeccable: "#ec4899", anthropicSkills: "#d97757", context7: "#0ea5e9", github: "#8b949e", playwright: "#2ead33", supabase: "#3ecf8e",
 };
 

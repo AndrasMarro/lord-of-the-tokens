@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { MID_MODEL, MIN_DAYS, coachOf, movedRows, nextStepOf, outlierOf, shareAround, subscriptionMultiple, topShareOf } from "./coach";
+import { MID_MODEL, MIN_DAYS, NIGHT_MIN_TOKENS, TIPS, coachOf, movedRows, nextStepOf, nightShiftOf, outlierOf, shareAround, subscriptionMultiple, topShareOf } from "./coach";
 import { costOf, priceOf } from "./cost";
+import { translations } from "./i18n";
 import type { DailyRow } from "./series";
 
 const row = (model: string, date: string, input: number, output: number, cache = 0): DailyRow => ({
@@ -95,5 +96,62 @@ describe("next step", () => {
     expect(nextStepOf([r("claude-code")])).toEqual({ tools: 1, next: "skills" });
     expect(nextStepOf([r("claude-code"), r("codex")])).toEqual({ tools: 2, next: "agents" });
     expect(nextStepOf([{ ...r("codex"), input_tokens: 0, output_tokens: 0, cache_tokens: 9 }])).toBeNull();
+  });
+});
+
+describe("night shift", () => {
+  it("reports share when at least 20% of hourly tokens fall between 22:00 and 06:00", () => {
+    const res = nightShiftOf([
+      { hour: 10, tokens: 70_000 },
+      { hour: 22, tokens: 20_000 },
+      { hour: 5, tokens: 10_000 },
+    ]);
+    expect(res).toEqual({ share: 0.3, nightTokens: 30_000, totalTokens: 100_000 });
+  });
+
+  it("treats hours 21 and 6 as daytime and hours 22 and 5 as night", () => {
+    const dayOnly = nightShiftOf([
+      { hour: 6, tokens: 50_000 },
+      { hour: 21, tokens: 50_000 },
+    ]);
+    expect(dayOnly).toBeNull();
+
+    const boundaryNight = nightShiftOf([
+      { hour: 6, tokens: 80_000 },
+      { hour: 22, tokens: 10_000 },
+      { hour: 5, tokens: 10_000 },
+    ]);
+    expect(boundaryNight).toEqual({ share: 0.2, nightTokens: 20_000, totalTokens: 100_000 });
+  });
+
+  it("is null below the share or token threshold and ignores invalid slots", () => {
+    expect(nightShiftOf([{ hour: 12, tokens: 85_000 }, { hour: 23, tokens: 15_000 }])).toBeNull();
+    expect(nightShiftOf([{ hour: 23, tokens: NIGHT_MIN_TOKENS - 1 }])).toBeNull();
+    expect(
+      nightShiftOf([
+        { hour: -1, tokens: 500_000 },
+        { hour: 24, tokens: 500_000 },
+        { hour: 1.5, tokens: 500_000 },
+        { hour: 0, tokens: Number.NaN },
+        { hour: 2, tokens: 0 },
+        { hour: 14, tokens: 100_000 },
+      ]),
+    ).toBeNull();
+  });
+});
+
+describe("coach tips", () => {
+  it("every tip has a source link, check date, and non-empty DE/EN text and steps", () => {
+    for (const tip of TIPS) {
+      expect(tip.link).toMatch(/^https:\/\//);
+      expect(tip.checked).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      for (const lang of ["de", "en"] as const) {
+        const entry = translations[lang].coach.tips[tip.id];
+        expect(entry).toBeDefined();
+        expect(entry.title.length).toBeGreaterThan(0);
+        expect(entry.text.length).toBeGreaterThan(0);
+        expect(entry.steps.length).toBeGreaterThan(0);
+      }
+    }
   });
 });

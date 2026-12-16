@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { COACH_TOOLS } from "../coachTools";
-import { MID_MODEL, MIN_DAYS, MIN_USD, TIPS, TOP_SHARE_CALL, coachOf, nextStepOf, outlierOf, readTried, shareAround, subscriptionMultiple, writeTried, type TipId } from "../coach";
+import { MID_MODEL, MIN_DAYS, MIN_USD, TIPS, TOP_SHARE_CALL, coachOf, nextStepOf, nightShiftOf, outlierOf, readTried, shareAround, subscriptionMultiple, writeTried, type NightHour, type TipId } from "../coach";
 import { formatUsd } from "../cost";
 import { ecoFigures } from "../eco";
 import { formatShortDate, numberLocale, translations, type Lang } from "../i18n";
@@ -20,6 +20,8 @@ type Props = {
   today: string;
   /** Opens the day view of a date (the outlier card). */
   onSelectDay?: (date: string) => void;
+  /** Loads the owner's hourly counters on demand for the night-shift observation. */
+  loadHours?: () => Promise<NightHour[]>;
   onClose: () => void;
 };
 
@@ -27,12 +29,23 @@ const SUB_KEY = "lott_sub_usd";
 const IMPACT_LEVEL = { high: 3, mid: 2, low: 1 } as const;
 
 /** Coach (beta): hints on saving, read from the counters of the last 30 days. See coach.ts for the rules. */
-export function CoachModal({ lang, open, rows, today, onSelectDay, onClose }: Props) {
+export function CoachModal({ lang, open, rows, today, onSelectDay, loadHours, onClose }: Props) {
   const t = translations[lang];
   const c = t.coach;
   const locale = numberLocale(lang);
   const coach = useMemo(() => coachOf(rows), [rows]);
+  const [hours, setHours] = useState<NightHour[]>([]);
   const [tried, setTried] = useState(readTried);
+
+  useEffect(() => {
+    if (!open || !loadHours) return;
+    let cancelled = false;
+    loadHours().then(
+      (data) => { if (!cancelled) setHours(data); },
+      () => { if (!cancelled) setHours([]); },
+    );
+    return () => { cancelled = true; };
+  }, [open, loadHours]);
   const [sub, setSub] = useState(() => {
     try {
       return localStorage.getItem(SUB_KEY) ?? "";
@@ -62,6 +75,7 @@ export function CoachModal({ lang, open, rows, today, onSelectDay, onClose }: Pr
   const whatIfFigures = coach.whatIf ? ecoFigures({ wh: coach.whatIf.wh, waterMl: 0, co2g: coach.whatIf.co2g, lines: [] }, lang) : null;
   const around = tried.model ? shareAround(rows, tried.model) : null;
   const outlier = useMemo(() => outlierOf(rows), [rows]);
+  const night = useMemo(() => nightShiftOf(hours), [hours]);
   const step = useMemo(() => nextStepOf(rows), [rows]);
 
   const triedCount = TIPS.filter((tip) => tried[tip.id]).length;
@@ -167,6 +181,15 @@ export function CoachModal({ lang, open, rows, today, onSelectDay, onClose }: Pr
             </section>
           )}
 
+          {night && (
+            <section className="coach-card" style={accentOf("night")}>
+              <h4 className="coach-card-h"><CoachIcon id="night" size={26} />{c.nightTitle}</h4>
+              <p className="coach-big">{Math.round(night.share * 100)} %</p>
+              <div className="day-bar" aria-hidden="true"><span style={{ width: `${Math.max(2, Math.round(night.share * 100))}%` }} /></div>
+              <p>{c.night(Math.round(night.share * 100), formatCompactTokens(night.nightTokens))}</p>
+            </section>
+          )}
+
           {step && (
             <section className="coach-card" style={accentOf("step")}>
               <h4 className="coach-card-h"><CoachIcon id="step" size={26} />{c.stepTitle}</h4>
@@ -213,7 +236,11 @@ export function CoachModal({ lang, open, rows, today, onSelectDay, onClose }: Pr
                   {date ? c.untry : c.tried}
                 </button>
                 {date && <span className="muted">{c.triedOn(date)}</span>}
-                {tip.link && <a href={tip.link} target="_blank" rel="noreferrer">{c.sourceLabel}</a>}
+                {tip.link && (
+                  <a href={tip.link} target="_blank" rel="noreferrer" title={c.checkedOn(tip.checked)}>
+                    {c.sourceLabel} ({c.checkedOn(tip.checked)})
+                  </a>
+                )}
               </p>
               {tip.id === "model" && date && around && (
                 <p className="muted eco-period">{c.beforeAfter(Math.round(around.before * 100), Math.round(around.after * 100))}</p>

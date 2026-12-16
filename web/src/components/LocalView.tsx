@@ -1,4 +1,5 @@
-import { lazy, Suspense, useMemo, useState, type ChangeEvent } from "react";
+import { lazy, Suspense, useCallback, useMemo, useState, type ChangeEvent } from "react";
+import { coachOf, type NightHour } from "../coach";
 import { costOf, formatUsd } from "../cost";
 import { numberLocale, translations, type Lang } from "../i18n";
 import { parseFiles } from "../parseLogs";
@@ -21,6 +22,7 @@ export function LocalView({ lang, theme, onLogin }: Props) {
   const t = translations[lang];
   const L = t.local;
   const [rows, setRows] = useState<DailyRow[] | null>(null);
+  const [hourly, setHourly] = useState<Array<{ date: string; hour: number; tokens: number }>>([]);
   const [status, setStatus] = useState<string | null>(null);
   const [coachOpen, setCoachOpen] = useState(false);
   const today = todayZurichDate();
@@ -37,6 +39,11 @@ export function LocalView({ lang, theme, onLogin }: Props) {
         return;
       }
       setRows(mergeModelSpellings(usage.map(({ date, tool, model, input_tokens, output_tokens, cache_tokens }) => ({ date, tool, model, input_tokens, output_tokens, cache_tokens }))));
+      setHourly(
+        usage.flatMap((u) =>
+          Object.entries(u.hours ?? {}).map(([h, tokens]) => ({ date: u.date, hour: Number(h), tokens })),
+        ),
+      );
       setStatus(null);
     } catch (err) {
       setStatus(err instanceof Error ? err.message : String(err));
@@ -46,6 +53,11 @@ export function LocalView({ lang, theme, onLogin }: Props) {
   const last30 = useMemo(() => (rows ? rowsInRange(rows, "30d", today) : []), [rows, today]);
   const series = useMemo(() => toSeries(last30, 30, today), [last30, today]);
   const cost = useMemo(() => costOf(last30), [last30]);
+  const coachSummary = useMemo(() => coachOf(last30), [last30]);
+  const loadLocalHours = useCallback(async (): Promise<NightHour[]> => {
+    const start = toSeries([], 30, today)[0].date;
+    return hourly.filter((h) => h.date >= start).map(({ hour, tokens }) => ({ hour, tokens }));
+  }, [hourly, today]);
 
   if (!rows) {
     return (
@@ -70,7 +82,7 @@ export function LocalView({ lang, theme, onLogin }: Props) {
           <h2>{L.resultTitle}</h2>
           <div className="local-actions">
             <button type="button" className="btn btn-primary btn-xs" onClick={onLogin}>{L.compare}</button>
-            <button type="button" className="btn btn-secondary btn-xs" onClick={() => setRows(null)}>{L.discard}</button>
+            <button type="button" className="btn btn-secondary btn-xs" onClick={() => { setRows(null); setHourly([]); }}>{L.discard}</button>
           </div>
         </div>
         <dl className="local-kpis">
@@ -78,7 +90,14 @@ export function LocalView({ lang, theme, onLogin }: Props) {
           <div><dt>{L.kpiDays}</dt><dd>{active} / 30</dd></div>
           {cost.pricedTokens > 0 && <div><dt>{t.kpiValue}</dt><dd>≈ {formatUsd(cost.usd, numberLocale(lang))}</dd></div>}
           {cost.pricedTokens > 0 && (
-            <div><dt>{t.coach.kpiLabel}</dt><dd><button type="button" className="coach-chip" onClick={() => setCoachOpen(true)}>✦ {t.coach.kpiValue}</button></dd></div>
+            <div>
+              <dt>{t.coach.kpiLabel}</dt>
+              <dd>
+                <button type="button" className="coach-chip" onClick={() => setCoachOpen(true)}>
+                  ✦ {coachSummary.enough && coachSummary.mix ? t.coach.kpiShare(Math.round(coachSummary.mix.topShare * 100)) : t.coach.kpiValue}
+                </button>
+              </dd>
+            </div>
           )}
         </dl>
         <p className="muted local-note">{L.note}</p>
@@ -89,7 +108,7 @@ export function LocalView({ lang, theme, onLogin }: Props) {
       </section>
       <UsageBreakdown rows={last30} lang={lang} />
       <Suspense fallback={null}>
-        <CoachModal lang={lang} open={coachOpen} rows={last30} today={today} onClose={() => setCoachOpen(false)} />
+        <CoachModal lang={lang} open={coachOpen} rows={last30} today={today} loadHours={loadLocalHours} onClose={() => setCoachOpen(false)} />
       </Suspense>
     </>
   );
