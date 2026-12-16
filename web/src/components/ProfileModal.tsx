@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { costOf, formatUsd } from "../cost";
 import { formatShortDate, numberLocale, translations, type Lang } from "../i18n";
 import { todayZurichDate } from "../parseLogs";
@@ -9,11 +9,12 @@ import { GitHubIcon } from "./GitHubIcon";
 import type { LeaderboardEntry } from "./LeaderboardPage";
 import { LordBadge } from "./LordBadge";
 import { streakOf } from "../streak";
-import { DayDetail } from "./DayDetail";
 import { Flame } from "./StreakCard";
 import { Modal } from "./Modal";
 import { ToolName } from "./Brand";
 import { formatCompactTokens, formatExactTokens, TOOL_LABELS, UsageBarChart } from "./UsageChart";
+
+const DayDetail = lazy(() => import("./DayDetail").then((m) => ({ default: m.DayDetail })));
 
 type Props = {
   lang: Lang;
@@ -101,7 +102,11 @@ function Body({ lang, theme, rows }: { lang: Lang; theme: Theme; rows: DailyRow[
         </div>
       </div>
       {/* Hourly counters are private to their owner, so this detail has no hour chart. */}
-      <DayDetail lang={lang} date={day} rows={rows} onClose={() => setDay(null)} />
+      {day !== null && (
+        <Suspense fallback={null}>
+          <DayDetail lang={lang} date={day} rows={rows} onClose={() => setDay(null)} />
+        </Suspense>
+      )}
     </>
   );
 }

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { COACH_TOOLS } from "../coachTools";
 import { MID_MODEL, MIN_DAYS, MIN_USD, TIPS, TOP_SHARE_CALL, coachOf, nextStepOf, nightShiftOf, outlierOf, readTried, shareAround, subscriptionMultiple, writeTried, type NightHour, type TipId } from "../coach";
-import { CONFIG_TEMPLATES, PLAYBOOK, ROUTER_GUIDES, ROUTING_SNIPPET, advise, buildCopyPrompt, type TaskKind, type WizardInput } from "../playbook";
+import { CONFIG_TEMPLATES, PLAYBOOK, ROUTER_GUIDES, ROUTING_SNIPPET, advise, buildCopyPrompt, isStale, type TaskKind, type WizardInput } from "../playbook";
 import { formatUsd } from "../cost";
 import { ecoFigures } from "../eco";
 import { formatShortDate, numberLocale, translations, type Lang } from "../i18n";
@@ -108,7 +108,7 @@ export function CoachModal({ lang, open, rows, today, onSelectDay, loadHours, on
       </div>
 
       {tab === "advisor" ? (
-        <AdvisorPanel c={c} lang={lang} wizard={wizard} setWizard={setWizard} advice={advice} copied={copied} copy={copy} />
+        <AdvisorPanel c={c} lang={lang} today={today} wizard={wizard} setWizard={setWizard} advice={advice} copied={copied} copy={copy} />
       ) : tab === "tools" ? (
         <>
           <p className="muted coach-lead">{c.toolsLead}</p>
@@ -252,6 +252,7 @@ export function CoachModal({ lang, open, rows, today, onSelectDay, loadHours, on
                     {c.sourceLabel} ({c.checkedOn(tip.checked)})
                   </a>
                 )}
+                {isStale(tip.checked, today) && <span className="muted">· {c.staleNote}</span>}
               </p>
               {tip.id === "model" && date && around && (
                 <p className="muted eco-period">{c.beforeAfter(Math.round(around.before * 100), Math.round(around.after * 100))}</p>
@@ -275,6 +276,7 @@ function withCode(text: string) {
 function AdvisorPanel({
   c,
   lang,
+  today,
   wizard,
   setWizard,
   advice,
@@ -283,6 +285,7 @@ function AdvisorPanel({
 }: {
   c: (typeof translations)["en"]["coach"];
   lang: Lang;
+  today: string;
   wizard: WizardInput;
   setWizard: (next: WizardInput) => void;
   advice: ReturnType<typeof advise>;
@@ -364,6 +367,7 @@ function AdvisorPanel({
         )}
         <p className="coach-tip-actions">
           <a href={advice.entry.link} target="_blank" rel="noreferrer">{c.sourceLabel} ({c.checkedOn(advice.entry.checked)})</a>
+          {isStale(advice.entry.checked, today) && <span className="muted">· {c.staleNote}</span>}
         </p>
       </section>
 

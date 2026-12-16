@@ -1,3 +1,5 @@
+import { costOf, formatUsd } from "./cost.js";
+
 const TOOL_LABELS = { "claude-code": "Claude Code", codex: "Codex", antigravity: "Antigravity", grok: "Grok", perplexity: "Perplexity" };
 
 // Own grouping instead of toLocaleString: some Node builds ship without German locale data.
@@ -53,9 +55,11 @@ export function formatReport(rows) {
         `(Eingabe ${num(t.input)} + Ausgabe ${num(t.output)})  ·  Cache ${num(t.cache)}`
     );
   }
+  const cost = costOf(rows);
+  const costSuffix = cost.pricedTokens > 0 && cost.usd > 0 ? `  · ca. ${formatUsd(cost.usd)} zu API-Preisen` : "";
   lines.push(
     "",
-    `${"Gesamt".padEnd(nameWidth)}  ${num(scores.reduce((a, b) => a + b, 0)).padStart(scoreWidth)}`,
+    `${"Gesamt".padEnd(nameWidth)}  ${num(scores.reduce((a, b) => a + b, 0)).padStart(scoreWidth)}${costSuffix}`,
     "",
     "Wertung = Eingabe + Ausgabe. Cache wird angezeigt, zählt aber nicht."
   );

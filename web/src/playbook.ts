@@ -6,6 +6,18 @@ import type { Lang } from "./i18n";
  * Every entry carries a source URL and check date (PLAYBOOK_CHECKED).
  */
 export const PLAYBOOK_CHECKED = "2026-12-16";
+export const STALE_DAYS = 90;
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** True when `checked` is more than `maxDays` days before `today` (both ISO YYYY-MM-DD). */
+export function isStale(checked: string, today: string, maxDays = STALE_DAYS): boolean {
+  if (!ISO_DAY.test(checked) || !ISO_DAY.test(today)) return false;
+  const c = Date.parse(`${checked}T00:00:00Z`);
+  const t = Date.parse(`${today}T00:00:00Z`);
+  if (Number.isNaN(c) || Number.isNaN(t)) return false;
+  return (t - c) / 86_400_000 > maxDays;
+}
 
 export type TaskKind =
   | "code-feature"

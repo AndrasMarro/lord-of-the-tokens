@@ -4,30 +4,13 @@ Stand 2026-12-16. Gesammelt nach Abschluss von `P1` (Kosten), `P2` (Coach v1) un
 
 ---
 
-## 1. Quick Wins (geringes Risiko, jeweils < 1 Std.)
+## 1. Quick Wins — erledigt am 2026-12-16
 
-### 1.1 GitHub Actions Node-20-Deprecation beheben
-- **Fundstelle:** `.github/workflows/pages.yml` (`node-version: 20` in `test-cli` und `build`), plus veraltete Runner-Warnung bei `actions/checkout@v4` / `actions/setup-node@v4`.
-- **Beobachtung:** GitHub Actions wirft bei jedem Deploy eine Deprecation-Annotation (*„Node.js 20 is deprecated … forced to run on Node.js 24“*).
-- **Vorschlag:** `node-version: 22` (oder `24`) testen und auf aktuelle Action-Majors heben, sobald verfügbar.
-
-### 1.2 Lazy-Chunk-Leak bei `DayDetail.tsx` schließen
-- **Fundstelle:** `web/src/components/TodayHours.tsx` (Zeile 4) importiert `HourChart` und `HoursState` statisch aus `./DayDetail`.
-- **Beobachtung:** Vite warnt beim Build (`[plugin vite:reporter]`), dass `DayDetail.tsx` sowohl dynamisch in `App.tsx` als auch statisch über `TodayHours.tsx` (und `ProfileModal.tsx`) importiert wird — der Code-Split für `DayDetail` greift dadurch nicht mehr.
-- **Vorschlag:** `HourChart` und `HoursState` in eine eigene Datei `web/src/components/HourChart.tsx` auslagern.
-
-### 1.3 `.DS_Store` in `.gitignore` aufnehmen
-- **Fundstelle:** `.gitignore` (enthält bisher nur `node_modules/`, `dist/`, `*.tsbuildinfo`, `.env*`, `*.local`, `.agent/`, `.agents/`).
-- **Vorschlag:** `.DS_Store` (und `**/.DS_Store`) ergänzen, damit macOS-Arbeitsordner bei beiden Entwicklern sauber bleiben.
-
-### 1.4 90-Tage-Prüfhinweis im Playbook & Coach (`spar-konzept.md` § 5.3)
-- **Fundstelle:** `web/src/playbook.ts` (`PLAYBOOK_CHECKED`), `web/src/coach.ts` (`TIPS[].checked`), `web/src/components/CoachModal.tsx`.
-- **Beobachtung:** Alle Einträge tragen jetzt ein Prüfdatum (`checked`). Im `spar-konzept.md` ist vorgesehen, dass Daten älter als 90 Tage automatisch mit „Bitte prüfen“ markiert werden.
-- **Vorschlag:** Hilfsfunktion `isStale(checked, today, 90)` ergänzen, die bei Bedarf im Coach- und Berater-Tab einen ruhigen Hinweis anzeigt.
-
-### 1.5 Geschätzte API-Kosten auch am Ende von `lott report`
-- **Fundstelle:** `cli/src/report.js` und das neu erzeugte `cli/src/cost.js`.
-- **Vorschlag:** Da `cli/src/cost.js` jetzt ohne zweite Wahrheit aus `web/src/cost.ts` generiert wird, kann auch `lott report` am Tabellenende optional eine kurze Kostenzeile (nur für Modelle mit Preisregel) ausgeben — konsistent zu `lott daily` und `lott brief`.
+- [x] **1.1 GitHub Actions Node-20-Deprecation:** `.github/workflows/pages.yml` auf `actions/checkout@v7`, `actions/setup-node@v7` (`node-version: 24`), `actions/upload-pages-artifact@v5` und `actions/deploy-pages@v5` angehoben.
+- [x] **1.2 Lazy-Chunk-Leak bei `DayDetail.tsx`:** `HourChart` und `HoursState` nach `web/src/components/HourChart.tsx` ausgelagert und `DayDetail` auch in `ProfileModal.tsx` lazy geladen.
+- [x] **1.3 `.DS_Store` in `.gitignore`:** ergänzt.
+- [x] **1.4 90-Tage-Prüfhinweis im Playbook & Coach:** `isStale(checked, today, 90)` in `web/src/playbook.ts` samt Hinweis im Coach- und Berater-Tab (`web/src/components/CoachModal.tsx`) und Tests.
+- [x] **1.5 Geschätzte API-Kosten in `lott report`:** nutzt jetzt `cli/src/cost.js` und zeigt `· ca. $... zu API-Preisen` auf der `Gesamt`-Zeile (nur für Modelle mit Preisregel).
 
 ---
 

@@ -385,6 +385,7 @@ export type Translations = {
     beforeAfter: (before: number, after: number) => string;
     sourceLabel: string;
     checkedOn: (date: string) => string;
+    staleNote: string;
     tips: Record<string, { title: string; text: string; steps: string[] }>;
     impactLabel: string;
     impact: { high: string; mid: string; low: string };
@@ -817,6 +818,7 @@ export const translations: Record<Lang, Translations> = {
         `Anteil der obersten Preisklasse: vorher ${before} %, danach ${after} %. Das zeigt, was passiert ist, nicht dass der Tipp die Ursache war.`,
       sourceLabel: "Quelle lesen",
       checkedOn: (date) => `Stand ${date}`,
+      staleNote: "Älter als 90 Tage, bitte prüfen",
       impactLabel: "Wirkung (unsere Einschätzung)",
       impact: { high: "hoch", mid: "mittel", low: "klein" },
       stepsLabel: "So geht's",
@@ -1686,6 +1688,7 @@ export const translations: Record<Lang, Translations> = {
         `Share of top-price models: ${before}% before, ${after}% after. This shows what happened, not that the tip was the cause.`,
       sourceLabel: "Read the source",
       checkedOn: (date) => `Checked ${date}`,
+      staleNote: "Older than 90 days, please verify",
       impactLabel: "Impact (our estimate)",
       impact: { high: "high", mid: "medium", low: "small" },
       stepsLabel: "How to",

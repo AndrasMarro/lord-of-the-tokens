@@ -7,3 +7,4 @@ dist/
 *.local
 .agent/
 .agents/
+.DS_Store

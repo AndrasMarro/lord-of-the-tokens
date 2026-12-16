@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { toHourly, type HourRow } from "../dayDetail";
 import { translations, type Lang } from "../i18n";
-import { HourChart, type HoursState } from "./DayDetail";
+import { HourChart, type HoursState } from "./HourChart";
 
 type Props = {
   lang: Lang;

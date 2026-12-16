@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { translations } from "./i18n";
-import { CONFIG_TEMPLATES, PLAYBOOK, PLAYBOOK_CHECKED, ROUTER_GUIDES, ROUTING_SNIPPET, advise, buildCopyPrompt } from "./playbook";
+import { CONFIG_TEMPLATES, PLAYBOOK, PLAYBOOK_CHECKED, ROUTER_GUIDES, ROUTING_SNIPPET, STALE_DAYS, advise, buildCopyPrompt, isStale } from "./playbook";
 
 describe("playbook & advisor", () => {
   it("resolves every playbook task with matching entry and flags", () => {
@@ -49,5 +49,14 @@ describe("playbook & advisor", () => {
     expect(ROUTING_SNIPPET.de.length).toBeGreaterThan(20);
     expect(ROUTING_SNIPPET.en.length).toBeGreaterThan(20);
     expect(CONFIG_TEMPLATES.length).toBeGreaterThan(0);
+  });
+
+  it("flags entries older than 90 days as stale and ignores invalid dates", () => {
+    expect(STALE_DAYS).toBe(90);
+    expect(isStale("2026-01-01", "2026-04-01")).toBe(false); // exactly 90 days
+    expect(isStale("2026-01-01", "2026-04-02")).toBe(true); // 91 days
+    expect(isStale("2026-12-16", "2026-12-16")).toBe(false);
+    expect(isStale("2026-12-20", "2026-12-16")).toBe(false);
+    expect(isStale("invalid", "2026-12-16")).toBe(false);
   });
 });

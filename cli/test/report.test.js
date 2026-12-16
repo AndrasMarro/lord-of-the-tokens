@@ -33,3 +33,9 @@ test("unknown tools keep their id and empty input says so", () => {
   assert.match(formatReport([{ ...rows[0], tool: "foo" }]), /\bfoo\b/);
   assert.equal(formatReport([]), "keine Logs gefunden");
 });
+
+test("appends estimated API list-price cost on Gesamt for priced models and omits it for unpriced models", () => {
+  assert.match(formatReport(rows), /Gesamt\s+4\.030\s+· ca\. \$[\d.,]+ zu API-Preisen/);
+  const unpriced = [{ date: "2026-12-02", tool: "codex", model: "unknown-model", input_tokens: 100, output_tokens: 50, cache_tokens: 0 }];
+  assert.doesNotMatch(formatReport(unpriced), /zu API-Preisen/);
+});
