@@ -31,7 +31,10 @@ export function Tour({ lang, open, os, onChangeOs, onStep, onClose }: Props) {
   const [rect, setRect] = useState<Rect | null>(null);
   const [pos, setPos] = useState({ top: 0, left: 0 });
   // The cursor keeps its last place between steps, so it visibly travels instead of popping up.
-  const [cursor, setCursor] = useState({ top: window.innerHeight * 0.75, left: window.innerWidth * 0.7 });
+  const [cursor, setCursor] = useState(() => ({
+    top: (typeof window !== "undefined" ? window.innerHeight : 800) * 0.75,
+    left: (typeof window !== "undefined" ? window.innerWidth : 1200) * 0.7,
+  }));
   const cardRef = useRef<HTMLDivElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   const step = TOUR_STEPS[i];
@@ -109,9 +112,11 @@ export function Tour({ lang, open, os, onChangeOs, onStep, onClose }: Props) {
   const pad = 8;
   const goTo = (n: number) => setI(Math.min(Math.max(n, 0), TOUR_STEPS.length - 1));
   // No element to show: the spot closes to a point in the middle like an iris, the page stays dimmed.
+  const vw = typeof window !== "undefined" ? window.innerWidth : 1200;
+  const vh = typeof window !== "undefined" ? window.innerHeight : 800;
   const spot: CSSProperties = rect
     ? { top: rect.top - pad, left: rect.left - pad, width: rect.width + 2 * pad, height: rect.height + 2 * pad }
-    : { top: window.innerHeight / 2, left: window.innerWidth / 2, width: 0, height: 0 };
+    : { top: vh / 2, left: vw / 2, width: 0, height: 0 };
 
   return (
     <div className={`tour ${playing ? "" : "tour-paused"}`} role="dialog" aria-modal="true" aria-label={s.title}>
