@@ -1,6 +1,6 @@
 # Lord of the Tokens: Konzept und Landkarte
 
-Stand 2026-12-13. Dies ist der Einstieg. Die Details stehen in den Teil-Dokumenten unter „Verzweigungen“. Die verbindlichen Arbeitsregeln für beide Entwickler und ihre Agenten stehen in [`AGENTS.md`](AGENTS.md).
+Stand 2026-12-16. Dies ist der Einstieg. Die Details stehen in den Teil-Dokumenten unter „Verzweigungen“. Die verbindlichen Arbeitsregeln für beide Entwickler und ihre Agenten stehen in [`AGENTS.md`](AGENTS.md).
 
 ## Vision
 
@@ -14,7 +14,7 @@ Zielgruppe: Freunde, Teams und Hackathon-Gruppen auf GitHub, die KI-Coding-Werkz
 |---|---|
 | Name | **Lord of the Tokens**, CLI-Befehl `lott`. Zur Namensfrage (Anspielung auf Tolkien, bisher nicht rechtlich geprüft) siehe [`docs/marketing-konzept.md`](docs/marketing-konzept.md), Abschnitt 7. |
 | Login | GitHub OAuth über Supabase Auth (kein Google) |
-| Backend | Supabase (Postgres + RLS), Region EU (Irland, `eu-west-1`), kein eigener Server. Die Oberfläche und das README sagen Irland, `PRODUCT.md` sagt noch „Frankfurt“ (Widerspruch, siehe Marketing-Konzept, Abschnitt 2). |
+| Backend | Supabase (Postgres + RLS), Region EU (Irland, `eu-west-1`), kein eigener Server. Oberfläche, README und `PRODUCT.md` nennen einheitlich Irland. |
 | Frontend | Vite + React, statisch, GitHub Pages (Hash-Routing wegen SPA), installierbar als App (PWA) |
 | Datenquelle | Logs werden lokal gelesen und zu Zählern verdichtet: im Browser per Ordnerauswahl (Standardweg, ohne Installation) oder per kleinem Node-Skript (`setup.js`, optional) |
 | Auto-Sync (optional) | Hooks für Claude Code (`Stop`, `SessionEnd`) und unter Linux/macOS ein Timer im Minutentakt. Unter Windows nur der Hook. |
@@ -44,10 +44,9 @@ Die ursprünglichen Phasen 0 bis 4 sind erledigt, bis auf zwei Punkte (Impressum
 Stand der Hauptzweige, geprüft an Git-Historie und Migrationen (`0001` bis `0020`):
 
 - **Releases:** `v1.0.0` (Lord-Titel, „Inkl. Cache“-Schalter, Stundenzähler, Sichtbarkeit „Nur Kontakte“, Startseite), `v1.1.0` (Grok Build, Perplexity per CSV, Eco-Anzeige, Tour, README, MIT), `v1.2.0` (Wert zu API-Listenpreisen). Alle drei vom 2026-12-10.
-- **Danach** (13 Commits bis 2026-12-11): Tages-Detail mit Stunden, Titel-Embleme, tägliche Flamme, Zeitraum-Schalter, „Meistgenutzt“, Rangliste als eigene Seite, Impressum-Seite (Angaben noch leer), Jahres-Kalender, Datenexport, installierbare App, Marken-Symbole.
+- **Danach** (`P0`–`P2`, `P4`–`P6`): Tages-Detail mit Stunden, Titel-Embleme, tägliche Flamme, Zeitraum-Schalter, „Meistgenutzt“, Rangliste als eigene Seite, Impressum-Seite (Angaben noch leer), Jahres-Kalender, Datenexport, installierbare App (PWA) mit Offline-Cache für eigene Daten, Upload-Warteschlange und konto-freiem Lokal-Modus (`P6`), lokale 5h/Wochen-Limits für Claude Code und Codex (`P4`), `lott daily` und `lott brief` (`P1`), Claude-Code-Plugin `plugin/lott` (typgeprüft, `P5`), Coach v1 mit Nachtschicht-Regel, Ausreißer-Tag, nächster Stufe, Tipps (inkl. lokale Modelle und Spezialwerkzeuge) und Erweiterungen-Tab (`P0`–`P2`).
 - **Tools:** Claude Code, Codex, Antigravity, Grok Build; Perplexity über CSV-Import.
-- **Lokal gebaut, noch nicht committet:** Coach-Beta (Dialog mit Sparhinweisen im Dashboard). Siehe P0 in der Roadmap.
-- **Offen:** Impressum und Domain, Fälschungsschutz, weitere Tools, Limits-Anzeige, Offline-Daten, Spar-Inhalte, Marketing. Jeweils im passenden Teil-Dokument.
+- **Offen:** Impressum (`web/src/imprint.ts`) und eigene Domain, Supabase-Auftragsverarbeitungsvertrag, Fälschungsschutz (Mengengrenzen), weitere Tools (`P3`), Playbook/Berater/Router-Anleitung (`P7`), Live-Test des Claude-Code-Plugins (`P5`), Marketing und rechtliche Prüfung. Jeweils im passenden Teil-Dokument.
 
 ## Verzweigungen
 
