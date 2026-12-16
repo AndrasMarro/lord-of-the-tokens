@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { claudeWindows, codexWindows, formatLimits, latestCodexLimits, statusLine, statusUpdate } from "../src/limits.js";
+import { claudeWindows, codexPlanType, codexWindows, formatLimits, latestCodexLimits, sessionLimitDelta, statusLine, statusUpdate } from "../src/limits.js";
 import { installStatusLine } from "../src/init.js";
 
 const NOW = Date.parse("2026-12-15T12:00:00Z") / 1000;
@@ -88,4 +88,66 @@ test("the status line is only installed when none is set, and an own one is not 
   await fs.writeFile(file, JSON.stringify({ statusLine: { type: "command", command: "mine.sh" }, keep: 1 }));
   assert.equal(await installStatusLine(file, "node lott.mjs statusline"), "other");
   assert.equal(JSON.parse(await fs.readFile(file, "utf8")).statusLine.command, "mine.sh");
+});
+
+test("tracks per-session Claude Code 5h and weekly deltas across statusline updates and resets", () => {
+  const s1 = statusUpdate(null, { session_id: "sess-1", rate_limits: { five_hour: { used_percentage: 20, resets_at: NOW + 4 * H }, seven_day: { used_percentage: 10, resets_at: NOW + 5 * 24 * H } } }, NOW);
+  assert.equal(s1.state.session.windows.five_hour.usedPct, 0);
+  assert.equal(s1.state.session.windows.five_hour.samples, 1);
+
+  const s2 = statusUpdate(s1.state, { session_id: "sess-1", rate_limits: { five_hour: { used_percentage: 34.5, resets_at: NOW + 4 * H }, seven_day: { used_percentage: 13, resets_at: NOW + 5 * 24 * H } } }, NOW + 600);
+  assert.equal(s2.state.session.windows.five_hour.usedPct, 14.5);
+  assert.equal(s2.state.session.windows.seven_day.usedPct, 3);
+
+  // Mid-session 5h window reset: adds new window's used_percentage on top
+  const s3 = statusUpdate(s2.state, { session_id: "sess-1", rate_limits: { five_hour: { used_percentage: 6, resets_at: NOW + 9 * H }, seven_day: { used_percentage: 15, resets_at: NOW + 5 * 24 * H } } }, NOW + 5 * H);
+  assert.equal(s3.state.session.windows.five_hour.usedPct, 20.5);
+  assert.equal(s3.state.session.windows.seven_day.usedPct, 5);
+
+  const line = statusLine(s3.state.windows, NOW + 5 * H, false, s3.state.session);
+  assert.match(line, /5 h 6 % \(\+20,5 %\)/);
+  assert.match(line, /Woche 15 % \(\+5 %\)/);
+
+  const report = formatLimits({ claude: s3.state, codex: null }, NOW + 5 * H + 60);
+  assert.match(report, /Aktuelle Sitzung: 5 h \+20,5 % · Woche \+5 %/);
+
+  // New session resets delta back to 0
+  const s4 = statusUpdate(s3.state, { session_id: "sess-2", rate_limits: { five_hour: { used_percentage: 6, resets_at: NOW + 9 * H } } }, NOW + 5 * H + 120);
+  assert.equal(s4.state.session.id, "sess-2");
+  assert.equal(s4.state.session.windows.five_hour.usedPct, 0);
+});
+
+test("computes Codex per-session limit deltas and extracts plan_type", async () => {
+  assert.equal(codexPlanType({ plan_type: "Plus" }), "plus");
+  assert.equal(codexPlanType({}), null);
+
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "lott-codex-sess-"));
+  const ev = (ts, p, s, r1 = NOW + 4 * H, r2 = NOW + 5 * 24 * H) =>
+    JSON.stringify({
+      timestamp: ts,
+      payload: {
+        type: "token_count",
+        rate_limits: {
+          plan_type: "pro",
+          primary: { used_percent: p, window_minutes: 300, resets_at: r1 },
+          secondary: { used_percent: s, window_minutes: 10080, resets_at: r2 },
+        },
+      },
+    });
+  await fs.writeFile(
+    path.join(dir, "rollout-2026-12-15.jsonl"),
+    [ev("2026-12-15T10:00:00Z", 10, 4), ev("2026-12-15T10:25:00Z", 24, 7), ev("2026-12-15T10:40:00Z", 29, 8.5)].join("\n") + "\n"
+  );
+  const got = await latestCodexLimits(dir);
+  assert.equal(got.planType, "pro");
+  assert.equal(got.sessions.length, 1);
+  assert.deepEqual(got.sessions[0].windows.map((w) => [w.label, w.usedPct]), [["5 h", 19], ["Woche", 4.5]]);
+
+  const report = formatLimits({ claude: null, codex: got }, NOW);
+  assert.match(report, /Codex · Pro/);
+  assert.match(report, /Verbrauch pro Sitzung:/);
+  assert.match(report, /5 h \+19 % · Woche \+4,5 %/);
+
+  // Single reading produces no fake delta
+  assert.equal(sessionLimitDelta([{ at: 1000, windows: [{ id: "primary", label: "5 h", usedPct: 50, resetsAt: 9999 }] }]), null);
 });

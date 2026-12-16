@@ -1,4 +1,4 @@
-import { codexWindows, type LimitReading } from "./limits";
+import { codexPlanType, codexWindows, sessionLimitDelta, type LimitReading, type LimitWindow } from "./limits";
 
 export type UsageTool = "claude-code" | "antigravity" | "codex" | "grok" | "perplexity";
 
@@ -92,6 +92,7 @@ export class UsageAggregator {
   private codexFiles = new Map<string, CodexState>();
   private codexItems: Counts[] = [];
   private codexLimits: LimitReading | null = null;
+  private codexSessionEvents = new Map<string, Array<{ at: number; windows: LimitWindow[] }>>();
 
   private getCodexState(fileKey: string): CodexState {
     let state = this.codexFiles.get(fileKey);
@@ -225,9 +226,17 @@ export class UsageAggregator {
     if (e.type === "event_msg" && e.payload?.type === "token_count") {
       // The limit reading rides on the same event, also when it carries no token info. Newest event wins.
       const at = Date.parse(e.timestamp);
-      if (Number.isFinite(at) && e.payload.rate_limits && (!this.codexLimits || at > this.codexLimits.updatedAt)) {
+      if (Number.isFinite(at) && e.payload.rate_limits) {
         const windows = codexWindows(e.payload.rate_limits, at);
-        if (windows.length) this.codexLimits = { windows, updatedAt: at };
+        if (windows.length) {
+          const list = this.codexSessionEvents.get(fileKey) ?? [];
+          list.push({ at, windows });
+          this.codexSessionEvents.set(fileKey, list);
+          if (!this.codexLimits || at > this.codexLimits.updatedAt) {
+            const planType = codexPlanType(e.payload.rate_limits);
+            this.codexLimits = { windows, updatedAt: at, ...(planType ? { planType } : {}) };
+          }
+        }
       }
       const date = toZurichDate(e.timestamp) || dateFromPath(fileKey);
       const info = e.payload?.info;
@@ -274,9 +283,15 @@ export class UsageAggregator {
     }
   }
 
-  /** Newest Codex limit reading seen in the lines so far, or null. */
+  /** Newest Codex limit reading seen in the lines so far (plus recent per-session deltas), or null. */
   limits(): LimitReading | null {
-    return this.codexLimits;
+    if (!this.codexLimits) return null;
+    const sessions = [...this.codexSessionEvents.values()]
+      .map((evs) => sessionLimitDelta(evs))
+      .filter((s): s is NonNullable<typeof s> => s !== null)
+      .sort((a, b) => b.endedAt - a.endedAt)
+      .slice(0, 5);
+    return sessions.length ? { ...this.codexLimits, sessions } : this.codexLimits;
   }
 
   rows(): UsageRow[] {

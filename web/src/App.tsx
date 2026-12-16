@@ -142,12 +142,31 @@ function buildDemoUsage(userId: string): DailyRow[] {
     }));
 }
 
-/** Demo only: a Codex reading with a 5 h and a weekly window, so the Limits card can be seen. */
+/** Demo only: a Codex reading with a 5 h and a weekly window plus recent session deltas, so the Limits card can be seen. */
 const DEMO_LIMITS: LimitReading = {
   updatedAt: Date.now() - 12 * 60_000,
+  planType: "plus",
   windows: [
     { id: "primary", minutes: 300, usedPct: 42, resetsAt: Math.round(Date.now() / 1000) + 2 * 3600 + 13 * 60 },
     { id: "secondary", minutes: 10080, usedPct: 71, resetsAt: Math.round(Date.now() / 1000) + 3 * 86400 },
+  ],
+  sessions: [
+    {
+      startedAt: Date.now() - 95 * 60_000,
+      endedAt: Date.now() - 12 * 60_000,
+      windows: [
+        { id: "primary", minutes: 300, usedPct: 14, endPct: 42 },
+        { id: "secondary", minutes: 10080, usedPct: 4.5, endPct: 71 },
+      ],
+    },
+    {
+      startedAt: Date.now() - 26 * 3600_000,
+      endedAt: Date.now() - 24 * 3600_000,
+      windows: [
+        { id: "primary", minutes: 300, usedPct: 22, endPct: 38 },
+        { id: "secondary", minutes: 10080, usedPct: 6, endPct: 66.5 },
+      ],
+    },
   ],
 };
 

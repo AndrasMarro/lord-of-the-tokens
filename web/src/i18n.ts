@@ -348,6 +348,7 @@ export type Translations = {
     wWeek: string;
     w30d: string;
     dayUnit: string;
+    sessionsTitle: string;
     hint: string;
   };
   coach: {
@@ -776,6 +777,7 @@ export const translations: Record<Lang, Translations> = {
       wWeek: "Woche",
       w30d: "30 Tage",
       dayUnit: "T",
+      sessionsTitle: "Verbrauch pro Sitzung",
       hint: "Gelesen aus deinem zuletzt gewählten Codex-Ordner, nur in diesem Browser gespeichert und nie hochgeladen. Die Limits von Claude Code stehen nicht in seinen Logs: im Terminal zeigt sie `lott limits`.",
     },
     coach: {
@@ -1646,6 +1648,7 @@ export const translations: Record<Lang, Translations> = {
       wWeek: "Week",
       w30d: "30 days",
       dayUnit: "d",
+      sessionsTitle: "Used per coding session",
       hint: "Read from the Codex folder you chose last, stored only in this browser and never uploaded. Claude Code's limits are not in its logs: in the terminal `lott limits` shows them.",
     },
     coach: {

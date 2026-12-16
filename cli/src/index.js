@@ -185,7 +185,7 @@ async function runStatusline() {
     const { state, notify: resets } = statusUpdate(await loadLimits(), status, now);
     await saveLimits(state);
     for (const label of resets) notify("Lord of the Tokens", label === "5 h" ? "Dein 5-Stunden-Limit ist zurückgesetzt." : "Dein Wochen-Limit ist zurückgesetzt.");
-    const line = statusLine(state.windows, now, true);
+    const line = statusLine(state.windows, now, true, state.session);
     if (line) console.log(line);
   } catch {
     // leave the status line blank

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { UsageAggregator } from "./parseLogs";
-import { clearLimits, codexWindows, formatSpan, readLimits, writeLimits } from "./limits";
+import { clearLimits, codexPlanType, codexWindows, formatSpan, readLimits, sessionLimitDelta, writeLimits } from "./limits";
 
 const mem = () => {
   const m = new Map<string, string>();
@@ -24,6 +24,38 @@ describe("codex limit windows", () => {
     const got = agg.limits();
     expect(got?.windows[0].usedPct).toBe(7);
     expect(got?.updatedAt).toBe(Date.parse("2026-12-02T10:00:00Z"));
+  });
+
+  it("computes per-session 5h and weekly deltas (including mid-session resets) and extracts plan_type", () => {
+    expect(codexPlanType({ plan_type: "Plus" })).toBe("plus");
+    expect(codexPlanType(null)).toBeNull();
+
+    const agg = new UsageAggregator();
+    const ev = (ts: string, p: number, s: number, r1 = 2_000_000_000, r2 = 2_000_500_000) =>
+      JSON.stringify({
+        timestamp: ts,
+        type: "event_msg",
+        payload: {
+          type: "token_count",
+          info: null,
+          rate_limits: {
+            plan_type: "pro",
+            primary: { used_percent: p, window_minutes: 300, resets_at: r1 },
+            secondary: { used_percent: s, window_minutes: 10080, resets_at: r2 },
+          },
+        },
+      });
+    agg.addLine(ev("2026-12-15T10:00:00Z", 12, 5), "sessions/s1.jsonl", 0);
+    agg.addLine(ev("2026-12-15T10:30:00Z", 28, 9), "sessions/s1.jsonl", 1);
+    // Mid-session 5h reset
+    agg.addLine(ev("2026-12-15T15:05:00Z", 6, 11, 2_000_018_000, 2_000_500_000), "sessions/s1.jsonl", 2);
+
+    const got = agg.limits();
+    expect(got?.planType).toBe("pro");
+    expect(got?.sessions).toHaveLength(1);
+    expect(got?.sessions?.[0].windows.map((w) => [w.minutes, w.usedPct])).toEqual([[300, 22], [10080, 6]]);
+
+    expect(sessionLimitDelta([{ at: 1000, windows: [{ id: "primary", minutes: 300, usedPct: 30, resetsAt: 9999 }] }])).toBeNull();
   });
 });
 

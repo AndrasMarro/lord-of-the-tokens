@@ -4,10 +4,53 @@
  * line, so the browser cannot read them (see `lott limits` in the CLI). Same field handling as cli/src/limits.js.
  */
 export type LimitWindow = { id: string; minutes: number | null; usedPct: number; resetsAt: number };
-export type LimitReading = { windows: LimitWindow[]; updatedAt: number };
+export type SessionLimitWindow = { id: string; minutes: number | null; usedPct: number; endPct: number };
+export type SessionLimitDelta = { startedAt: number; endedAt: number; windows: SessionLimitWindow[] };
+export type LimitReading = {
+  windows: LimitWindow[];
+  updatedAt: number;
+  planType?: string;
+  sessions?: SessionLimitDelta[];
+};
 
 const KEY = "lott_limits";
 const num = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+const round1 = (v: number) => Math.round(v * 10) / 10;
+
+/** Optional plan string on a Codex `rate_limits` object (e.g. "free", "plus", "pro", "team"). */
+export function codexPlanType(rl: unknown): string | null {
+  const raw = (rl as Record<string, unknown> | null)?.plan_type;
+  return typeof raw === "string" && raw.trim() ? raw.trim().toLowerCase() : null;
+}
+
+/**
+ * Accumulates how many percentage points of each window were consumed across ordered readings of one coding session.
+ * Handles mid-session quota resets (resetsAt jumps by >120s). Requires >=2 readings per window.
+ */
+export function sessionLimitDelta(events: readonly { at: number; windows: LimitWindow[] }[]): SessionLimitDelta | null {
+  if (!events.length) return null;
+  const ordered = [...events].sort((a, b) => a.at - b.at);
+  const byId = new Map<string, { id: string; minutes: number | null; lastPct: number; lastResetsAt: number; usedPct: number; samples: number }>();
+  for (const ev of ordered) {
+    for (const w of ev.windows) {
+      const prev = byId.get(w.id);
+      if (!prev) {
+        byId.set(w.id, { id: w.id, minutes: w.minutes, lastPct: w.usedPct, lastResetsAt: w.resetsAt, usedPct: 0, samples: 1 });
+        continue;
+      }
+      const sameWindow = Math.abs(w.resetsAt - prev.lastResetsAt) <= 120;
+      prev.usedPct += sameWindow ? Math.max(0, w.usedPct - prev.lastPct) : Math.max(0, w.usedPct);
+      prev.lastPct = w.usedPct;
+      prev.lastResetsAt = w.resetsAt;
+      prev.samples += 1;
+    }
+  }
+  const windows: SessionLimitWindow[] = [...byId.values()]
+    .filter((w) => w.samples >= 2)
+    .map((w) => ({ id: w.id, minutes: w.minutes, usedPct: round1(w.usedPct), endPct: round1(w.lastPct) }));
+  if (!windows.length) return null;
+  return { startedAt: ordered[0].at, endedAt: ordered[ordered.length - 1].at, windows };
+}
 
 /** Windows out of a Codex token_count `rate_limits` object (resets_at in Unix seconds, or resets_in_seconds from the event time). */
 export function codexWindows(rl: unknown, eventMs: number): LimitWindow[] {
