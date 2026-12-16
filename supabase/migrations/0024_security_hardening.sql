@@ -277,9 +277,6 @@ $$;
 revoke all on function public.get_leaderboard(integer, text) from public, anon;
 grant execute on function public.get_leaderboard(integer, text) to authenticated;
 
-revoke all on function public.get_leaderboard(integer, text) from public, anon;
-grant execute on function public.get_leaderboard(integer, text) to authenticated;
-
 -- 6. get_lords as in 0022_perf_indexes_and_lords.sql (one scan), with sums that cannot overflow.
 create or replace function public.get_lords()
 returns table (title text, user_id uuid, username text, total_tokens bigint, equipped boolean)
@@ -329,9 +326,6 @@ $$;
 revoke all on function public.get_lords() from public, anon;
 grant execute on function public.get_lords() to authenticated;
 
-revoke all on function public.get_lords() from public, anon;
-grant execute on function public.get_lords() to authenticated;
-
 -- 7. get_community_usage as in 0020_community_model_spellings.sql, with sums that cannot overflow.
 create or replace function public.get_community_usage(p_days integer default 30)
 returns table (kind text, tool text, model text, total_tokens bigint, users integer)
@@ -361,9 +355,6 @@ as $$
     from (select tool, model, least(sum(tokens), 9223372036854775807::numeric)::bigint as total, count(distinct user_id)::integer as users from usage group by tool, model) g
   order by 1, 4 desc;
 $$;
-
-revoke all on function public.get_community_usage(integer) from public, anon;
-grant execute on function public.get_community_usage(integer) to authenticated;
 
 revoke all on function public.get_community_usage(integer) from public, anon;
 grant execute on function public.get_community_usage(integer) to authenticated;
