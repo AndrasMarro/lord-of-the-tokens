@@ -57,9 +57,11 @@ export default defineConfig(({ mode }) => {
     rollupOptions: {
       output: {
         // Libraries change rarely: separate files stay cached across deploys and download in parallel.
-        manualChunks: {
-          react: ["react", "react-dom", "react-dom/client"],
-          supabase: ["@supabase/supabase-js"],
+        codeSplitting: {
+          groups: [
+            { name: "react", test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+            { name: "supabase", test: /node_modules[\\/]@supabase[\\/]/ },
+          ],
         },
       },
     },
