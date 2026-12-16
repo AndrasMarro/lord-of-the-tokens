@@ -12,6 +12,12 @@ const ICONS: Record<string, ReactNode> = {
   outlier: <path d="M2.5 13h11M5 13V9M8 13V3M11 13V7" {...s} strokeWidth={2.2} />,
   night: <path d="M11.6 10.6A5.2 5.2 0 0 1 5.4 4.4a5.5 5.5 0 1 0 6.2 6.2z" {...s} />,
   step: <path d="M2.5 13h3.2V9.8h3.2V6.6h3.2V3.4h1.4" {...s} strokeWidth={2} />,
+  // account settings
+  acctProfile: <><circle cx="8" cy="5.5" r="2.6" {...s} /><path d="M2.8 14c.4-2.8 2.6-4.4 5.2-4.4s4.8 1.6 5.2 4.4" {...s} /></>,
+  acctVisibility: <><path d="M1.5 8S4 3.8 8 3.8 14.5 8 14.5 8 12 12.2 8 12.2 1.5 8 1.5 8z" {...s} /><circle cx="8" cy="8" r="1.8" {...s} /></>,
+  acctAis: <><rect x="2" y="2" width="5" height="5" rx="1.2" {...s} /><rect x="9" y="2" width="5" height="5" rx="1.2" {...s} /><rect x="2" y="9" width="5" height="5" rx="1.2" {...s} /><rect x="9" y="9" width="5" height="5" rx="1.2" {...s} /></>,
+  acctExport: <path d="M8 2.5v8M4.8 7.6L8 10.8l3.2-3.2M3 13.5h10" {...s} strokeWidth={2} />,
+  acctDanger: <path d="M3 5h10M6 5V3.4h4V5M4.4 5l.7 8.2h5.8l.7-8.2" {...s} />,
   // tips
   model: <path d="M8 2l6 3-6 3-6-3 6-3zM2 8l6 3 6-3M2 11l6 3 6-3" {...s} />,
   effort: <><path d="M2.5 11.5a5.5 5.5 0 1 1 11 0" {...s} /><path d="M8 11.5l2.6-3.4" {...s} /><circle cx="8" cy="11.5" r="1" fill="currentColor" /></>,
@@ -35,6 +41,7 @@ const ICONS: Record<string, ReactNode> = {
 };
 
 export const COACH_COLORS: Record<string, string> = {
+  acctProfile: "#f59e0b", acctVisibility: "#6366f1", acctAis: "#14b8a6", acctExport: "#10a37f", acctDanger: "#ef4444",
   mix: "#d97757", whatIf: "#10a37f", sub: "#4285f4", outlier: "#ef4444", night: "#6366f1", step: "#7c3aed",
   model: "#d97757", effort: "#7c3aed", clear: "#0ea5e9", claudemd: "#10a37f", mcp: "#f59e0b", plan: "#4d6bfe", script: "#76b900", batch: "#ef4444", measure: "#20b8cd", local: "#14b8a6", toolFirst: "#ec4899",
   ponytail: "#f59e0b", superpowers: "#7c3aed", impeccable: "#ec4899", anthropicSkills: "#d97757", context7: "#0ea5e9", github: "#8b949e", playwright: "#2ead33", supabase: "#3ecf8e",
