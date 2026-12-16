@@ -4,7 +4,7 @@ import { numberLocale, translations, type Lang } from "../i18n";
 import { WORLD_USAGE } from "../worldUsage";
 import type { ReactNode } from "react";
 import { ModelName, ToolName } from "./Brand";
-import { formatCompactTokens, TOOL_LABELS } from "./UsageChart";
+import { formatCompactTokens, TOOL_LABELS } from "../format";
 
 type Props = {
   lang: Lang;

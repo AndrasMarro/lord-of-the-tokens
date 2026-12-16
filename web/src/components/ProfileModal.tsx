@@ -15,6 +15,7 @@ import { Modal } from "./Modal";
 import { ToolName } from "./Brand";
 import { formatCompactTokens, formatExactTokens, TOOL_LABELS, UsageBarChart } from "./UsageChart";
 import { normalizeSubscriptions, subscriptionLabel } from "../subscriptions";
+import "../leaderboard.css";
 
 const DayDetail = lazy(() => import("./DayDetail").then((m) => ({ default: m.DayDetail })));
 

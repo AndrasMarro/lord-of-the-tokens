@@ -5,7 +5,7 @@ import { advise, isStale, type WizardInput } from "../playbook";
 import { formatUsd } from "../cost";
 import { ecoFigures } from "../eco";
 import { formatShortDate, numberLocale, translations, type Lang } from "../i18n";
-import { formatCompactTokens } from "./UsageChart";
+import { formatCompactTokens } from "../format";
 import type { DailyRow } from "../series";
 import { CoachAdvisorTab } from "./CoachAdvisorTab";
 import { CoachIcon, accentOf } from "./CoachIcon";

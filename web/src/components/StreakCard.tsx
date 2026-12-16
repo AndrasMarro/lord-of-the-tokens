@@ -1,7 +1,7 @@
 import { formatLongDate, translations, type Lang } from "../i18n";
 import type { SeriesPoint } from "../series";
 import { streakOf } from "../streak";
-import { formatExactTokens } from "./UsageChart";
+import { formatExactTokens } from "../format";
 import "../streak.css";
 
 /** A small flame. Lit ones glow, the others are embers. */

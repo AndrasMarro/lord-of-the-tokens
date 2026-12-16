@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent, type MutableRefObject } from "react";
+import { useCallback, useEffect, useState, type ChangeEvent, type MutableRefObject } from "react";
 import { canRememberFolders, ensureRead, filesOf, forgetFolders, loadFolders, pickFolder, rememberFolder, type Dir } from "./folderMemory";
 import { translations, type Lang } from "./i18n";
 import { parseUsageCsv } from "./importCsv";
@@ -38,20 +38,23 @@ export function useUsageImport({ demoMode, userId, langRef, onError, onUploaded,
   }, []);
 
   /** Sends day rows in chunks of 1000 and refreshes the charts. Throws if the server cannot be reached. */
-  async function sendRows(usage: UsageRow[]) {
-    if (!supabase) return;
-    for (let i = 0; i < usage.length; i += 1000) {
-      setImportStatus(
-        translations[langRef.current].uploadingProgress(Math.min(i + 1000, usage.length), usage.length),
-      );
-      const { error: rpcErr } = await supabase.rpc("upload_my_usage", { p_rows: usage.slice(i, i + 1000) });
-      if (rpcErr) throw new Error(rpcErr.message);
-    }
-    const now = new Date();
-    localStorage.setItem(LAST_UPLOAD_KEY, now.toISOString());
-    setLastUpload(now);
-    onUploaded();
-  }
+  const sendRows = useCallback(
+    async (usage: UsageRow[]) => {
+      if (!supabase) return;
+      for (let i = 0; i < usage.length; i += 1000) {
+        setImportStatus(
+          translations[langRef.current].uploadingProgress(Math.min(i + 1000, usage.length), usage.length),
+        );
+        const { error: rpcErr } = await supabase.rpc("upload_my_usage", { p_rows: usage.slice(i, i + 1000) });
+        if (rpcErr) throw new Error(rpcErr.message);
+      }
+      const now = new Date();
+      localStorage.setItem(LAST_UPLOAD_KEY, now.toISOString());
+      setLastUpload(now);
+      onUploaded();
+    },
+    [langRef, onUploaded],
+  );
 
   /** Uploads, or queues the rows when there is no connection (they go out when the browser is back online). */
   async function uploadRows(usage: UsageRow[]): Promise<"sent" | "queued"> {
@@ -93,8 +96,7 @@ export function useUsageImport({ demoMode, userId, langRef, onError, onUploaded,
     void flush();
     window.addEventListener("online", flush);
     return () => window.removeEventListener("online", flush);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [demoMode, userId]);
+  }, [demoMode, userId, sendRows, langRef]);
 
   async function importFiles(files: File[]) {
     if (!supabase || files.length === 0) return;

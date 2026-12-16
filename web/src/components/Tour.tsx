@@ -37,6 +37,8 @@ export function Tour({ lang, open, os, onChangeOs, onStep, onClose }: Props) {
   }));
   const cardRef = useRef<HTMLDivElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
+  const onStepRef = useRef(onStep);
+  onStepRef.current = onStep;
   const step = TOUR_STEPS[i];
   const last = i === TOUR_STEPS.length - 1;
 
@@ -50,7 +52,7 @@ export function Tour({ lang, open, os, onChangeOs, onStep, onClose }: Props) {
   // Let the page react first (the upload card opens, the leaderboard loads), then find, scroll to and measure the element.
   useEffect(() => {
     if (!open) return;
-    onStep(step.id);
+    onStepRef.current(step.id);
     let alive = true;
     const measure = () => {
       const el = find(step.target);
@@ -80,9 +82,7 @@ export function Tour({ lang, open, os, onChangeOs, onStep, onClose }: Props) {
       window.removeEventListener("resize", again);
       window.removeEventListener("scroll", again, true);
     };
-    // onStep is a fresh function on every render of the page; the step is what matters.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, i]);
+  }, [open, step.id, step.target]);
 
   // The card changes height (e.g. other system chosen), so it is measured, not guessed.
   useLayoutEffect(() => {

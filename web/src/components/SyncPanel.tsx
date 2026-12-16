@@ -1,6 +1,7 @@
 import type { ChangeEvent } from "react";
 import { translations, type Lang } from "../i18n";
 import type { OS } from "../os";
+import "../sync.css";
 
 type SyncPanelProps = {
   lang: Lang;

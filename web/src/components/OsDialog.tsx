@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from "react";
 import { translations, type Lang } from "../i18n";
 import { logPaths, type OS } from "../os";
-import { TOOL_LABELS } from "./UsageChart";
+import { TOOL_LABELS } from "../format";
 
 const OSES: OS[] = ["linux", "mac", "windows"];
 

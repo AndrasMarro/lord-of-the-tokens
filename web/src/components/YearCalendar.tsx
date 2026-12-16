@@ -3,7 +3,7 @@ import { buildCalendar, yearStats } from "../calendar";
 import { formatLongDate, translations, type Lang } from "../i18n";
 import type { SeriesPoint, Share } from "../series";
 import { ToolMark } from "./Brand";
-import { formatCompactTokens, formatExactTokens, TOOL_LABELS } from "./UsageChart";
+import { formatCompactTokens, formatExactTokens, TOOL_LABELS } from "../format";
 import "../year.css";
 
 const MONDAY = Date.UTC(2024, 0, 1);

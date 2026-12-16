@@ -14,12 +14,9 @@ import { LordsPanel } from "./LordsPanel";
 import { MostUsed } from "./MostUsed";
 import type { CommunityUsage } from "../community";
 import { ToolFilter } from "./ToolFilter";
-import {
-  formatCompactTokens,
-  formatExactTokens,
-  TOOL_LABELS,
-} from "./UsageChart";
+import { formatCompactTokens, formatExactTokens, TOOL_LABELS } from "../format";
 import { normalizeSubscriptions, subscriptionLabel } from "../subscriptions";
+import "../leaderboard.css";
 
 export type LeaderboardEntry = {
   user_id: string;

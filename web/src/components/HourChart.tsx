@@ -1,6 +1,6 @@
 import type { HourRow } from "../dayDetail";
 import { translations, type Lang } from "../i18n";
-import { formatExactTokens } from "./UsageChart";
+import { formatExactTokens } from "../format";
 
 export type HoursState = { status: "loading" } | { status: "error" } | { status: "ok"; rows: HourRow[] };
 

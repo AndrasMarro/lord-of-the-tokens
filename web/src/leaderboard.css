@@ -1,0 +1,188 @@
+/* Leaderboard page */
+.lb-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.lb-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.lb-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.lb-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.lb-title-row h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.24rem;
+}
+
+.lb-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.lb-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.lb-row {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.75rem 0.95rem;
+  border-radius: 7px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-divider);
+  transition: border-color 280ms ease, background-color 280ms ease;
+}
+
+.lb-row-me {
+  background: var(--gold-tint);
+  border-color: var(--border-gold);
+}
+
+@keyframes lb-overtake-pulse {
+  0% {
+    border-color: var(--emerald-dot);
+    box-shadow: 0 4px 18px var(--emerald-tint);
+  }
+  100% {
+    border-color: var(--border-divider);
+    box-shadow: none;
+  }
+}
+
+.lb-row-overtake {
+  animation: lb-overtake-pulse 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.lb-rank {
+  font-family: var(--font-mono);
+  text-align: center;
+  font-weight: 600;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.lb-rank-1 {
+  color: var(--gold-accent);
+  font-weight: 700;
+}
+
+.lb-rank-2 {
+  color: var(--text-primary);
+}
+
+.lb-rank-3 {
+  color: var(--gold-pill-fg);
+}
+
+.lb-user {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.lb-user-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.lb-name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.lb-name {
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.lb-badge {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  padding: 0.08rem 0.42rem;
+  border-radius: 4px;
+  background: var(--gold-pill-bg);
+  color: var(--gold-pill-fg);
+  border: 1px solid var(--border-gold);
+}
+
+.lb-tool-pill {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  padding: 0.08rem 0.42rem;
+  border-radius: 4px;
+  background: var(--bg-panel);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-divider);
+}
+
+.lb-bar-track {
+  height: 3px;
+  width: 100%;
+  border-radius: 2px;
+  background: var(--track-bg);
+  overflow: hidden;
+}
+
+.lb-bar-fill {
+  height: 100%;
+  border-radius: 2px;
+  background: var(--gold-bar-grad);
+  transition: width 520ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.lb-score {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.12rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.lb-total {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 0.94rem;
+  font-variant-numeric: tabular-nums slashed-zero;
+  font-feature-settings: "tnum" 1, "zero" 1;
+}
+
+.lb-breakdown {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+}
+

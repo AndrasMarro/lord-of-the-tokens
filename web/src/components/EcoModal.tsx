@@ -3,7 +3,7 @@ import { ecoEquivalents, ecoFigures, ecoNumber, ecoOf, formatWh, CO2_G_PER_KWH, 
 import { translations, type Lang } from "../i18n";
 import type { DailyRow } from "../series";
 import { Modal } from "./Modal";
-import { TOOL_LABELS } from "./UsageChart";
+import { TOOL_LABELS } from "../format";
 import "../eco.css";
 
 type Props = { lang: Lang; open: boolean; rows: DailyRow[]; rangeName: string; onClose: () => void };

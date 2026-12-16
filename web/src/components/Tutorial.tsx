@@ -2,7 +2,8 @@ import { useState, type ChangeEvent } from "react";
 import { translations, type Lang } from "../i18n";
 import { cliCommand, logPaths, type OS } from "../os";
 import { Modal } from "./Modal";
-import { TOOL_LABELS } from "./UsageChart";
+import "../sync.css";
+import { TOOL_LABELS } from "../format";
 
 type Props = {
   lang: Lang;

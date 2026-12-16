@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { translations, type Lang } from "../i18n";
 import { LORD_RANK, type Lord, type LordTitle } from "../lords";
 import { LordBadge } from "./LordBadge";
-import { formatExactTokens } from "./UsageChart";
+import { formatExactTokens } from "../format";
 
 type Props = {
   lang: Lang;

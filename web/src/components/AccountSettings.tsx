@@ -1,5 +1,5 @@
 import { translations, type Lang } from "../i18n";
-import { formatExactTokens } from "./UsageChart";
+import { formatExactTokens } from "../format";
 import type { Lord } from "../lords";
 import { Avatar } from "./Avatar";
 import { DeleteAccount } from "./DeleteAccount";

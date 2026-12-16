@@ -46,8 +46,9 @@ export async function fetchGitHubConnections(
 }
 
 const TTL_MS = 30 * 60 * 1000;
+const inflight = new Map<string, Promise<GitHubContact[]>>();
 
-/** Same as fetchGitHubConnections, cached for 30 minutes so toggling the filter stays cheap. */
+/** Same as fetchGitHubConnections, cached for 30 minutes with in-flight deduplication so concurrent callers share one request. */
 export async function getGitHubConnections(
   login: string,
   storage: Pick<Storage, "getItem" | "setItem"> = localStorage,
@@ -62,13 +63,23 @@ export async function getGitHubConnections(
   } catch {
     /* ignore a corrupt cache entry */
   }
-  const contacts = await fetchGitHubConnections(login, fetchImpl);
-  try {
-    storage.setItem(key, JSON.stringify({ t: now, contacts }));
-  } catch {
-    /* storage full or blocked: skip caching */
+  const existing = fetchImpl === fetch ? inflight.get(key) : undefined;
+  if (existing) return existing;
+
+  const task = fetchGitHubConnections(login, fetchImpl).then((contacts) => {
+    try {
+      storage.setItem(key, JSON.stringify({ t: now, contacts }));
+    } catch {
+      /* storage full or blocked: skip caching */
+    }
+    return contacts;
+  });
+
+  if (fetchImpl === fetch) {
+    inflight.set(key, task);
+    task.finally(() => inflight.delete(key));
   }
-  return contacts;
+  return task;
 }
 
 /** Removes every cached contacts list from this browser (used when an account is deleted). */

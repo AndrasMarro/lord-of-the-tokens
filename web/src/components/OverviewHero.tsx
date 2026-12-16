@@ -2,7 +2,7 @@ import { costOf, formatUsd } from "../cost";
 import { ecoFigures, ecoOf } from "../eco";
 import { formatAgo, formatLongDate, numberLocale, translations, type Lang } from "../i18n";
 import { useAnimatedNumber } from "../motion";
-import { formatExactTokens } from "./UsageChart";
+import { formatExactTokens } from "../format";
 
 type Props = {
   lang: Lang;

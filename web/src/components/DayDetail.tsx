@@ -14,7 +14,7 @@ import type { DailyRow } from "../series";
 import { Modal } from "./Modal";
 import { HourChart, type HoursState } from "./HourChart";
 import { ModelName, ToolMark, ToolName } from "./Brand";
-import { formatCompactTokens, formatExactTokens, TOOL_LABELS } from "./UsageChart";
+import { formatCompactTokens, formatExactTokens, TOOL_LABELS } from "../format";
 
 type Props = {
   lang: Lang;
@@ -94,9 +94,14 @@ export function DayDetail({ lang, date, rows, loadHours, onClose }: Props) {
   const cost = useMemo(() => costOf(shown), [shown]);
   const maxModel = d?.models[0]?.score || 1;
 
-  const keep = (r: HourRow) => matchesFilter(filter, r);
-  const hourValues = useMemo(() => (hours.status === "ok" ? toHourly(hours.rows, keep) : []), [hours, filter]); // eslint-disable-line react-hooks/exhaustive-deps
-  const hourDetails = useMemo(() => (hours.status === "ok" ? toHourDetails(hours.rows, keep) : []), [hours, filter]); // eslint-disable-line react-hooks/exhaustive-deps
+  const hourValues = useMemo(
+    () => (hours.status === "ok" ? toHourly(hours.rows, (r) => matchesFilter(filter, r)) : []),
+    [hours, filter],
+  );
+  const hourDetails = useMemo(
+    () => (hours.status === "ok" ? toHourDetails(hours.rows, (r) => matchesFilter(filter, r)) : []),
+    [hours, filter],
+  );
 
   useEffect(() => {
     setFilter(NO_FILTER);

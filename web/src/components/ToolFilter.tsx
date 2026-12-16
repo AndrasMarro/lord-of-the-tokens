@@ -1,5 +1,5 @@
 import { ToolMark } from "./Brand";
-import { TOOL_LABELS } from "./UsageChart";
+import { TOOL_LABELS } from "../format";
 
 type ToolFilterProps = {
   tools: string[];

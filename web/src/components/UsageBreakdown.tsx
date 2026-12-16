@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { toBreakdown, type DailyRow, type Share } from "../series";
 import { translations, type Lang } from "../i18n";
 import { ModelName, ToolName } from "./Brand";
-import { formatCompactTokens, formatExactTokens, TOOL_LABELS } from "./UsageChart";
+import { formatCompactTokens, formatExactTokens, TOOL_LABELS } from "../format";
 
 type Props = { rows: DailyRow[]; lang: Lang };
 
