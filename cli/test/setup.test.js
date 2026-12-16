@@ -5,12 +5,16 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { renderSetup } from "../scripts/build-setup.js";
+import { cliCostPath, renderCost, renderSetup } from "../scripts/build-setup.js";
 import { hookCommand } from "../src/init.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const setupPath = path.join(__dirname, "..", "..", "web", "public", "setup.js");
 const fixtureRoot = path.join(__dirname, "fixtures", "projects");
+
+test("cli/src/cost.js is up to date with web/src/cost.ts (run: npm run build:setup)", async () => {
+  assert.equal(await fs.readFile(cliCostPath, "utf8"), renderCost());
+});
 
 test("web/public/setup.js is up to date with cli/src (run: npm run build:setup)", async () => {
   assert.equal(await fs.readFile(setupPath, "utf8"), renderSetup());

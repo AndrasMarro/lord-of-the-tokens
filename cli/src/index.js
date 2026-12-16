@@ -82,8 +82,8 @@ async function runDaily(args) {
 /** One plain line (limits, today) for the desktop plugin and status lines. Reads local files only; prints nothing when there is nothing. */
 async function runBrief() {
   const rows = await collectUsageRows(await loadCache({}));
-  const today = dailyData(rows, { date: todayZurich() }).total.score;
-  const line = briefLine({ claude: await loadLimits(), codex: await latestCodexLimits(), today }, Math.floor(Date.now() / 1000));
+  const day = dailyData(rows, { date: todayZurich() });
+  const line = briefLine({ claude: await loadLimits(), codex: await latestCodexLimits(), today: day.total.score, usd: day.usd }, Math.floor(Date.now() / 1000));
   if (line) console.log(line);
 }
 

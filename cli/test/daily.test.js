@@ -81,3 +81,15 @@ test("--week draws a bar per day, longest for the busiest day, none for an empty
   assert.ok(bar("2026-12-13") > bar("2026-12-10"));
   assert.equal(bar("2026-12-07"), 0);
 });
+
+test("shows API list-price estimate when priced models are present and omits it for unpriced models", () => {
+  assert.equal(dailyData(rows, { date: "2026-12-13" }).usd, null);
+
+  const priced = [
+    { date: "2026-12-13", tool: "claude-code", model: "claude-opus-5-5", input_tokens: 1_000_000, output_tokens: 500_000, cache_tokens: 0 },
+  ];
+  const d = dailyData(priced, { date: "2026-12-13" });
+  assert.equal(d.usd, 14);
+  assert.match(formatDaily(priced, { date: "2026-12-13", today: "2026-12-13" }), /Gesamt\s+1\.500\.000\s+·\s+ca\. \$14 zu API-Preisen/);
+  assert.match(formatDaily(priced, { date: "2026-12-13", today: "2026-12-13", week: true }), /Gesamt\s+1\.500\.000.*·\s+ca\. \$14 zu API-Preisen/);
+});

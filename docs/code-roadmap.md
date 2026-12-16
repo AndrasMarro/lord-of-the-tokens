@@ -51,7 +51,7 @@ Zusammenarbeit: 71 Commits, 36 von Oleh Hnatkovskyi, 35 von AndrasMarro (`git lo
 | Phase | Was | Aufwand | Abhängigkeit | Stand |
 |---|---|---|---|---|
 | **P0** | Coach-Beta | gebaut | – | live (2026-12-15: Knopf über der Übersicht, großes Fenster mit Zahlen-Karten und 9 Tipp-Karten mit Schritten) |
-| **P1** | `lott daily` (CLI) | 0,5 Tag | – | **fertig** (Kosten als Folgeschritt offen) |
+| **P1** | `lott daily` (CLI) | 0,5 Tag | – | **fertig** (inkl. geteilter API-Preistabelle aus `web/src/cost.ts`) |
 | **P2** | Coach v1 (Feinschliff, Tour, mehr Regeln) | 1 Tag | Rückmeldung zur Beta | **fertig** (Tour, Ausreißer-Tag, Nachtschicht aus Stundenzählern, nächste Stufe, Tipps zu lokalen Modellen und Spezialwerkzeugen, Modell-Anteil im Knopf, Datenschutz; offen nur die Grundsatzfrage zur öffentlichen Effizienz-Wertung) |
 | **P3** | 16 neue Tools | 1 bis 2 Wochen, in Paketen | je Paket Beispiel-Logs | offen |
 | **P4** | Limits (5 Stunden, Woche) und lokale Benachrichtigungen | 3 bis 4 Tage | P1, teils P3 | **fertig** (Claude Code und Codex; Windows-Benachrichtigung und andere Tools offen) |
@@ -116,7 +116,7 @@ Checkliste:
 - [x] Tests in `cli/test/daily.test.js` (8 Tests, Zeilen im Test selbst statt Log-Dateien)
 - [x] **Abnahme:** gleiche Zahlen wie `lott report`, geprüft am 2026-12-14 für drei echte Tage (14., 10. und 9.12.: Eingabe, Ausgabe und Cache identisch)
 - [x] Version 1 ohne Kosten (Variante B), siehe unten
-- [ ] Folgeschritt: Kosten per Variante A nachziehen
+- [x] Folgeschritt: Kosten per Variante A nachziehen (`cli/scripts/build-setup.js` erzeugt `cli/src/cost.js` aus `web/src/cost.ts`)
 
 **Kosten im CLI:** Die Preistabelle liegt in `web/src/cost.ts`. Ein zweites Exemplar im CLI wäre eine zweite Wahrheit. Variante A (empfohlen als Folgeschritt): die Tabelle beim Bauen nach `cli/` erzeugen, genau wie `setup.js`. Variante B: Version 1 zeigt keine Kosten. Empfehlung: mit B starten und A als Folgeschritt machen.
 
@@ -240,7 +240,7 @@ Checkliste:
 
 Ziel: In Claude Code und der Desktop-App immer sichtbar, wie viel verbraucht ist, ohne ein Fenster zu öffnen. Aufwand 2 bis 3 Tage, braucht P1 und P4.
 
-- [x] **Status-Zeile:** `Lott · 5 h 42 % ↻ 2 h 13 min · Woche 18 % · heute 1,2 Mio.` aus dem neuen `lott brief` (eine Zeile aus Limit-Datei, Codex-Sitzungen und dem Tageswert; im Plugin `plugin/lott/hooks/register.ts`, Aktualisierung alle 2 Minuten im Hintergrund). **Ohne Kosten (`≈ $14`)**: die Preistabelle liegt nur im Web, ein zweites Exemplar im CLI wäre eine zweite Wahrheit
+- [x] **Status-Zeile:** `Lott · 5 h 42 % ↻ 2 h 13 min · Woche 18 % · heute 1,2 Mio. ≈ $14,2` aus dem neuen `lott brief` (eine Zeile aus Limit-Datei, Codex-Sitzungen, Tageswert und erzeugter API-Preistabelle; im Plugin `plugin/lott/hooks/register.ts`, Aktualisierung alle 2 Minuten im Hintergrund). **Geteilte Wahrheit:** `cli/scripts/build-setup.js` erzeugt `cli/src/cost.js` beim Bauen direkt aus `web/src/cost.ts`
 - [x] **Befehl `/lott`:** gibt `lott daily` und `lott limits` aus. Der Coach-Tipp des Tages fehlt noch (die Tipps liegen nur im Web, `i18n.ts`)
 - [x] **Meldung beim Sitzungsstart:** einmal pro Sitzung dieselbe Zeile als Hinweis (Toast)
 - [ ] Optional: Fenster oder Leiste in der Desktop-App (Anleitung des Skills `plugin-authoring` am 2026-12-15 gelesen: Fenster ginge als `ui.open` mit `Pane`, noch nicht gebaut)

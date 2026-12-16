@@ -1,3 +1,4 @@
+import { costOf, formatUsd } from "./cost.js";
 import { label, num, table } from "./report.js";
 import { toZurichDate } from "./parse.js";
 
@@ -32,7 +33,16 @@ export function dailyData(rows, { date, week = false }) {
   const atRisk = !active.has(date);
   let streak = 0;
   for (let d = atRisk ? addDays(date, -1) : date; active.has(d); d = addDays(d, -1)) streak++;
-  return { date, days, total: totals(rows.filter((r) => dates.includes(r.date))), streak, atRisk };
+  const windowRows = rows.filter((r) => dates.includes(r.date));
+  const cost = costOf(windowRows);
+  return {
+    date,
+    days,
+    total: totals(windowRows),
+    usd: cost.pricedTokens > 0 ? Math.round(cost.usd * 1000) / 1000 : null,
+    streak,
+    atRisk,
+  };
 }
 
 // ANSI styling, only when asked for (see wantsColor). Padding happens before painting, so columns stay aligned.
@@ -73,7 +83,7 @@ export function formatDaily(rows, { date, week = false, today = todayZurich(), c
       p("1;2", head),
       ...body.map((l) => l.replace(/█+/, (b) => p("38;5;208", b))),
       "",
-      `${p("1", "Gesamt")} ${p("1;32", num(d.total.score))}  ${p("2", `(Eingabe ${num(d.total.input)} + Ausgabe ${num(d.total.output)})  ·  Cache ${num(d.total.cache)} (nicht gewertet)`)}`,
+      `${p("1", "Gesamt")} ${p("1;32", num(d.total.score))}  ${p("2", `(Eingabe ${num(d.total.input)} + Ausgabe ${num(d.total.output)})  ·  Cache ${num(d.total.cache)} (nicht gewertet)`)}${d.usd !== null && d.usd > 0 ? `  ${p("2", `· ca. ${formatUsd(d.usd)} zu API-Preisen`)}` : ""}`,
       "",
       streak,
     ].join("\n");
@@ -88,7 +98,7 @@ export function formatDaily(rows, { date, week = false, today = todayZurich(), c
     head,
     "",
     ...day.tools.map((t) => toolLine(label(t.tool), w, t, cw, p, t.tool)),
-    `${p("1", "Gesamt".padEnd(w))}  ${p("1;32", num(d.total.score).padStart(cw))}`,
+    `${p("1", "Gesamt".padEnd(w))}  ${p("1;32", num(d.total.score).padStart(cw))}${d.usd !== null && d.usd > 0 ? `  ${p("2", `· ca. ${formatUsd(d.usd)} zu API-Preisen`)}` : ""}`,
     "",
     streak,
     "",
