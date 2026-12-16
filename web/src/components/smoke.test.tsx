@@ -1,9 +1,12 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { costOf } from "../cost";
+import { ecoOf } from "../eco";
 import { translations, type Lang } from "../i18n";
 import type { Lord } from "../lords";
 import type { DailyRow, SeriesPoint } from "../series";
 import { AccountSettings } from "./AccountSettings";
+import { AppFooter, AppHeader } from "./AppChrome";
 import { CoachModal } from "./CoachModal";
 import { CostModal } from "./CostModal";
 import { DayDetail } from "./DayDetail";
@@ -16,6 +19,7 @@ import { LimitsCard } from "./LimitsCard";
 import { LocalView } from "./LocalView";
 import { LordsPanel } from "./LordsPanel";
 import { MostUsed } from "./MostUsed";
+import { OverviewHero } from "./OverviewHero";
 import { PrivacyPage } from "./PrivacyPage";
 import { PwaBar } from "./PwaBar";
 import { StreakCard } from "./StreakCard";
@@ -66,6 +70,50 @@ describe("component SSR smoke tests (DE & EN)", () => {
       const t = translations[lang];
 
       expect(renderToStaticMarkup(<Landing lang={lang} onLogin={noop} />)).toContain(t.signInWithGitHub);
+      expect(
+        renderToStaticMarkup(
+          <AppHeader
+            lang={lang}
+            theme="dark"
+            route="overview"
+            isAuthenticated
+            displayName="alice"
+            avatarUrl=""
+            myTitles={sampleLords}
+            onNavigate={noop}
+            onToggleTheme={noop}
+            onChangeLang={noop}
+            onOpenTutorial={noop}
+            onOpenSettings={noop}
+            onOpenEco={noop}
+            onLogout={noop}
+          />,
+        ),
+      ).toContain("alice");
+      expect(renderToStaticMarkup(<AppFooter lang={lang} />)).toContain(t.privacyLink);
+      expect(
+        renderToStaticMarkup(
+          <OverviewHero
+            lang={lang}
+            demoMode={false}
+            rangeLabel={t.timeframe30d}
+            totalTokens={1_200_000}
+            todayTokens={150_000}
+            activeDays={5}
+            totalDays={30}
+            cost={costOf(sampleRows)}
+            eco={ecoOf(sampleRows)}
+            realtimeLive
+            staleAt={null}
+            lastSynced={new Date("2026-12-16T10:00:00Z")}
+            lastUpload={null}
+            newestDay={TODAY}
+            queued={0}
+            onOpenCost={noop}
+            onOpenEco={noop}
+          />,
+        ),
+      ).toContain("telemetry-hero");
       expect(renderToStaticMarkup(<LocalView lang={lang} theme="light" onLogin={noop} />)).toContain(t.local.title);
       expect(renderToStaticMarkup(<PrivacyPage lang={lang} />)).toContain(t.privacyTitle);
       expect(renderToStaticMarkup(<ImprintPage lang={lang} />)).toContain(t.imprint.title);

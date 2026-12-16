@@ -78,6 +78,33 @@ async function readLinesSafe(filePath) {
   }
 }
 
+async function forEachJsonLine(filePath, fn) {
+  const lines = await readLinesSafe(filePath);
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i].trim();
+    if (!raw) continue;
+    let entry;
+    try {
+      entry = JSON.parse(raw);
+    } catch {
+      continue;
+    }
+    if (entry && typeof entry === "object") fn(entry, i);
+  }
+}
+
+function upsertMax(map, key, item, fields) {
+  const prev = map.get(key);
+  if (!prev) {
+    map.set(key, { ...item });
+  } else {
+    for (const f of fields) prev[f] = Math.max(prev[f], item[f]);
+  }
+}
+
+const CLAUDE_FIELDS = ["input", "output", "cacheCreate", "cacheRead"];
+const USAGE_FIELDS = ["input", "output", "cache"];
+
 function nonNegInt(value) {
   return typeof value === "number" && Number.isFinite(value) && value >= 0
     ? Math.trunc(value)
@@ -253,17 +280,7 @@ export async function parseClaudeLogs(root = defaultLogRoot(), cache) {
   // Per-file items keep their dedupe key: resumed sessions repeat messages across files.
   const merged = new Map();
   for (const items of await parseFilesCached(files, "claude-code", cache, parseClaudeFile)) {
-    for (const item of items) {
-      const prev = merged.get(item.key);
-      if (!prev) {
-        merged.set(item.key, { ...item });
-      } else {
-        prev.input = Math.max(prev.input, item.input);
-        prev.output = Math.max(prev.output, item.output);
-        prev.cacheCreate = Math.max(prev.cacheCreate, item.cacheCreate);
-        prev.cacheRead = Math.max(prev.cacheRead, item.cacheRead);
-      }
-    }
+    for (const item of items) upsertMax(merged, item.key, item, CLAUDE_FIELDS);
   }
 
   return aggregateByDayAndModel(
@@ -281,52 +298,32 @@ export async function parseClaudeLogs(root = defaultLogRoot(), cache) {
 
 async function parseClaudeFile(filePath) {
   const deduped = new Map();
-  const lines = await readLinesSafe(filePath);
-  for (let i = 0; i < lines.length; i++) {
-    const raw = lines[i].trim();
-    if (!raw) continue;
-
-    let entry;
-    try {
-      entry = JSON.parse(raw);
-    } catch {
-      continue;
-    }
-
-    if (!entry || entry.type !== "assistant") continue;
+  await forEachJsonLine(filePath, (entry, i) => {
+    if (entry.type !== "assistant") return;
     const date = toZurichDate(entry.timestamp);
-    if (!date) continue;
+    if (!date) return;
 
     const model = entry.message?.model;
-    if (typeof model !== "string" || !model || model === "<synthetic>") continue;
+    if (typeof model !== "string" || !model || model === "<synthetic>") return;
 
     const usage = entry.message?.usage;
-    if (!usage || typeof usage !== "object") continue;
+    if (!usage || typeof usage !== "object") return;
 
-    const input = nonNegInt(usage.input_tokens);
-    const output = nonNegInt(usage.output_tokens);
-    const cacheCreate = nonNegInt(usage.cache_creation_input_tokens);
-    const cacheRead = nonNegInt(usage.cache_read_input_tokens);
-
-    const key = claudeDedupeKey(entry, filePath, i);
-    const prev = deduped.get(key);
-    if (!prev) {
-      deduped.set(key, {
+    upsertMax(
+      deduped,
+      claudeDedupeKey(entry, filePath, i),
+      {
         date,
         hour: toZurichHour(entry.timestamp),
         model,
-        input,
-        output,
-        cacheCreate,
-        cacheRead,
-      });
-    } else {
-      prev.input = Math.max(prev.input, input);
-      prev.output = Math.max(prev.output, output);
-      prev.cacheCreate = Math.max(prev.cacheCreate, cacheCreate);
-      prev.cacheRead = Math.max(prev.cacheRead, cacheRead);
-    }
-  }
+        input: nonNegInt(usage.input_tokens),
+        output: nonNegInt(usage.output_tokens),
+        cacheCreate: nonNegInt(usage.cache_creation_input_tokens),
+        cacheRead: nonNegInt(usage.cache_read_input_tokens),
+      },
+      CLAUDE_FIELDS
+    );
+  });
 
   return [...deduped].map(([key, item]) => ({ key, ...item }));
 }
@@ -342,47 +339,27 @@ export async function parseAntigravityLogs(root = defaultAntigravityRoot(), cach
   // The dedupe key includes the file's own directory, so per-file sums stay exact.
   const perFile = await parseFilesCached(files, "antigravity", cache, async (filePath) => {
     const deduped = new Map();
-    const lines = await readLinesSafe(filePath);
     const relDir = path.relative(root, path.dirname(filePath)) || ".";
-    for (let i = 0; i < lines.length; i++) {
-      const raw = lines[i].trim();
-      if (!raw) continue;
-
-      let entry;
-      try {
-        entry = JSON.parse(raw);
-      } catch {
-        continue;
-      }
-
-      if (!entry || entry.type !== "PLANNER_RESPONSE" || entry.status !== "DONE") {
-        continue;
-      }
+    await forEachJsonLine(filePath, (entry, i) => {
+      if (entry.type !== "PLANNER_RESPONSE" || entry.status !== "DONE") return;
       const date = toZurichDate(entry.created_at);
-      if (!date) continue;
+      if (!date) return;
 
       const model = entry.model;
-      if (typeof model !== "string" || !model || model === "<synthetic>") continue;
+      if (typeof model !== "string" || !model || model === "<synthetic>") return;
 
       const input = nonNegInt(entry.input_tokens);
       const output = nonNegInt(entry.output_tokens);
       const cache = nonNegInt(entry.cache_read_tokens);
-      if (input === 0 && output === 0 && cache === 0) continue;
+      if (input === 0 && output === 0 && cache === 0) return;
 
       const key =
         entry.step_index !== undefined && entry.step_index !== null
           ? `${relDir}:${entry.step_index}`
           : `line:${filePath}:${i}`;
 
-      const prev = deduped.get(key);
-      if (!prev) {
-        deduped.set(key, { date, hour: toZurichHour(entry.created_at), model, input, output, cache });
-      } else {
-        prev.input = Math.max(prev.input, input);
-        prev.output = Math.max(prev.output, output);
-        prev.cache = Math.max(prev.cache, cache);
-      }
-    }
+      upsertMax(deduped, key, { date, hour: toZurichHour(entry.created_at), model, input, output, cache }, USAGE_FIELDS);
+    });
     return sumByDayAndModel([...deduped.values()].map(resendAsCache));
   });
 
@@ -405,42 +382,27 @@ export async function parseCodexLogs(root = defaultCodexRoot(), cache) {
   // prevTotal is per file, so per-file sums are exact.
   const perFile = await parseFilesCached(files, "codex", cache, async (filePath) => {
     const items = [];
-    const lines = await readLinesSafe(filePath);
     let currentModel = "codex-unknown";
     const prevTotal = { input: 0, output: 0, cached: 0 };
     const fallbackDate = dateFromCodexPath(filePath);
 
-    for (let i = 0; i < lines.length; i++) {
-      const raw = lines[i].trim();
-      if (!raw) continue;
-
-      let entry;
-      try {
-        entry = JSON.parse(raw);
-      } catch {
-        continue;
-      }
-
-      if (!entry || typeof entry !== "object") continue;
-
+    await forEachJsonLine(filePath, (entry) => {
       if (
         (entry.type === "turn_context" || entry.type === "session_meta") &&
         typeof entry.payload?.model === "string" &&
         entry.payload.model
       ) {
         currentModel = entry.payload.model;
-        continue;
+        return;
       }
 
-      if (entry.type !== "event_msg" || entry.payload?.type !== "token_count") {
-        continue;
-      }
+      if (entry.type !== "event_msg" || entry.payload?.type !== "token_count") return;
 
       const date = toZurichDate(entry.timestamp) || fallbackDate;
-      if (!date) continue;
+      if (!date) return;
 
       const info = entry.payload?.info;
-      if (!info || typeof info !== "object") continue;
+      if (!info || typeof info !== "object") return;
 
       let rawInput = 0;
       let output = 0;
@@ -466,15 +428,15 @@ export async function parseCodexLogs(root = defaultCodexRoot(), cache) {
         output = nonNegInt(info.last_token_usage.output_tokens);
         cached = nonNegInt(info.last_token_usage.cached_input_tokens);
       } else {
-        continue;
+        return;
       }
 
       const input = Math.max(0, rawInput - cached);
       const cache = cached;
-      if (input === 0 && output === 0 && cache === 0) continue;
+      if (input === 0 && output === 0 && cache === 0) return;
 
       items.push({ date, hour: toZurichHour(entry.timestamp), model: currentModel, input, output, cache });
-    }
+    });
     return sumByDayAndModel(items);
   });
 
@@ -493,28 +455,17 @@ export async function parseGrokLogs(root = defaultGrokRoot(), cache) {
 
   const perFile = await parseFilesCached(files, "grok", cache, async (filePath) => {
     const deduped = new Map();
-    const lines = await readLinesSafe(filePath);
-    for (let i = 0; i < lines.length; i++) {
-      const raw = lines[i].trim();
-      if (!raw) continue;
-
-      let entry;
-      try {
-        entry = JSON.parse(raw);
-      } catch {
-        continue;
-      }
-
-      const update = entry?.params?.update;
+    await forEachJsonLine(filePath, (entry, i) => {
+      const update = entry.params?.update;
       if (update?.sessionUpdate !== "turn_completed" || !update.usage || typeof update.usage !== "object") {
-        continue;
+        return;
       }
       const ts =
         typeof entry.timestamp === "number" && Number.isFinite(entry.timestamp)
           ? new Date(entry.timestamp * 1000).toISOString()
           : null;
       const date = toZurichDate(ts);
-      if (!date) continue;
+      if (!date) return;
 
       const perModel = Object.entries(update.usage.modelUsage ?? {}).filter(
         ([m, u]) => m && u && typeof u === "object"
@@ -527,16 +478,9 @@ export async function parseGrokLogs(root = defaultGrokRoot(), cache) {
         const output = nonNegInt(u.outputTokens);
         if (input === 0 && output === 0 && cache === 0) continue;
         const key = eventId ? `${eventId}:${model}` : `line:${i}:${model}`;
-        const prev = deduped.get(key);
-        if (!prev) {
-          deduped.set(key, { date, hour: toZurichHour(ts), model, input, output, cache });
-        } else {
-          prev.input = Math.max(prev.input, input);
-          prev.output = Math.max(prev.output, output);
-          prev.cache = Math.max(prev.cache, cache);
-        }
+        upsertMax(deduped, key, { date, hour: toZurichHour(ts), model, input, output, cache }, USAGE_FIELDS);
       }
-    }
+    });
     return sumByDayAndModel([...deduped.values()]);
   });
 

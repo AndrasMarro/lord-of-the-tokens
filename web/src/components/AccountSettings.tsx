@@ -1,6 +1,7 @@
 import { translations, type Lang } from "../i18n";
 import { formatExactTokens } from "./UsageChart";
 import type { Lord } from "../lords";
+import { Avatar } from "./Avatar";
 import { DeleteAccount } from "./DeleteAccount";
 import { LordBadge, LordMarks } from "./LordBadge";
 import type { Visibility } from "./LeaderboardPage";
@@ -53,11 +54,7 @@ export function AccountSettings(p: Props) {
   return (
     <Modal open={p.open} onClose={p.onClose} title={t.settingsTitle} closeLabel={t.modalClose}>
       <div className="settings-who">
-        {p.avatarUrl ? (
-          <img className="avatar" src={p.avatarUrl} alt="" />
-        ) : (
-          <span className="avatar avatar-fallback" aria-hidden="true">{p.displayName[0]?.toUpperCase()}</span>
-        )}
+        <Avatar url={p.avatarUrl} name={p.displayName} />
         <span>{t.settingsSignedInAs} <strong>{p.displayName}</strong></span>
         <LordMarks lords={p.titles} lang={p.lang} />
       </div>

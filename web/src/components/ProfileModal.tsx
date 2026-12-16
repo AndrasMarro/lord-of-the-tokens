@@ -5,6 +5,7 @@ import { todayZurichDate } from "../parseLogs";
 import { summarizeSeries, toBreakdown, toSeries, type DailyRow } from "../series";
 import type { LordTitle } from "../lords";
 import type { Theme } from "../theme";
+import { Avatar } from "./Avatar";
 import { GitHubIcon } from "./GitHubIcon";
 import type { LeaderboardEntry } from "./LeaderboardPage";
 import { LordBadge } from "./LordBadge";
@@ -138,11 +139,7 @@ export function ProfileModal({ lang, theme, entry, titles, loadUsage, onClose }:
     <Modal open={entry !== null} onClose={onClose} title={name} closeLabel={t.modalClose} wide>
       {entry && (
         <div className="profile-head">
-          {entry.avatar_url ? (
-            <img className="avatar avatar-lg" src={entry.avatar_url} alt="" />
-          ) : (
-            <span className="avatar avatar-lg avatar-fallback" aria-hidden="true">{name[0]?.toUpperCase()}</span>
-          )}
+          <Avatar url={entry.avatar_url} name={name} size="lg" />
           <div className="profile-head-meta">
             <div className="profile-tools">
               {titles.map((x) => <LordBadge key={x} title={x} lang={lang} />)}

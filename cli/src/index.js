@@ -230,46 +230,24 @@ async function runSetup(args) {
   }
 }
 
+const COMMANDS = {
+  report: (rest) => runReport(rest),
+  daily: (rest) => runDaily(rest),
+  brief: () => runBrief(),
+  login: (rest) => runLogin(rest),
+  sync: (rest) => runSync(rest),
+  init: (rest) => runInit(process.argv[1], parseFlags(rest)),
+  statusline: () => runStatusline(),
+  limits: (rest) => runLimits(rest),
+  status: () => runStatus(),
+  setup: (rest) => runSetup(rest),
+};
+
 async function main() {
   const [command, ...rest] = process.argv.slice(2);
-  if (command === "report" || !command) {
-    await runReport(rest);
-    return;
-  }
-  if (command === "daily") {
-    await runDaily(rest);
-    return;
-  }
-  if (command === "brief") {
-    await runBrief();
-    return;
-  }
-  if (command === "login") {
-    await runLogin(rest);
-    return;
-  }
-  if (command === "sync") {
-    await runSync(rest);
-    return;
-  }
-  if (command === "init") {
-    await runInit(process.argv[1], parseFlags(rest));
-    return;
-  }
-  if (command === "statusline") {
-    await runStatusline();
-    return;
-  }
-  if (command === "limits") {
-    await runLimits(rest);
-    return;
-  }
-  if (command === "status") {
-    await runStatus();
-    return;
-  }
-  if (command === "setup") {
-    await runSetup(rest);
+  const handler = COMMANDS[command || "report"];
+  if (handler) {
+    await handler(rest);
     return;
   }
   console.error(`Unbekannter Befehl: ${command}`);

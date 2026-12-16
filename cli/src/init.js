@@ -56,6 +56,23 @@ export async function hookInstalled(settingsPath, command) {
   );
 }
 
+async function readSettingsJson(settingsPath) {
+  let rawExisting = null;
+  try {
+    rawExisting = await fs.readFile(settingsPath, "utf8");
+  } catch (err) {
+    if (!err || err.code !== "ENOENT") throw err;
+  }
+
+  if (rawExisting === null) return { settings: {}, rawExisting: null };
+  const trimmed = rawExisting.trim();
+  const parsed = trimmed ? JSON.parse(trimmed) : {};
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error(`Ungültiges JSON-Objekt in ${settingsPath}`);
+  }
+  return { settings: parsed, rawExisting };
+}
+
 /**
  * Installs the Claude Code SessionEnd hook into settings.json idempotently,
  * and removes the same command from the legacy Stop hook.
@@ -64,25 +81,7 @@ export async function hookInstalled(settingsPath, command) {
  * @returns {Promise<"added" | "exists">}
  */
 export async function installHook(settingsPath, command) {
-  let rawExisting = null;
-  let settings = {};
-
-  try {
-    rawExisting = await fs.readFile(settingsPath, "utf8");
-  } catch (err) {
-    if (!err || err.code !== "ENOENT") {
-      throw err;
-    }
-  }
-
-  if (rawExisting !== null) {
-    const trimmed = rawExisting.trim();
-    const parsed = trimmed ? JSON.parse(trimmed) : {};
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      throw new Error(`Ungültiges JSON-Objekt in ${settingsPath}`);
-    }
-    settings = parsed;
-  }
+  const { settings, rawExisting } = await readSettingsJson(settingsPath);
 
   const hooks =
     settings.hooks && typeof settings.hooks === "object" && !Array.isArray(settings.hooks)
@@ -222,14 +221,7 @@ export function statuslineCommand(entryPath, platform = process.platform) {
  * @returns {Promise<"added" | "exists" | "other">}
  */
 export async function installStatusLine(settingsPath, command) {
-  let settings = {};
-  try {
-    const raw = (await fs.readFile(settingsPath, "utf8")).trim();
-    settings = raw ? JSON.parse(raw) : {};
-  } catch (err) {
-    if (!err || err.code !== "ENOENT") throw err;
-  }
-  if (!settings || typeof settings !== "object" || Array.isArray(settings)) throw new Error(`Ungültiges JSON-Objekt in ${settingsPath}`);
+  const { settings } = await readSettingsJson(settingsPath);
   if (settings.statusLine) return settings.statusLine.command === command ? "exists" : "other";
   await fs.mkdir(path.dirname(settingsPath), { recursive: true });
   await fs.writeFile(settingsPath, `${JSON.stringify({ ...settings, statusLine: { type: "command", command } }, null, 2)}\n`, "utf8");

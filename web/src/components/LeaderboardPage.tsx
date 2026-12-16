@@ -8,6 +8,7 @@ import {
 import { getGitHubConnections, GitHubRateLimitError } from "../githubGraph";
 import { titlesOf, type Lord, type LordTitle } from "../lords";
 import { rankEntries, scoreOf } from "../ranking";
+import { Avatar } from "./Avatar";
 import { LordBadge, LordMarks } from "./LordBadge";
 import { LordsPanel } from "./LordsPanel";
 import { MostUsed } from "./MostUsed";
@@ -318,17 +319,11 @@ export function LeaderboardPage({
                 </span>
 
                 <div className="lb-user">
-                  {entry.avatar_url ? (
-                    <img
-                      className="avatar"
-                      src={entry.avatar_url}
-                      alt={entry.username || t.participantFallbackAlt}
-                    />
-                  ) : (
-                    <span className="avatar avatar-fallback" aria-hidden="true">
-                      {(entry.username || "?")[0].toUpperCase()}
-                    </span>
-                  )}
+                  <Avatar
+                    url={entry.avatar_url}
+                    name={entry.username || "?"}
+                    alt={entry.username || t.participantFallbackAlt}
+                  />
 
                   <div className="lb-user-meta">
                     <div className="lb-name-row">

@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { COACH_TOOLS } from "../coachTools";
 import { MID_MODEL, MIN_DAYS, MIN_USD, TIPS, TOP_SHARE_CALL, coachOf, nextStepOf, nightShiftOf, outlierOf, readTried, shareAround, subscriptionMultiple, writeTried, type NightHour, type TipId } from "../coach";
-import { CONFIG_TEMPLATES, PLAYBOOK, ROUTER_GUIDES, ROUTING_SNIPPET, advise, buildCopyPrompt, isStale, type TaskKind, type WizardInput } from "../playbook";
+import { advise, isStale, type WizardInput } from "../playbook";
 import { formatUsd } from "../cost";
 import { ecoFigures } from "../eco";
 import { formatShortDate, numberLocale, translations, type Lang } from "../i18n";
 import { formatCompactTokens } from "./UsageChart";
 import type { DailyRow } from "../series";
+import { CoachAdvisorTab } from "./CoachAdvisorTab";
 import { CoachIcon, accentOf } from "./CoachIcon";
 import { Modal } from "./Modal";
 import "../eco.css";
@@ -108,7 +109,7 @@ export function CoachModal({ lang, open, rows, today, onSelectDay, loadHours, on
       </div>
 
       {tab === "advisor" ? (
-        <AdvisorPanel c={c} lang={lang} today={today} wizard={wizard} setWizard={setWizard} advice={advice} copied={copied} copy={copy} />
+        <CoachAdvisorTab c={c} lang={lang} today={today} wizard={wizard} setWizard={setWizard} advice={advice} copied={copied} copy={copy} />
       ) : tab === "tools" ? (
         <>
           <p className="muted coach-lead">{c.toolsLead}</p>
@@ -271,159 +272,4 @@ export function CoachModal({ lang, open, rows, today, onSelectDay, loadHours, on
 /** Text with `commands` between backticks, shown as code. */
 function withCode(text: string) {
   return text.split("`").map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part));
-}
-
-function AdvisorPanel({
-  c,
-  lang,
-  today,
-  wizard,
-  setWizard,
-  advice,
-  copied,
-  copy,
-}: {
-  c: (typeof translations)["en"]["coach"];
-  lang: Lang;
-  today: string;
-  wizard: WizardInput;
-  setWizard: (next: WizardInput) => void;
-  advice: ReturnType<typeof advise>;
-  copied: string;
-  copy: (line: string) => void;
-}) {
-  const adv = c.advisor;
-  const entryText = adv.entries[advice.entry.id];
-  const promptText = buildCopyPrompt(wizard, lang, entryText.title);
-  const routingCode = ROUTING_SNIPPET[lang];
-
-  return (
-    <>
-      <p className="muted coach-lead">{adv.lead}</p>
-      <div className="advisor-grid">
-        <label className="advisor-field">
-          <span>{adv.taskLabel}</span>
-          <select value={wizard.task} onChange={(e) => setWizard({ ...wizard, task: e.target.value as TaskKind })}>
-            {PLAYBOOK.map((p) => (
-              <option key={p.id} value={p.id}>{adv.entries[p.id].title}</option>
-            ))}
-          </select>
-        </label>
-        <div className="advisor-field">
-          <span>{adv.privacyLabel}</span>
-          <div className="segmented" role="group" aria-label={adv.privacyLabel}>
-            {(["normal", "sensitive"] as const).map((v) => (
-              <button key={v} type="button" className={`seg-btn ${wizard.privacy === v ? "seg-btn-active" : ""}`} onClick={() => setWizard({ ...wizard, privacy: v })}>
-                {adv.privacyOptions[v]}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="advisor-field">
-          <span>{adv.urgencyLabel}</span>
-          <div className="segmented" role="group" aria-label={adv.urgencyLabel}>
-            {(["now", "batch"] as const).map((v) => (
-              <button key={v} type="button" className={`seg-btn ${wizard.urgency === v ? "seg-btn-active" : ""}`} onClick={() => setWizard({ ...wizard, urgency: v })}>
-                {adv.urgencyOptions[v]}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="advisor-field">
-          <span>{adv.hardwareLabel}</span>
-          <div className="segmented" role="group" aria-label={adv.hardwareLabel}>
-            {(["cloud", "local-gpu"] as const).map((v) => (
-              <button key={v} type="button" className={`seg-btn ${wizard.hardware === v ? "seg-btn-active" : ""}`} onClick={() => setWizard({ ...wizard, hardware: v })}>
-                {adv.hardwareOptions[v]}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="advisor-field">
-          <span>{adv.qualityLabel}</span>
-          <div className="segmented" role="group" aria-label={adv.qualityLabel}>
-            {(["balanced", "max"] as const).map((v) => (
-              <button key={v} type="button" className={`seg-btn ${wizard.quality === v ? "seg-btn-active" : ""}`} onClick={() => setWizard({ ...wizard, quality: v })}>
-                {adv.qualityOptions[v]}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <section className="advisor-result">
-        <h3 className="day-h">{adv.resultTitle}: {entryText.title}</h3>
-        <p className="advisor-meta">
-          <strong>{adv.modelClassLabel}:</strong> {adv.modelClassNames[advice.entry.modelClass]} ·{" "}
-          <strong>{adv.toolsLabel}:</strong> {advice.entry.tools.join(", ")}
-        </p>
-        <p>{entryText.way}</p>
-        <p className="muted"><strong>{adv.costLabel}:</strong> {entryText.cost}</p>
-        <p className="muted"><strong>{adv.limitsLabel}:</strong> {entryText.limits}</p>
-        {advice.flags.length > 0 && (
-          <ul className="advisor-flags">
-            {advice.flags.map((f) => <li key={f}>{adv.flagLabels[f]}</li>)}
-          </ul>
-        )}
-        <p className="coach-tip-actions">
-          <a href={advice.entry.link} target="_blank" rel="noreferrer">{c.sourceLabel} ({c.checkedOn(advice.entry.checked)})</a>
-          {isStale(advice.entry.checked, today) && <span className="muted">· {c.staleNote}</span>}
-        </p>
-      </section>
-
-      <h3 className="day-h">{adv.promptTitle}</h3>
-      <p className="muted coach-lead">{adv.promptHint}</p>
-      <div className="advisor-copy-box">
-        <pre className="advisor-pre">{promptText}</pre>
-        <button type="button" className="coach-btn" onClick={() => copy(promptText)}>{copied === promptText ? c.toolCopied : c.toolCopy}</button>
-      </div>
-
-      <details className="coach-steps advisor-catalog">
-        <summary>{adv.catalogSummary}</summary>
-        <ul className="advisor-list">
-          {PLAYBOOK.map((item) => {
-            const txt = adv.entries[item.id];
-            return (
-              <li key={item.id}>
-                <strong>{txt.title}</strong> ({adv.modelClassNames[item.modelClass]} · {item.tools.join(", ")}): {txt.way}{" "}
-                <a href={item.link} target="_blank" rel="noreferrer">{c.checkedOn(item.checked)}</a>
-              </li>
-            );
-          })}
-        </ul>
-      </details>
-
-      <h3 className="day-h">{adv.templatesTitle}</h3>
-      <div className="advisor-templates">
-        <div className="advisor-tpl">
-          <p className="muted">{adv.templates.routing}</p>
-          <div className="advisor-copy-box">
-            <pre className="advisor-pre">{routingCode}</pre>
-            <button type="button" className="coach-btn" onClick={() => copy(routingCode)}>{copied === routingCode ? c.toolCopied : c.toolCopy}</button>
-          </div>
-        </div>
-        {CONFIG_TEMPLATES.map((tpl) => (
-          <div key={tpl.id} className="advisor-tpl">
-            <p className="muted">{adv.templates[tpl.id]}</p>
-            <div className="advisor-copy-box">
-              <pre className="advisor-pre">{tpl.code}</pre>
-              <button type="button" className="coach-btn" onClick={() => copy(tpl.code)}>{copied === tpl.code ? c.toolCopied : c.toolCopy}</button>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <h3 className="day-h">{adv.routersTitle}</h3>
-      <p className="muted coach-lead">{adv.routersLead}</p>
-      <ul className="advisor-routers">
-        {ROUTER_GUIDES.map((rg) => (
-          <li key={rg.id}>
-            <strong>{adv.routers[rg.id].name}:</strong> {adv.routers[rg.id].text}{" "}
-            <a href={rg.link} target="_blank" rel="noreferrer">{c.sourceLabel} ({c.checkedOn(rg.checked)})</a>
-          </li>
-        ))}
-      </ul>
-      <p className="muted day-note">{adv.privacyNote}</p>
-    </>
-  );
 }

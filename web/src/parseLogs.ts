@@ -106,6 +106,145 @@ export class UsageAggregator {
     return state;
   }
 
+  private upsertSeen(key: string, next: Counts): void {
+    const prev = this.seen.get(key);
+    if (!prev) {
+      this.seen.set(key, next);
+    } else {
+      prev.input = Math.max(prev.input, next.input);
+      prev.output = Math.max(prev.output, next.output);
+      prev.cache = Math.max(prev.cache, next.cache);
+    }
+  }
+
+  private addClaude(e: any, fileKey: string, lineIndex: number): void {
+    const date = toZurichDate(e.timestamp);
+    const model = e.message?.model;
+    const usage = e.message?.usage;
+    if (!date || typeof model !== "string" || !model || model === "<synthetic>") return;
+    if (!usage || typeof usage !== "object") return;
+
+    const msgId = e.message?.id;
+    const reqId = e.requestId;
+    const key =
+      msgId || reqId
+        ? `claude:${msgId ?? ""}:${reqId ?? ""}`
+        : e.uuid
+          ? `claude:uuid:${e.uuid}`
+          : `claude:line:${fileKey}:${lineIndex}`;
+
+    this.upsertSeen(key, {
+      date,
+      hour: toZurichHour(e.timestamp),
+      tool: "claude-code",
+      model,
+      input: nonNeg(usage.input_tokens),
+      output: nonNeg(usage.output_tokens),
+      cache: nonNeg(usage.cache_creation_input_tokens) + nonNeg(usage.cache_read_input_tokens),
+    });
+  }
+
+  private addAntigravity(e: any, fileKey: string, lineIndex: number): void {
+    const date = toZurichDate(e.created_at);
+    const model = e.model;
+    if (!date || typeof model !== "string" || !model || model === "<synthetic>") return;
+
+    const input = nonNeg(e.input_tokens);
+    const output = nonNeg(e.output_tokens);
+    const cache = nonNeg(e.cache_read_tokens);
+    if (input === 0 && output === 0 && cache === 0) return;
+
+    const key =
+      e.step_index !== undefined && e.step_index !== null
+        ? `ag:${dirName(fileKey)}:${e.step_index}`
+        : `ag:line:${fileKey}:${lineIndex}`;
+
+    this.upsertSeen(key, { date, hour: toZurichHour(e.created_at), tool: "antigravity", model, input, output, cache });
+  }
+
+  private addGrok(e: any, gu: any, fileKey: string, lineIndex: number): void {
+    const ts =
+      typeof e.timestamp === "number" && Number.isFinite(e.timestamp)
+        ? new Date(e.timestamp * 1000).toISOString()
+        : null;
+    const date = toZurichDate(ts);
+    if (!date) return;
+
+    const perModel = Object.entries(gu.usage.modelUsage ?? {}).filter(
+      ([m, u]) => m && u && typeof u === "object",
+    );
+    const entries = perModel.length > 0 ? perModel : [["grok-unknown", gu.usage]];
+    const eventId = e.params?._meta?.eventId;
+    const hour = toZurichHour(ts);
+    for (const [model, u] of entries as Array<[string, any]>) {
+      const cache = nonNeg(u.cachedReadTokens) + nonNeg(u.cacheCreationTokens);
+      const input = Math.max(0, nonNeg(u.inputTokens) - cache);
+      const output = nonNeg(u.outputTokens);
+      if (input === 0 && output === 0 && cache === 0) continue;
+      const key = eventId ? `grok:${eventId}:${model}` : `grok:line:${fileKey}:${lineIndex}:${model}`;
+      this.upsertSeen(key, { date, hour, tool: "grok", model, input, output, cache });
+    }
+  }
+
+  private addCodexTokenCount(e: any, fileKey: string): void {
+    // The limit reading rides on the same event, also when it carries no token info. Newest event wins.
+    const at = Date.parse(e.timestamp);
+    if (Number.isFinite(at) && e.payload.rate_limits) {
+      const windows = codexWindows(e.payload.rate_limits, at);
+      if (windows.length) {
+        const list = this.codexSessionEvents.get(fileKey) ?? [];
+        list.push({ at, windows });
+        this.codexSessionEvents.set(fileKey, list);
+        if (!this.codexLimits || at > this.codexLimits.updatedAt) {
+          const planType = codexPlanType(e.payload.rate_limits);
+          this.codexLimits = { windows, updatedAt: at, ...(planType ? { planType } : {}) };
+        }
+      }
+    }
+    const date = toZurichDate(e.timestamp) || dateFromPath(fileKey);
+    const info = e.payload?.info;
+    if (!date || !info || typeof info !== "object") return;
+
+    const state = this.getCodexState(fileKey);
+    let rawInput = 0;
+    let output = 0;
+    let cached = 0;
+
+    if (info.total_token_usage && typeof info.total_token_usage === "object") {
+      const curInput = nonNeg(info.total_token_usage.input_tokens);
+      const curOutput = nonNeg(info.total_token_usage.output_tokens);
+      const curCached = nonNeg(info.total_token_usage.cached_input_tokens);
+
+      rawInput = Math.max(0, curInput - state.prevTotal.input);
+      output = Math.max(0, curOutput - state.prevTotal.output);
+      cached = Math.max(0, curCached - state.prevTotal.cached);
+
+      state.prevTotal.input = Math.max(state.prevTotal.input, curInput);
+      state.prevTotal.output = Math.max(state.prevTotal.output, curOutput);
+      state.prevTotal.cached = Math.max(state.prevTotal.cached, curCached);
+    } else if (info.last_token_usage && typeof info.last_token_usage === "object") {
+      rawInput = nonNeg(info.last_token_usage.input_tokens);
+      output = nonNeg(info.last_token_usage.output_tokens);
+      cached = nonNeg(info.last_token_usage.cached_input_tokens);
+    } else {
+      return;
+    }
+
+    const input = Math.max(0, rawInput - cached);
+    const cache = cached;
+    if (input === 0 && output === 0 && cache === 0) return;
+
+    this.codexItems.push({
+      date,
+      hour: toZurichHour(e.timestamp),
+      tool: "codex",
+      model: state.model,
+      input,
+      output,
+      cache,
+    });
+  }
+
   addLine(raw: string, fileKey: string, lineIndex: number): void {
     const line = raw.trim();
     if (!line) return;
@@ -118,102 +257,19 @@ export class UsageAggregator {
     }
     if (!e || typeof e !== "object") return;
 
-    // 1. Claude Code assistant messages
     if (e.type === "assistant") {
-      const date = toZurichDate(e.timestamp);
-      const model = e.message?.model;
-      const usage = e.message?.usage;
-      if (!date || typeof model !== "string" || !model || model === "<synthetic>") return;
-      if (!usage || typeof usage !== "object") return;
-
-      const msgId = e.message?.id;
-      const reqId = e.requestId;
-      const key =
-        msgId || reqId
-          ? `claude:${msgId ?? ""}:${reqId ?? ""}`
-          : e.uuid
-            ? `claude:uuid:${e.uuid}`
-            : `claude:line:${fileKey}:${lineIndex}`;
-
-      const input = nonNeg(usage.input_tokens);
-      const output = nonNeg(usage.output_tokens);
-      const cache =
-        nonNeg(usage.cache_creation_input_tokens) +
-        nonNeg(usage.cache_read_input_tokens);
-
-      const prev = this.seen.get(key);
-      if (!prev) {
-        this.seen.set(key, { date, hour: toZurichHour(e.timestamp), tool: "claude-code", model, input, output, cache });
-      } else {
-        prev.input = Math.max(prev.input, input);
-        prev.output = Math.max(prev.output, output);
-        prev.cache = Math.max(prev.cache, cache);
-      }
+      this.addClaude(e, fileKey, lineIndex);
       return;
     }
-
-    // 2. Antigravity PLANNER_RESPONSE (DONE)
     if (e.type === "PLANNER_RESPONSE" && e.status === "DONE") {
-      const date = toZurichDate(e.created_at);
-      const model = e.model;
-      if (!date || typeof model !== "string" || !model || model === "<synthetic>") return;
-
-      const input = nonNeg(e.input_tokens);
-      const output = nonNeg(e.output_tokens);
-      const cache = nonNeg(e.cache_read_tokens);
-      if (input === 0 && output === 0 && cache === 0) return;
-
-      const key =
-        e.step_index !== undefined && e.step_index !== null
-          ? `ag:${dirName(fileKey)}:${e.step_index}`
-          : `ag:line:${fileKey}:${lineIndex}`;
-
-      const prev = this.seen.get(key);
-      if (!prev) {
-        this.seen.set(key, { date, hour: toZurichHour(e.created_at), tool: "antigravity", model, input, output, cache });
-      } else {
-        prev.input = Math.max(prev.input, input);
-        prev.output = Math.max(prev.output, output);
-        prev.cache = Math.max(prev.cache, cache);
-      }
+      this.addAntigravity(e, fileKey, lineIndex);
       return;
     }
-
-    // 3. Grok Build: one `turn_completed` update per turn with its own usage (not cumulative),
-    //    split per model. inputTokens includes the cached prefix, like Codex.
     const gu = e.params?.update;
     if (gu?.sessionUpdate === "turn_completed" && gu.usage && typeof gu.usage === "object") {
-      const ts = typeof e.timestamp === "number" && Number.isFinite(e.timestamp)
-        ? new Date(e.timestamp * 1000).toISOString()
-        : null;
-      const date = toZurichDate(ts);
-      if (!date) return;
-      const perModel = Object.entries(gu.usage.modelUsage ?? {}).filter(
-        ([m, u]) => m && u && typeof u === "object",
-      );
-      const entries = perModel.length > 0 ? perModel : [["grok-unknown", gu.usage]];
-      const eventId = e.params?._meta?.eventId;
-      for (const [model, u] of entries as Array<[string, any]>) {
-        const cache = nonNeg(u.cachedReadTokens) + nonNeg(u.cacheCreationTokens);
-        const input = Math.max(0, nonNeg(u.inputTokens) - cache);
-        const output = nonNeg(u.outputTokens);
-        if (input === 0 && output === 0 && cache === 0) continue;
-        const key = eventId
-          ? `grok:${eventId}:${model}`
-          : `grok:line:${fileKey}:${lineIndex}:${model}`;
-        const prev = this.seen.get(key);
-        if (!prev) {
-          this.seen.set(key, { date, hour: toZurichHour(ts), tool: "grok", model, input, output, cache });
-        } else {
-          prev.input = Math.max(prev.input, input);
-          prev.output = Math.max(prev.output, output);
-          prev.cache = Math.max(prev.cache, cache);
-        }
-      }
+      this.addGrok(e, gu, fileKey, lineIndex);
       return;
     }
-
-    // 4. Codex CLI session metadata / token_count events
     if (
       (e.type === "turn_context" || e.type === "session_meta") &&
       typeof e.payload?.model === "string" &&
@@ -222,64 +278,8 @@ export class UsageAggregator {
       this.getCodexState(fileKey).model = e.payload.model;
       return;
     }
-
     if (e.type === "event_msg" && e.payload?.type === "token_count") {
-      // The limit reading rides on the same event, also when it carries no token info. Newest event wins.
-      const at = Date.parse(e.timestamp);
-      if (Number.isFinite(at) && e.payload.rate_limits) {
-        const windows = codexWindows(e.payload.rate_limits, at);
-        if (windows.length) {
-          const list = this.codexSessionEvents.get(fileKey) ?? [];
-          list.push({ at, windows });
-          this.codexSessionEvents.set(fileKey, list);
-          if (!this.codexLimits || at > this.codexLimits.updatedAt) {
-            const planType = codexPlanType(e.payload.rate_limits);
-            this.codexLimits = { windows, updatedAt: at, ...(planType ? { planType } : {}) };
-          }
-        }
-      }
-      const date = toZurichDate(e.timestamp) || dateFromPath(fileKey);
-      const info = e.payload?.info;
-      if (!date || !info || typeof info !== "object") return;
-
-      const state = this.getCodexState(fileKey);
-      let rawInput = 0;
-      let output = 0;
-      let cached = 0;
-
-      if (info.total_token_usage && typeof info.total_token_usage === "object") {
-        const curInput = nonNeg(info.total_token_usage.input_tokens);
-        const curOutput = nonNeg(info.total_token_usage.output_tokens);
-        const curCached = nonNeg(info.total_token_usage.cached_input_tokens);
-
-        rawInput = Math.max(0, curInput - state.prevTotal.input);
-        output = Math.max(0, curOutput - state.prevTotal.output);
-        cached = Math.max(0, curCached - state.prevTotal.cached);
-
-        state.prevTotal.input = Math.max(state.prevTotal.input, curInput);
-        state.prevTotal.output = Math.max(state.prevTotal.output, curOutput);
-        state.prevTotal.cached = Math.max(state.prevTotal.cached, curCached);
-      } else if (info.last_token_usage && typeof info.last_token_usage === "object") {
-        rawInput = nonNeg(info.last_token_usage.input_tokens);
-        output = nonNeg(info.last_token_usage.output_tokens);
-        cached = nonNeg(info.last_token_usage.cached_input_tokens);
-      } else {
-        return;
-      }
-
-      const input = Math.max(0, rawInput - cached);
-      const cache = cached;
-      if (input === 0 && output === 0 && cache === 0) return;
-
-      this.codexItems.push({
-        date,
-        hour: toZurichHour(e.timestamp),
-        tool: "codex",
-        model: state.model,
-        input,
-        output,
-        cache,
-      });
+      this.addCodexTokenCount(e, fileKey);
     }
   }
 

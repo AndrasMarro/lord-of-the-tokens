@@ -45,6 +45,22 @@ export function codexWindows(rl, eventMs) {
   });
 }
 
+function accumulateWindowStep(prev, w, round = false) {
+  if (!prev) {
+    return { label: w.label, lastPct: w.usedPct, lastResetsAt: w.resetsAt, usedPct: 0, samples: 1 };
+  }
+  const sameWindow = Math.abs(w.resetsAt - prev.lastResetsAt) <= 120;
+  const step = sameWindow ? Math.max(0, w.usedPct - prev.lastPct) : Math.max(0, w.usedPct);
+  const nextUsed = prev.usedPct + step;
+  return {
+    label: w.label,
+    lastPct: w.usedPct,
+    lastResetsAt: w.resetsAt,
+    usedPct: round ? round1(nextUsed) : nextUsed,
+    samples: prev.samples + 1,
+  };
+}
+
 /**
  * Accumulates how many percentage points of each window were consumed across ordered readings of one coding session.
  * Handles mid-session quota resets (when resetsAt jumps by >120s, the new window starts from 0%).
@@ -56,21 +72,12 @@ export function sessionLimitDelta(events) {
   const byId = new Map();
   for (const ev of ordered) {
     for (const w of ev.windows) {
-      const prev = byId.get(w.id);
-      if (!prev) {
-        byId.set(w.id, { id: w.id, label: w.label, lastPct: w.usedPct, lastResetsAt: w.resetsAt, usedPct: 0, samples: 1 });
-        continue;
-      }
-      const sameWindow = Math.abs(w.resetsAt - prev.lastResetsAt) <= 120;
-      prev.usedPct += sameWindow ? Math.max(0, w.usedPct - prev.lastPct) : Math.max(0, w.usedPct);
-      prev.lastPct = w.usedPct;
-      prev.lastResetsAt = w.resetsAt;
-      prev.samples += 1;
+      byId.set(w.id, accumulateWindowStep(byId.get(w.id), w));
     }
   }
-  const windows = [...byId.values()]
-    .filter((w) => w.samples >= 2)
-    .map((w) => ({ id: w.id, label: w.label, usedPct: round1(w.usedPct), endPct: round1(w.lastPct) }));
+  const windows = [...byId.entries()]
+    .filter(([, w]) => w.samples >= 2)
+    .map(([id, w]) => ({ id, label: w.label, usedPct: round1(w.usedPct), endPct: round1(w.lastPct) }));
   if (!windows.length) return null;
   return { startedAt: ordered[0].at, endedAt: ordered[ordered.length - 1].at, windows };
 }
@@ -112,20 +119,7 @@ function nextClaudeSession(prevSession, status, fresh, nowMs) {
   const prevWin = same && prevSession.windows ? prevSession.windows : {};
   const windows = { ...prevWin };
   for (const w of fresh) {
-    const cur = prevWin[w.id];
-    if (!cur) {
-      windows[w.id] = { label: w.label, lastPct: w.usedPct, lastResetsAt: w.resetsAt, usedPct: 0, samples: 1 };
-    } else {
-      const sameWindow = Math.abs(w.resetsAt - cur.lastResetsAt) <= 120;
-      const step = sameWindow ? Math.max(0, w.usedPct - cur.lastPct) : Math.max(0, w.usedPct);
-      windows[w.id] = {
-        label: w.label,
-        lastPct: w.usedPct,
-        lastResetsAt: w.resetsAt,
-        usedPct: round1(cur.usedPct + step),
-        samples: cur.samples + 1,
-      };
-    }
+    windows[w.id] = accumulateWindowStep(prevWin[w.id], w, true);
   }
   return { id: sid, startedAt: same ? prevSession.startedAt : nowMs, updatedAt: nowMs, windows };
 }
