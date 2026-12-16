@@ -1,3 +1,5 @@
+import { CLI_VERSION } from "./version.js";
+
 export const CHUNK_SIZE = 1000;
 
 /**
@@ -35,6 +37,7 @@ export async function syncUsage({
         "Content-Type": "application/json",
         apikey: cfg.anonKey,
         Authorization: `Bearer ${cfg.anonKey}`,
+        "X-Lott-Cli-Version": CLI_VERSION,
       },
       body: JSON.stringify({
         p_token: cfg.token,

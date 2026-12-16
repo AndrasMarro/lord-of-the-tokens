@@ -1,9 +1,18 @@
 import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
 import path from "node:path";
+import {
+  accumulateWindowStep,
+  codexPlanType,
+  codexWindows,
+  formatSpan,
+  sessionLimitDelta,
+} from "../../shared/limits.js";
 import { configPath } from "./config.js";
 import { paint } from "./daily.js";
 import { collectFiles, defaultCodexRoot } from "./parse.js";
+
+export { codexPlanType, codexWindows, sessionLimitDelta };
 
 /**
  * Limit readings (5 hours, week) of the tools we can read them from. They are personal, short-lived state: they stay on
@@ -11,20 +20,15 @@ import { collectFiles, defaultCodexRoot } from "./parse.js";
  * nothing is estimated.
  */
 export const limitsPath = () => path.join(path.dirname(configPath()), "limits.json");
+const codexCachePath = () => path.join(path.dirname(configPath()), "codex-limits-cache.json");
 
 /** A reset older than this no longer triggers a notification (a stale file must not wake up days later). */
 const RECENT = 6 * 3600;
+const CODEX_CACHE_VERSION = 1;
 
-const LABEL = (min) => (min === 300 ? "5 h" : min === 10080 ? "Woche" : min === 43200 ? "30 Tage" : `${min} min`);
 const num = (v) => typeof v === "number" && Number.isFinite(v);
-const round1 = (v) => Math.round(v * 10) / 10;
 const fmtPct = (v) => (Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : v.toFixed(1).replace(".", ","));
 const formatPlan = (p) => (p ? p.charAt(0).toUpperCase() + p.slice(1) : "");
-
-/** Optional plan string on a Codex `rate_limits` object (e.g. "free", "plus", "pro", "team"). */
-export function codexPlanType(rl) {
-  return typeof rl?.plan_type === "string" && rl.plan_type.trim() ? rl.plan_type.trim().toLowerCase() : null;
-}
 
 /** Windows out of the JSON Claude Code hands to the status line (rate_limits.five_hour / seven_day, resets_at in Unix seconds). */
 export function claudeWindows(status) {
@@ -35,78 +39,89 @@ export function claudeWindows(status) {
   });
 }
 
-/** Windows out of a Codex token_count `rate_limits` object. The format is not documented: resets_at or resets_in_seconds. */
-export function codexWindows(rl, eventMs) {
-  return ["primary", "secondary"].flatMap((id) => {
-    const w = rl?.[id];
-    if (!w || !num(w.used_percent)) return [];
-    const resetsAt = num(w.resets_at) ? w.resets_at : num(w.resets_in_seconds) && eventMs ? Math.round(eventMs / 1000 + w.resets_in_seconds) : null;
-    return resetsAt === null ? [] : [{ id, label: LABEL(w.window_minutes), usedPct: w.used_percent, resetsAt }];
-  });
-}
-
-function accumulateWindowStep(prev, w, round = false) {
-  if (!prev) {
-    return { label: w.label, lastPct: w.usedPct, lastResetsAt: w.resetsAt, usedPct: 0, samples: 1 };
-  }
-  const sameWindow = Math.abs(w.resetsAt - prev.lastResetsAt) <= 120;
-  const step = sameWindow ? Math.max(0, w.usedPct - prev.lastPct) : Math.max(0, w.usedPct);
-  const nextUsed = prev.usedPct + step;
-  return {
-    label: w.label,
-    lastPct: w.usedPct,
-    lastResetsAt: w.resetsAt,
-    usedPct: round ? round1(nextUsed) : nextUsed,
-    samples: prev.samples + 1,
-  };
-}
-
-/**
- * Accumulates how many percentage points of each window were consumed across ordered readings of one coding session.
- * Handles mid-session quota resets (when resetsAt jumps by >120s, the new window starts from 0%).
- * Only reports windows with >=2 readings so a single snapshot never pretends prior usage came from this session.
- */
-export function sessionLimitDelta(events) {
-  if (!events.length) return null;
-  const ordered = [...events].sort((a, b) => a.at - b.at);
-  const byId = new Map();
-  for (const ev of ordered) {
-    for (const w of ev.windows) {
-      byId.set(w.id, accumulateWindowStep(byId.get(w.id), w));
+async function loadCodexLimitCache(file) {
+  try {
+    const parsed = JSON.parse(await fs.readFile(file, "utf8"));
+    if (parsed && parsed.version === CODEX_CACHE_VERSION && parsed.files && typeof parsed.files === "object") {
+      return parsed.files;
     }
+  } catch {
+    // missing or corrupt cache
   }
-  const windows = [...byId.entries()]
-    .filter(([, w]) => w.samples >= 2)
-    .map(([id, w]) => ({ id, label: w.label, usedPct: round1(w.usedPct), endPct: round1(w.lastPct) }));
-  if (!windows.length) return null;
-  return { startedAt: ordered[0].at, endedAt: ordered[ordered.length - 1].at, windows };
+  return {};
 }
 
-/** The newest Codex reading plus per-session deltas for the most recent sessions. */
-export async function latestCodexLimits(root = defaultCodexRoot()) {
+async function saveCodexLimitCache(filesMap, file) {
+  try {
+    await fs.mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
+    await fs.writeFile(file, JSON.stringify({ version: CODEX_CACHE_VERSION, files: filesMap }), {
+      encoding: "utf8",
+      mode: 0o600,
+    });
+  } catch {
+    // best-effort cache
+  }
+}
+
+/** The newest Codex reading plus per-session deltas for the most recent sessions (mtime/size cached). */
+export async function latestCodexLimits(root = defaultCodexRoot(), cacheFile = codexCachePath()) {
   const files = (await collectFiles(root, (name) => name.endsWith(".jsonl"))).sort().reverse().slice(0, 10);
+  if (files.length === 0) return null;
+
+  const prevCache = cacheFile ? await loadCodexLimitCache(cacheFile) : {};
+  const nextCache = {};
+  let cacheDirty = false;
   let best = null;
   const sessions = [];
+
   for (const file of files) {
-    const events = [];
-    for (const line of (await fs.readFile(file, "utf8")).split("\n")) {
-      if (!line.includes('"rate_limits"')) continue;
-      try {
-        const j = JSON.parse(line);
-        const at = Date.parse(j.timestamp);
-        const rl = j.payload?.rate_limits;
-        const windows = codexWindows(rl, at);
-        if (!windows.length || !at) continue;
-        const planType = codexPlanType(rl);
-        events.push({ at, windows });
-        if (!best || at > best.updatedAt) best = { windows, updatedAt: at, ...(planType ? { planType } : {}) };
-      } catch {
-        // not a JSON line
-      }
+    let stat = null;
+    try {
+      stat = await fs.stat(file);
+    } catch {
+      continue;
     }
-    const delta = sessionLimitDelta(events);
-    if (delta) sessions.push(delta);
+    const hit = prevCache[file];
+    let entry;
+    if (hit && hit.mtimeMs === stat.mtimeMs && hit.size === stat.size) {
+      entry = hit;
+    } else {
+      let fileBest = null;
+      const events = [];
+      for (const line of (await fs.readFile(file, "utf8")).split("\n")) {
+        if (!line.includes('"rate_limits"')) continue;
+        try {
+          const j = JSON.parse(line);
+          const at = Date.parse(j.timestamp);
+          const rl = j.payload?.rate_limits;
+          const windows = codexWindows(rl, at);
+          if (!windows.length || !at) continue;
+          const planType = codexPlanType(rl);
+          events.push({ at, windows });
+          if (!fileBest || at > fileBest.updatedAt) {
+            fileBest = { windows, updatedAt: at, ...(planType ? { planType } : {}) };
+          }
+        } catch {
+          // not a JSON line
+        }
+      }
+      entry = {
+        mtimeMs: stat.mtimeMs,
+        size: stat.size,
+        best: fileBest,
+        delta: sessionLimitDelta(events),
+      };
+      cacheDirty = true;
+    }
+    nextCache[file] = entry;
+    if (entry.best && (!best || entry.best.updatedAt > best.updatedAt)) best = entry.best;
+    if (entry.delta) sessions.push(entry.delta);
   }
+
+  if (cacheFile && (cacheDirty || Object.keys(prevCache).length !== Object.keys(nextCache).length)) {
+    await saveCodexLimitCache(nextCache, cacheFile);
+  }
+
   if (!best) return null;
   sessions.sort((a, b) => b.endedAt - a.endedAt);
   return sessions.length ? { ...best, sessions: sessions.slice(0, 5) } : best;
@@ -128,7 +143,6 @@ function nextClaudeSession(prevSession, status, fresh, nowMs) {
  * New saved state after a status line call. Windows that Claude Code stopped sending are kept: a reset one stays as
  * "Reset war um …" and asks for one notification (only if the reset is recent).
  * Tracks per-session percentage deltas when `session_id` is present.
- * @returns {{state: {updatedAt: number, windows: object[], session?: object}, notify: string[]}}
  */
 export function statusUpdate(prev, status, nowSec) {
   const fresh = claudeWindows(status);
@@ -141,20 +155,20 @@ export function statusUpdate(prev, status, nowSec) {
   return { state, notify };
 }
 
-const dur = (s) => {
-  const m = Math.max(1, Math.round(s / 60));
-  if (m < 60) return `${m} min`;
-  const h = Math.floor(m / 60);
-  if (h < 24) return m % 60 ? `${h} h ${m % 60} min` : `${h} h`;
-  return h % 24 ? `${Math.floor(h / 24)} T ${h % 24} h` : `${Math.floor(h / 24)} T`;
+const dur = (s, lang = "de") => formatSpan(s, lang === "en" ? "d" : "T");
+const zurich = (sec, opts, locale = "de-CH") =>
+  new Intl.DateTimeFormat(locale, { timeZone: "Europe/Zurich", ...opts }).format(new Date(sec * 1000));
+const clock = (sec, nowSec, lang = "de") => {
+  const loc = lang === "en" ? "en-GB" : "de-CH";
+  return zurich(sec, { day: "numeric", month: "numeric" }, loc) === zurich(nowSec, { day: "numeric", month: "numeric" }, loc)
+    ? zurich(sec, { hour: "2-digit", minute: "2-digit" }, loc)
+    : zurich(sec, { weekday: "short", hour: "2-digit", minute: "2-digit" }, loc);
 };
-const zurich = (sec, opts) => new Intl.DateTimeFormat("de-CH", { timeZone: "Europe/Zurich", ...opts }).format(new Date(sec * 1000));
-const clock = (sec, nowSec) =>
-  zurich(sec, { day: "numeric", month: "numeric" }) === zurich(nowSec, { day: "numeric", month: "numeric" })
-    ? zurich(sec, { hour: "2-digit", minute: "2-digit" })
-    : zurich(sec, { weekday: "short", hour: "2-digit", minute: "2-digit" });
-const age = (ms, nowSec) => {
+const age = (ms, nowSec, lang = "de") => {
   const m = Math.round((nowSec * 1000 - ms) / 60_000);
+  if (lang === "en") {
+    return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 48 * 60 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`;
+  }
   return m < 1 ? "gerade eben" : m < 60 ? `vor ${m} Min.` : m < 48 * 60 ? `vor ${Math.round(m / 60)} Std.` : `vor ${Math.round(m / 1440)} Tagen`;
 };
 const pctColor = (p) => (p >= 85 ? "31" : p >= 60 ? "33" : "32");
@@ -167,29 +181,35 @@ const sessionSpan = (s, e) => {
 };
 
 /** `lott limits`: per tool the windows with percent, reset, age and per-session deltas, or "keine Daten". */
-export function formatLimits({ claude, codex }, nowSec, { color = false } = {}) {
+export function formatLimits({ claude, codex }, nowSec, { color = false, lang = "de" } = {}) {
   const p = paint(color);
+  const en = lang === "en";
   const section = (name, data, none) => {
-    if (!data?.windows?.length) return [`${p("1", name)}  keine Daten (${none})`];
+    if (!data?.windows?.length) return [`${p("1", name)}  ${en ? "no data" : "keine Daten"} (${none})`];
     const w = Math.max(...data.windows.map((x) => x.label.length));
     const planSuffix = data.planType ? ` · ${formatPlan(data.planType)}` : "";
     const out = [
-      `${p("1", `${name}${planSuffix}`)} ${p("2", `(Stand ${age(data.updatedAt, nowSec)})`)}`,
+      `${p("1", `${name}${planSuffix}`)} ${p("2", `(${en ? "as of" : "Stand"} ${age(data.updatedAt, nowSec, lang)})`)}`,
       ...data.windows.map((x) => {
         const filled = Math.round(Math.min(100, x.usedPct) / 10);
         const bar = p(pctColor(x.usedPct), "█".repeat(filled)) + p("2", "░".repeat(10 - filled));
         // After a reset the last percent is history, not the current state.
-        if (x.resetsAt <= nowSec) return `  ${x.label.padEnd(w)}  ${p("2", "░".repeat(10))}  ${"–".padStart(5)}  Reset war um ${clock(x.resetsAt, nowSec)} (zuletzt ${Math.round(x.usedPct)} %)`;
-        return `  ${x.label.padEnd(w)}  ${bar}  ${`${Math.round(x.usedPct)} %`.padStart(5)}  Reset in ${dur(x.resetsAt - nowSec)} (${clock(x.resetsAt, nowSec)})`;
+        if (x.resetsAt <= nowSec) {
+          return en
+            ? `  ${x.label.padEnd(w)}  ${p("2", "░".repeat(10))}  ${"–".padStart(5)}  Reset was at ${clock(x.resetsAt, nowSec, lang)} (last ${Math.round(x.usedPct)} %)`
+            : `  ${x.label.padEnd(w)}  ${p("2", "░".repeat(10))}  ${"–".padStart(5)}  Reset war um ${clock(x.resetsAt, nowSec, lang)} (zuletzt ${Math.round(x.usedPct)} %)`;
+        }
+        return `  ${x.label.padEnd(w)}  ${bar}  ${`${Math.round(x.usedPct)} %`.padStart(5)}  Reset in ${dur(x.resetsAt - nowSec, lang)} (${clock(x.resetsAt, nowSec, lang)})`;
       }),
     ];
     const claudeWin = data.session?.windows ? Object.values(data.session.windows).filter((x) => x.samples >= 2) : [];
     if (claudeWin.length) {
-      const label = nowSec * 1000 - data.session.updatedAt <= 30 * 60_000 ? "Aktuelle Sitzung" : "Letzte Sitzung";
+      const active = nowSec * 1000 - data.session.updatedAt <= 30 * 60_000;
+      const label = en ? (active ? "Current session" : "Last session") : (active ? "Aktuelle Sitzung" : "Letzte Sitzung");
       out.push(`  ${p("2", `${label}:`)} ${claudeWin.map((x) => `${x.label} +${fmtPct(x.usedPct)} %`).join(" · ")}`);
     }
     if (data.sessions?.length) {
-      out.push(`  ${p("2", "Verbrauch pro Sitzung:")}`);
+      out.push(`  ${p("2", en ? "Usage per session:" : "Verbrauch pro Sitzung:")}`);
       for (const s of data.sessions.slice(0, 3)) {
         out.push(`    ${sessionSpan(s.startedAt, s.endedAt)}  ${s.windows.map((x) => `${x.label} +${fmtPct(x.usedPct)} %`).join(" · ")}`);
       }
@@ -197,11 +217,24 @@ export function formatLimits({ claude, codex }, nowSec, { color = false } = {}) 
     return out;
   };
   return [
-    ...section("Claude Code", claude, "die Status-Zeile einrichten: lott init --statusline"),
+    ...section(
+      "Claude Code",
+      claude,
+      en ? "set up the status line: lott init --statusline" : "die Status-Zeile einrichten: lott init --statusline",
+    ),
     "",
-    ...section("Codex", codex, "keine Codex-Sitzung mit Limit-Angaben gefunden"),
+    ...section(
+      "Codex",
+      codex,
+      en ? "no Codex session with limit data found" : "keine Codex-Sitzung mit Limit-Angaben gefunden",
+    ),
     "",
-    p("2", "Limits liegen nur auf diesem Rechner und werden nie hochgeladen. Wo ein Tool nichts liefert, wird nichts geschätzt."),
+    p(
+      "2",
+      en
+        ? "Limits stay on this machine and are never uploaded. Where a tool reports nothing, nothing is estimated."
+        : "Limits liegen nur auf diesem Rechner und werden nie hochgeladen. Wo ein Tool nichts liefert, wird nichts geschätzt.",
+    ),
   ].join("\n");
 }
 

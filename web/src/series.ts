@@ -1,3 +1,5 @@
+import { canonModel } from "../../shared/tools.js";
+
 export type DailyRow = {
   date: string;
   tool: string;
@@ -7,8 +9,7 @@ export type DailyRow = {
   cache_tokens: number;
 };
 
-/** "claude-opus-5.5" and "claude-opus-5-5" are one model. Same rule as get_community_usage (migration 0020). */
-export const canonModel = (m: string) => m.toLowerCase().replace(/[._\s]+/g, "-");
+export { canonModel };
 
 /** Merges rows that differ only in how the model is spelled. They are separate streams of usage, so the counters add up. */
 export function mergeModelSpellings(rows: DailyRow[]): DailyRow[] {

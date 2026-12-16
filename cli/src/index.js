@@ -24,6 +24,7 @@ import { briefLine } from "./brief.js";
 import { dailyData, dailyJson, formatDaily, todayZurich, wantsColor } from "./daily.js";
 import { formatReport } from "./report.js";
 import { syncUsage } from "./sync.js";
+import { CLI_VERSION, detectCliLang } from "./version.js";
 
 function parseFlags(args) {
   const flags = {};
@@ -59,24 +60,25 @@ async function collectUsageRows(cache) {
 }
 
 async function runReport(args) {
+  const flags = parseFlags(args);
   // Read-only: saving here would hide changed files from the next sync's upload.
-  const cache = await loadCache({ full: Boolean(parseFlags(args).full) });
+  const cache = await loadCache({ full: Boolean(flags.full) });
   const rows = await collectUsageRows(cache);
-  console.log(formatReport(rows));
+  console.log(formatReport(rows, { lang: detectCliLang(flags) }));
 }
 
 async function runDaily(args) {
   const flags = parseFlags(args);
   const date = flags.date === undefined ? todayZurich() : flags.date;
   if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) {
-    console.error("Verwendung: lott daily [--week] [--json] [--no-color] [--date JJJJ-MM-TT]");
+    console.error("Verwendung: lott daily [--week] [--json] [--no-color] [--lang de|en] [--date JJJJ-MM-TT]");
     process.exitCode = 1;
     return;
   }
   // Read-only like report: never saves the cache.
   const rows = await collectUsageRows(await loadCache({ full: Boolean(flags.full) }));
   const opts = { date, week: Boolean(flags.week) };
-  console.log(flags.json ? dailyJson(rows, opts) : formatDaily(rows, { ...opts, color: wantsColor(flags) }));
+  console.log(flags.json ? dailyJson(rows, opts) : formatDaily(rows, { ...opts, color: wantsColor(flags), lang: detectCliLang(flags) }));
 }
 
 /** One plain line (limits, today) for the desktop plugin and status lines. Reads local files only; prints nothing when there is nothing. */
@@ -200,7 +202,7 @@ async function runLimits(args) {
     console.log(JSON.stringify({ claude, codex }, null, 2));
     return;
   }
-  console.log(formatLimits({ claude, codex }, Math.floor(Date.now() / 1000), { color: wantsColor(flags) }));
+  console.log(formatLimits({ claude, codex }, Math.floor(Date.now() / 1000), { color: wantsColor(flags), lang: detectCliLang(flags) }));
 }
 
 function claudeSettingsPath() {
@@ -241,6 +243,9 @@ const COMMANDS = {
   limits: (rest) => runLimits(rest),
   status: () => runStatus(),
   setup: (rest) => runSetup(rest),
+  version: () => console.log(`lott ${CLI_VERSION}`),
+  "--version": () => console.log(`lott ${CLI_VERSION}`),
+  "-v": () => console.log(`lott ${CLI_VERSION}`),
 };
 
 async function main() {
