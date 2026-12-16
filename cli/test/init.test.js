@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { hookCommand, installHook, installScheduler } from "../src/init.js";
+import { CRON_MARKER, hookCommand, installHook, installScheduler, mergeCrontab, renderLaunchdPlist } from "../src/init.js";
 
 const testCommand = "node /abs/path/cli/src/index.js sync --quiet";
 
@@ -139,4 +139,28 @@ test("on Windows the scheduler explains that nothing is scheduled", async () => 
   } finally {
     Object.defineProperty(process, "platform", { value: real });
   }
+});
+
+test("renderLaunchdPlist escapes XML characters and sets 60s StartInterval + RunAtLoad", () => {
+  const xml = renderLaunchdPlist("/opt/node&co/bin/node", "/Users/a<b\"c/lott.mjs");
+  assert.match(xml, /<string>com\.lordofthetokens\.sync<\/string>/);
+  assert.match(xml, /<string>\/opt\/node&amp;co\/bin\/node<\/string>/);
+  assert.match(xml, /<string>\/Users\/a&lt;b&quot;c\/lott\.mjs<\/string>/);
+  assert.match(xml, /<key>StartInterval<\/key>\s*<integer>60<\/integer>/);
+  assert.match(xml, /<key>RunAtLoad<\/key>\s*<true\/>/);
+});
+
+test("mergeCrontab preserves unrelated jobs, quotes paths with spaces, and replaces old marker idempotently", () => {
+  const existing = `0 3 * * * /usr/bin/backup\n* * * * * /old/node /old/lott.mjs sync --quiet ${CRON_MARKER}\n`;
+  const once = mergeCrontab(existing, "/usr/local/bin/node", "/home/max muster/.config/lott/lott.mjs");
+  const lines = once.trim().split("\n");
+  assert.equal(lines.length, 2);
+  assert.equal(lines[0], "0 3 * * * /usr/bin/backup");
+  assert.equal(
+    lines[1],
+    `* * * * * /usr/local/bin/node '/home/max muster/.config/lott/lott.mjs' sync --quiet ${CRON_MARKER}`
+  );
+  // Running again produces the exact same crontab
+  const twice = mergeCrontab(once, "/usr/local/bin/node", "/home/max muster/.config/lott/lott.mjs");
+  assert.equal(twice, once);
 });

@@ -8,3 +8,5 @@ dist/
 .agent/
 .agents/
 .DS_Store
+test-results/
+playwright-report/

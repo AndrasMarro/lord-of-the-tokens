@@ -18,9 +18,13 @@ jobs:
           node-version: 24
       - name: Refresh web/src/worldUsage.ts from OpenRouter rankings
         run: node scripts/update-world-usage.mjs
-      - name: Verify web tests still pass
+      - name: Verify script tests, web types, and snapshot tests pass
         working-directory: web
-        run: npm ci && npx vitest run src/i18n.test.ts
+        run: |
+          node --test ../scripts/update-world-usage.test.mjs
+          npm ci
+          npx tsc -b
+          npx vitest run src/i18n.test.ts
       - name: Commit updated snapshot if changed
         run: |
           if git diff --quiet web/src/worldUsage.ts; then

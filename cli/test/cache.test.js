@@ -135,7 +135,9 @@ test("cache file is 0600, round-trips, and a corrupt or missing file loads empty
     assert.deepEqual((await loadCache({ filePath })).prev, {});
     const entry = { mtimeMs: 1, size: 2, items: [] };
     await saveCache({ next: { k: entry } }, filePath);
-    assert.equal((await fs.stat(filePath)).mode & 0o777, 0o600);
+    if (process.platform !== "win32") {
+      assert.equal((await fs.stat(filePath)).mode & 0o777, 0o600);
+    }
     assert.deepEqual((await loadCache({ filePath })).prev, { k: entry });
     assert.deepEqual((await loadCache({ filePath, full: true })).prev, {});
     await fs.writeFile(filePath, "{not json");

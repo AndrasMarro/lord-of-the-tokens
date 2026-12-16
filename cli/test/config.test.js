@@ -19,8 +19,10 @@ test("saveConfig and loadConfig round-trip with 0600 permissions", async () => {
     const loaded = await loadConfig(cfgPath);
     assert.deepEqual(loaded, cfg);
 
-    const stat = await fs.stat(cfgPath);
-    assert.equal(stat.mode & 0o777, 0o600);
+    if (process.platform !== "win32") {
+      const stat = await fs.stat(cfgPath);
+      assert.equal(stat.mode & 0o777, 0o600);
+    }
   } finally {
     await fs.rm(tmpDir, { recursive: true, force: true });
   }

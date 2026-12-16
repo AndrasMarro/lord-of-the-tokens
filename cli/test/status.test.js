@@ -13,7 +13,7 @@ const cliEntry = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "
 test("lott status exits 1 until config and hook exist, then 0", async () => {
   const home = await fs.mkdtemp(path.join(os.tmpdir(), "lott-status-"));
   const cfgPath = path.join(home, "config.json");
-  const env = { ...process.env, HOME: home, LOTT_CONFIG: cfgPath };
+  const env = { ...process.env, HOME: home, USERPROFILE: home, LOTT_CONFIG: cfgPath };
   const status = () => spawnSync(process.execPath, [cliEntry, "status"], { env, encoding: "utf8" });
 
   try {

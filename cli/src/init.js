@@ -140,15 +140,12 @@ function escapeXml(str) {
 }
 
 /**
- * Runs `sync --quiet` every 60s (launchd on macOS, crontab on Linux).
+ * Builds the macOS LaunchAgent plist XML for the 60-second background sync job.
+ * @param {string} execPath
  * @param {string} entryPath
- * @returns {Promise<string | null>} status message, or null if unsupported/failed
  */
-export async function installScheduler(entryPath) {
-  if (process.platform === "darwin") {
-    const launchAgentsDir = path.join(os.homedir(), "Library", "LaunchAgents");
-    const plistPath = path.join(launchAgentsDir, "com.lordofthetokens.sync.plist");
-    const plist = `<?xml version="1.0" encoding="UTF-8"?>
+export function renderLaunchdPlist(execPath, entryPath) {
+  return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
@@ -156,7 +153,7 @@ export async function installScheduler(entryPath) {
   <string>com.lordofthetokens.sync</string>
   <key>ProgramArguments</key>
   <array>
-    <string>${escapeXml(process.execPath)}</string>
+    <string>${escapeXml(execPath)}</string>
     <string>${escapeXml(entryPath)}</string>
     <string>sync</string>
     <string>--quiet</string>
@@ -168,6 +165,35 @@ export async function installScheduler(entryPath) {
 </dict>
 </plist>
 `;
+}
+
+export const CRON_MARKER = "# lott-auto-sync";
+
+/**
+ * Merges the lott crontab line idempotently into existing crontab contents.
+ * @param {string} existing
+ * @param {string} execPath
+ * @param {string} entryPath
+ */
+export function mergeCrontab(existing, execPath, entryPath) {
+  const line = `* * * * * ${shellQuote(execPath)} ${shellQuote(entryPath)} sync --quiet ${CRON_MARKER}`;
+  const kept = existing
+    .split("\n")
+    .filter((l) => l.trim() && !l.includes(CRON_MARKER));
+  kept.push(line);
+  return `${kept.join("\n")}\n`;
+}
+
+/**
+ * Runs `sync --quiet` every 60s (launchd on macOS, crontab on Linux).
+ * @param {string} entryPath
+ * @returns {Promise<string | null>} status message, or null if unsupported/failed
+ */
+export async function installScheduler(entryPath) {
+  if (process.platform === "darwin") {
+    const launchAgentsDir = path.join(os.homedir(), "Library", "LaunchAgents");
+    const plistPath = path.join(launchAgentsDir, "com.lordofthetokens.sync.plist");
+    const plist = renderLaunchdPlist(process.execPath, entryPath);
     await fs.mkdir(launchAgentsDir, { recursive: true });
     await fs.writeFile(plistPath, plist, "utf8");
     try {
@@ -184,8 +210,6 @@ export async function installScheduler(entryPath) {
   }
 
   if (process.platform === "linux") {
-    const marker = "# lott-auto-sync";
-    const line = `* * * * * ${shellQuote(process.execPath)} ${shellQuote(entryPath)} sync --quiet ${marker}`;
     try {
       let existing = "";
       try {
@@ -193,11 +217,7 @@ export async function installScheduler(entryPath) {
       } catch {
         existing = "";
       }
-      const kept = existing
-        .split("\n")
-        .filter((l) => l.trim() && !l.includes(marker));
-      kept.push(line);
-      execFileSync("crontab", ["-"], { input: `${kept.join("\n")}\n` });
+      execFileSync("crontab", ["-"], { input: mergeCrontab(existing, process.execPath, entryPath) });
       return "Cron-Job (alle 60s) eingerichtet";
     } catch {
       return null;

@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "typeRoots": ["./web/node_modules/@types"],
+    "types": ["node"]
+  },
+  "include": [
+    "cli/src/**/*.js",
+    "cli/scripts/**/*.js",
+    "shared/**/*.js",
+    "scripts/**/*.mjs",
+    "plugin/lott/hooks/**/*.ts",
+    "plugin/lott/hooks/**/*.d.ts"
+  ],
+  "exclude": [
+    "scripts/**/*.test.mjs"
+  ]
+}

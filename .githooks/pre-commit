@@ -1,0 +1,40 @@
+#!/usr/bin/env sh
+set -eu
+
+# 1. Block forbidden files from being committed (.env*, .DS_Store, private keys).
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+for f in $staged; do
+  case "$f" in
+    .DS_Store|*/.DS_Store)
+      echo "pre-commit: refusing to commit macOS metadata file: $f" >&2
+      exit 1
+      ;;
+    *.env.example)
+      ;;
+    .env|.env.*|*/.env|*/.env.*)
+      echo "pre-commit: refusing to commit environment file: $f" >&2
+      exit 1
+      ;;
+    *.pem|*.key)
+      echo "pre-commit: refusing to commit private key file: $f" >&2
+      exit 1
+      ;;
+  esac
+done
+
+# 2. Scan added lines for obvious secrets (private keys, Supabase secret keys).
+if git diff --cached -U0 -- . ':!.githooks/*' | grep -E '^\+.*(-----BEGIN [A-Z ]*PRIVATE KEY-----|sb_secret_[A-Za-z0-9_-]{16,})' >/dev/null 2>&1; then
+  echo "pre-commit: potential secret detected in staged changes. Aborting commit." >&2
+  exit 1
+fi
+
+# 3. Enforce GitHub noreply commit email (AGENTS.md).
+email=$(git config user.email || true)
+case "$email" in
+  *@users.noreply.github.com)
+    ;;
+  *)
+    echo "pre-commit: git user.email must be your GitHub noreply address (*@users.noreply.github.com), got: '$email'" >&2
+    exit 1
+    ;;
+esac

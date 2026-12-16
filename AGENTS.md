@@ -60,8 +60,16 @@ Andras und Oleh arbeiten parallel, jeweils mit einem Agenten, und pushen beide d
 - **Keine `Co-Authored-By`- oder „Generated with“-Zeilen** in Commits und Pull Requests. Es steht nur die Person als Autor, die committet.
 
 ## Prüfen vor jedem Push
+Einmalig lokale Git-Hooks aktivieren (prüft `.env`/Secrets, Noreply-Mail, keine `Co-Authored-By`-Zeilen, und führt vor jedem Push alle Tests & Builds aus):
 ```bash
-cd cli && npm test
-cd ../web && npx tsc -b && npx vitest run && npm run build
+git config core.hooksPath .githooks
 ```
-Nach dem Push läuft der Deploy auf GitHub Pages automatisch (`.github/workflows/pages.yml`). Prüfe, dass er für deinen Commit grün ist.
+Gesamtprüfung von Hand (Migrations-Nummern, CLI + `setup.js`, JS/TS-Typprüfung inkl. `cli/`/`shared/`/`plugin/`, Web-Tests, Build & `dist/sw.js`):
+```bash
+node scripts/check.mjs
+```
+Optional E2E-Smoke-Tests (Playwright):
+```bash
+cd web && npm run test:e2e
+```
+Nach dem Push läuft der Deploy auf GitHub Pages automatisch (`.github/workflows/pages.yml`, inkl. Windows/macOS/Linux-CLI-Matrix, `npm audit` und Playwright-E2E). Prüfe, dass er für deinen Commit grün ist.

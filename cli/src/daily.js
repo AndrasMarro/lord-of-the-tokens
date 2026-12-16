@@ -21,7 +21,7 @@ function totals(rows) {
 /**
  * One day (or the 7 days up to it) out of the usage rows. Score = input + output, cache is kept apart.
  * The streak is exact here (the CLI reads the whole log history, the website only sees 30 days).
- * @returns {{date:string, days:Array, total:object, streak:number, atRisk:boolean}}
+ * @returns {{date:string, days:Array, total:object, usd:number|null, streak:number, atRisk:boolean}}
  */
 export function dailyData(rows, { date, week = false }) {
   const dates = week ? Array.from({ length: 7 }, (_, i) => addDays(date, i - 6)) : [date];

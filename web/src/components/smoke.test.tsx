@@ -5,8 +5,10 @@ import { ecoOf } from "../eco";
 import { translations, type Lang } from "../i18n";
 import type { Lord } from "../lords";
 import type { DailyRow, SeriesPoint } from "../series";
+import { advise, type WizardInput } from "../playbook";
 import { AccountSettings } from "./AccountSettings";
 import { AppFooter, AppHeader } from "./AppChrome";
+import { CoachAdvisorTab } from "./CoachAdvisorTab";
 import { CoachModal } from "./CoachModal";
 import { CostModal } from "./CostModal";
 import { DayDetail } from "./DayDetail";
@@ -21,9 +23,13 @@ import { LordsPanel } from "./LordsPanel";
 import { MostUsed } from "./MostUsed";
 import { OverviewHero } from "./OverviewHero";
 import { PrivacyPage } from "./PrivacyPage";
+import { ProfileModal } from "./ProfileModal";
 import { PwaBar } from "./PwaBar";
 import { StreakCard } from "./StreakCard";
+import { SyncPanel } from "./SyncPanel";
+import { TodayHours } from "./TodayHours";
 import { Tour } from "./Tour";
+import { Tutorial } from "./Tutorial";
 import { UsageBreakdown } from "./UsageBreakdown";
 import { UsageBarChart } from "./UsageChart";
 import { YearCalendar } from "./YearCalendar";
@@ -235,6 +241,128 @@ describe("component SSR smoke tests (DE & EN)", () => {
       );
       expect(lbHtml).toContain("alice");
       expect(lbHtml).toContain("Claude Max 20×");
+
+      expect(
+        renderToStaticMarkup(
+          <SyncPanel
+            lang={lang}
+            expanded
+            onToggleExpanded={noop}
+            tab="auto"
+            onTabChange={noop}
+            syncToken="tok-123"
+            creatingToken={false}
+            loginCommand="curl -fsSL https://example.test/setup.js | node - --token tok-123"
+            os="mac"
+            onChangeOs={noop}
+            copied={false}
+            importing={false}
+            importStatus={null}
+            onCreateToken={noop}
+            onCopyCommand={noop}
+            onFolderPicked={noop}
+            onCsvPicked={noop}
+            canRemember
+            savedFolders={["projects"]}
+            onPickRemembered={noop}
+            onRefreshSaved={noop}
+            onForgetFolders={noop}
+          />,
+        ),
+      ).toContain("tok-123");
+
+      expect(
+        renderToStaticMarkup(
+          <SyncPanel
+            lang={lang}
+            expanded
+            onToggleExpanded={noop}
+            tab="manual"
+            onTabChange={noop}
+            syncToken={null}
+            creatingToken={false}
+            loginCommand=""
+            os="linux"
+            onChangeOs={noop}
+            copied={false}
+            importing={false}
+            importStatus="3 rows uploaded"
+            onCreateToken={noop}
+            onCopyCommand={noop}
+            onFolderPicked={noop}
+            onCsvPicked={noop}
+            canRemember
+            savedFolders={["projects"]}
+            onPickRemembered={noop}
+            onRefreshSaved={noop}
+            onForgetFolders={noop}
+          />,
+        ),
+      ).toContain("projects");
+
+      expect(
+        renderToStaticMarkup(
+          <ProfileModal
+            lang={lang}
+            theme="dark"
+            entry={sampleEntries[0]}
+            titles={["tokens", "day"]}
+            loadUsage={async () => sampleRows}
+            onClose={noop}
+          />,
+        ),
+      ).toContain("alice");
+
+      expect(
+        renderToStaticMarkup(
+          <Tutorial
+            lang={lang}
+            open
+            onClose={noop}
+            os="mac"
+            detectedOS="mac"
+            onChangeOs={noop}
+            importing={false}
+            importStatus={null}
+            onFolderPicked={noop}
+            syncToken={null}
+            creatingToken={false}
+            onCreateToken={noop}
+            loginCommand=""
+            copied={false}
+            onCopyCommand={noop}
+            onStartTour={noop}
+          />,
+        ),
+      ).toContain(t.tutorial.title);
+
+      expect(
+        renderToStaticMarkup(
+          <TodayHours lang={lang} date={TODAY} loadHours={async () => []} tool={null} refreshKey={0} />,
+        ),
+      ).toContain(t.todayHoursTitle);
+
+      const wizard: WizardInput = {
+        task: "code-feature",
+        privacy: "normal",
+        urgency: "now",
+        hardware: "cloud",
+        quality: "balanced",
+      };
+      expect(
+        renderToStaticMarkup(
+          <CoachAdvisorTab
+            c={t.coach}
+            lang={lang}
+            today={TODAY}
+            wizard={wizard}
+            setWizard={noop}
+            advice={advise(wizard)}
+            copied=""
+            copy={noop}
+          />,
+        ),
+      ).toContain(t.coach.advisor.lead);
     });
   }
 });

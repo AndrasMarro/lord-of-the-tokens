@@ -130,10 +130,14 @@ test("CLI sync --quiet exits 0 silently on network error, logs it to last-error.
       cfgPath
     );
 
+    const emptyDir = path.join(tmpDir, "empty");
     const env = {
       ...process.env,
       LOTT_CONFIG: cfgPath,
       LOTT_LOG_ROOT: fixtureRoot,
+      LOTT_ANTIGRAVITY_ROOT: emptyDir,
+      LOTT_CODEX_ROOT: emptyDir,
+      LOTT_GROK_ROOT: emptyDir,
     };
 
     const quietRes = spawnSync(process.execPath, [cliEntry, "sync", "--quiet"], {
