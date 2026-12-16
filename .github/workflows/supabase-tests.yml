@@ -1,0 +1,96 @@
+name: Supabase SQL Tests
+on:
+  push:
+    branches: [main]
+    paths: ["supabase/**", ".github/workflows/supabase-tests.yml"]
+  pull_request:
+    paths: ["supabase/**", ".github/workflows/supabase-tests.yml"]
+  workflow_dispatch:
+
+jobs:
+  sql-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: lott_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: lott_test
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install psql client
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+      - name: Bootstrap minimal Supabase auth & role shim
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          create role anon nologin;
+          create role authenticated nologin;
+          grant usage on schema public to anon, authenticated;
+          -- Match Supabase's default table/routine grants before migrations apply explicit revokes/grants.
+          alter default privileges in schema public grant select, insert, update, delete on tables to anon, authenticated;
+
+          create schema if not exists auth;
+          create table auth.users (
+            id uuid primary key,
+            aud text,
+            role text,
+            email text,
+            raw_user_meta_data jsonb
+          );
+          create or replace function auth.uid()
+          returns uuid
+          language sql
+          stable
+          as $$
+            select nullif(current_setting('request.jwt.claims', true)::jsonb ->> 'sub', '')::uuid;
+          $$;
+          grant usage on schema auth to anon, authenticated;
+          grant execute on function auth.uid() to anon, authenticated;
+
+          create publication supabase_realtime;
+
+          create or replace function public.rls_auto_enable()
+          returns event_trigger
+          language plpgsql
+          security definer
+          as $$
+          declare
+            cmd record;
+          begin
+            for cmd in select * from pg_event_trigger_ddl_commands() loop
+              if cmd.command_tag = 'CREATE TABLE' and cmd.schema_name = 'public' then
+                execute format('alter table %s enable row level security', cmd.object_identity);
+              end if;
+            end loop;
+          end;
+          $$;
+          create event trigger ensure_rls on ddl_command_end when tag in ('CREATE TABLE') execute function public.rls_auto_enable();
+          SQL
+      - name: Apply all migrations in order
+        run: |
+          set -euo pipefail
+          for f in supabase/migrations/*.sql; do
+            echo "=== Applying $f ==="
+            psql -v ON_ERROR_STOP=1 -f "$f"
+          done
+      - name: Run all rollback SQL test suites
+        run: |
+          set -euo pipefail
+          for f in supabase/tests/*.sql; do
+            echo "=== Running $f ==="
+            psql -v ON_ERROR_STOP=1 -f "$f"
+          done

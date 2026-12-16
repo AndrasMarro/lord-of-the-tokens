@@ -1,0 +1,34 @@
+name: Update World Usage Snapshot
+on:
+  schedule:
+    # Weekly on Monday at 06:15 UTC
+    - cron: "15 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-world-usage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Refresh web/src/worldUsage.ts from OpenRouter rankings
+        run: node scripts/update-world-usage.mjs
+      - name: Verify web tests still pass
+        working-directory: web
+        run: npm ci && npx vitest run src/i18n.test.ts
+      - name: Commit updated snapshot if changed
+        run: |
+          if git diff --quiet web/src/worldUsage.ts; then
+            echo "No changes in worldUsage.ts"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/src/worldUsage.ts
+          git commit -m "chore: update OpenRouter world usage snapshot"
+          git push
