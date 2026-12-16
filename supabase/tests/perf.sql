@@ -73,7 +73,7 @@ begin
   assert lb_count = 160, format('expected 160 public synthetic users on leaderboard, got %s', lb_count);
 
   -- Community usage aggregates cleanly across seeded tools
-  select jsonb_array_length(public.get_community_usage(30) -> 'tools') into comm_tools;
+  select count(*) into comm_tools from public.get_community_usage(30) where kind = 'tool';
   assert comm_tools >= 2, format('expected >= 2 tools in community usage, got %s', comm_tools);
 end $$;
 

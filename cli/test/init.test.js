@@ -115,12 +115,12 @@ test("removes our legacy Stop hook but keeps other Stop hooks", async () => {
 });
 
 test("hookCommand quotes paths with spaces and quotes for sh", () => {
-  assert.equal(hookCommand("/a/b/lott.mjs"), "node /a/b/lott.mjs sync --quiet");
+  assert.equal(hookCommand("/a/b/lott.mjs", "linux"), "node /a/b/lott.mjs sync --quiet");
   assert.equal(
-    hookCommand("/Users/me/My Projects/lott.mjs"),
+    hookCommand("/Users/me/My Projects/lott.mjs", "linux"),
     "node '/Users/me/My Projects/lott.mjs' sync --quiet"
   );
-  assert.equal(hookCommand("/tmp/it's/x.mjs"), "node '/tmp/it'\\''s/x.mjs' sync --quiet");
+  assert.equal(hookCommand("/tmp/it's/x.mjs", "linux"), "node '/tmp/it'\\''s/x.mjs' sync --quiet");
 });
 
 test("hookCommand on Windows uses double quotes and forward slashes, which cmd, PowerShell and Git Bash all accept", () => {

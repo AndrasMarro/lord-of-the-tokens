@@ -13,7 +13,7 @@ const setupPath = path.join(__dirname, "..", "..", "web", "public", "setup.js");
 const fixtureRoot = path.join(__dirname, "fixtures", "projects");
 
 test("web/public/setup.js is up to date with cli/src and shared/ (run: npm run build:setup)", async () => {
-  assert.equal(await fs.readFile(setupPath, "utf8"), renderSetup());
+  assert.equal((await fs.readFile(setupPath, "utf8")).replace(/\r\n/g, "\n"), renderSetup());
 });
 
 test("setup.js piped to node - installs lott.mjs (4 tools), 0600 config, and a SessionEnd hook, in a home with spaces", async () => {
@@ -166,10 +166,7 @@ test("setup.js piped to node - installs lott.mjs (4 tools), 0600 config, and a S
     // the unreachable URL then leaves a line in last-error.log.
     const errLog = path.join(tmpHome, ".config", "lott", "last-error.log");
     await fs.rm(errLog, { force: true });
-    const hookRes =
-      process.platform === "win32"
-        ? spawnSync("cmd", ["/d", "/s", "/c", expectedCmd], { env, encoding: "utf8" })
-        : spawnSync("sh", ["-c", expectedCmd], { env, encoding: "utf8" });
+    const hookRes = spawnSync(expectedCmd, { shell: true, env, encoding: "utf8" });
     assert.equal(hookRes.status, 0, hookRes.stderr);
     assert.match(await fs.readFile(errLog, "utf8"), /Z .+\n$/);
   } finally {

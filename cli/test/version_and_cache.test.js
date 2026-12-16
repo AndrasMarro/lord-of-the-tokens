@@ -60,8 +60,10 @@ test("latestCodexLimits caches unchanged session files by mtime and size", async
     assert.equal(first.planType, "plus");
     assert.equal(first.windows[0].usedPct, 25);
 
-    const stat = await fs.stat(cacheFile);
-    assert.equal(stat.mode & 0o777, 0o600);
+    if (process.platform !== "win32") {
+      const stat = await fs.stat(cacheFile);
+      assert.equal(stat.mode & 0o777, 0o600);
+    }
 
     // Second call uses the cached result identically
     const second = await latestCodexLimits(dir, cacheFile);

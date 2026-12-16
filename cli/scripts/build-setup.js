@@ -16,7 +16,7 @@ function readJsDir(dir, prefix = "", transform = (s) => s) {
     .readdirSync(dir)
     .filter((name) => name.endsWith(".js"))
     .sort()
-    .map((name) => [`${prefix}${name}`, transform(fs.readFileSync(path.join(dir, name), "utf8"))]);
+    .map((name) => [`${prefix}${name}`, transform(fs.readFileSync(path.join(dir, name), "utf8").replace(/\r\n/g, "\n"))]);
 }
 
 export function renderSetup() {
