@@ -38,6 +38,7 @@ import { dailyCsv, downloadText, exportJson, type HourlyRow } from "./exportData
 import { canRememberFolders, ensureRead, filesOf, forgetFolders, loadFolders, pickFolder, rememberFolder, type Dir } from "./folderMemory";
 import { costOf, formatUsd } from "./cost";
 import { coachOf } from "./coach";
+import { normalizeSubscriptions, type SubscriptionId } from "./subscriptions";
 import { TOUR_STEPS, type StepId } from "./tour";
 import { imprintReady } from "./imprint";
 import { ToolFilter } from "./components/ToolFilter";
@@ -69,6 +70,7 @@ type Profile = {
   username: string | null;
   avatar_url: string | null;
   visibility?: Visibility;
+  subscriptions?: string[];
 };
 
 type Route = "overview" | "leaderboard" | "privacy" | "imprint";
@@ -185,6 +187,7 @@ function buildDemoLeaderboard(days: TimeframeDays): LeaderboardEntry[] {
       cache_tokens: Math.round(24_800_000 * factor),
       total_tokens: Math.round(29_460_000 * factor),
       tools: ["claude-code", "antigravity", "grok"],
+      subscriptions: ["claude-max-20x", "gemini-ultra"],
     },
     {
       user_id: "demo-me",
@@ -195,6 +198,7 @@ function buildDemoLeaderboard(days: TimeframeDays): LeaderboardEntry[] {
       cache_tokens: Math.round((orderSwap ? 27_500_000 : 19_600_000) * factor),
       total_tokens: Math.round((orderSwap ? 33_500_000 : 23_470_000) * factor),
       tools: ["claude-code", "antigravity", "codex", "grok"],
+      subscriptions: ["claude-max-5x", "chatgpt-plus"],
     },
     {
       user_id: "demo-3",
@@ -205,6 +209,7 @@ function buildDemoLeaderboard(days: TimeframeDays): LeaderboardEntry[] {
       cache_tokens: Math.round(14_200_000 * factor),
       total_tokens: Math.round(16_890_000 * factor),
       tools: ["codex", "claude-code"],
+      subscriptions: ["chatgpt-pro", "claude-pro"],
     },
     {
       user_id: "demo-4",
@@ -215,6 +220,7 @@ function buildDemoLeaderboard(days: TimeframeDays): LeaderboardEntry[] {
       cache_tokens: Math.round(8_900_000 * factor),
       total_tokens: Math.round(10_430_000 * factor),
       tools: ["claude-code"],
+      subscriptions: ["api"],
     },
   ];
   return base.sort((a, b) => b.total_tokens - a.total_tokens);
@@ -413,6 +419,7 @@ export default function App() {
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [accountDeleted, setAccountDeleted] = useState(false);
   const [savingVisibility, setSavingVisibility] = useState(false);
+  const [savingSubscriptions, setSavingSubscriptions] = useState(false);
   const [selectedProfile, setSelectedProfile] = useState<LeaderboardEntry | null>(null);
   const detectedOS = useMemo(() => detectOS(), []);
   const [os, setOs] = useState<OS>(detectedOS);
@@ -573,7 +580,7 @@ export default function App() {
         initial
           ? client
               .from("profiles")
-              .select("username, avatar_url, visibility")
+              .select("*")
               .eq("id", userId)
               .maybeSingle()
           : Promise.resolve({ data: null, error: null }),
@@ -1045,6 +1052,7 @@ export default function App() {
         username: prev?.username ?? null,
         avatar_url: prev?.avatar_url ?? null,
         visibility: nextVis,
+        subscriptions: prev?.subscriptions,
       }));
       return;
     }
@@ -1071,6 +1079,39 @@ export default function App() {
       username: prev?.username ?? null,
       avatar_url: prev?.avatar_url ?? null,
       visibility: nextVis,
+      subscriptions: prev?.subscriptions,
+    }));
+    setLeaderboardTick((n) => n + 1);
+  }
+
+  async function handleChangeSubscriptions(nextSubs: SubscriptionId[]) {
+    const clean = normalizeSubscriptions(nextSubs);
+    if (demoMode) {
+      setProfile((prev) => ({
+        username: prev?.username ?? null,
+        avatar_url: prev?.avatar_url ?? null,
+        visibility: prev?.visibility ?? "public",
+        subscriptions: clean,
+      }));
+      return;
+    }
+    if (!supabase || !session?.user) return;
+    setSavingSubscriptions(true);
+    setError(null);
+    const { error: updErr } = await supabase
+      .from("profiles")
+      .update({ subscriptions: clean })
+      .eq("id", session.user.id);
+    setSavingSubscriptions(false);
+    if (updErr) {
+      setError(updErr.message);
+      return;
+    }
+    setProfile((prev) => ({
+      username: prev?.username ?? null,
+      avatar_url: prev?.avatar_url ?? null,
+      visibility: prev?.visibility ?? "public",
+      subscriptions: clean,
     }));
     setLeaderboardTick((n) => n + 1);
   }
@@ -1623,6 +1664,9 @@ export default function App() {
               visibility={profile?.visibility}
               savingVisibility={savingVisibility}
               onChangeVisibility={handleChangeVisibility}
+              subscriptions={profile?.subscriptions}
+              savingSubscriptions={savingSubscriptions}
+              onChangeSubscriptions={handleChangeSubscriptions}
               connections={connections}
               titles={myTitles}
               exporting={exporting}

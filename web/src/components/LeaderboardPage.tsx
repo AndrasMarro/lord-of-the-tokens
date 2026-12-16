@@ -18,6 +18,7 @@ import {
   formatExactTokens,
   TOOL_LABELS,
 } from "./UsageChart";
+import { normalizeSubscriptions, subscriptionLabel } from "../subscriptions";
 
 export type LeaderboardEntry = {
   user_id: string;
@@ -28,6 +29,7 @@ export type LeaderboardEntry = {
   cache_tokens: number;
   total_tokens: number;
   tools: string[];
+  subscriptions?: string[];
 };
 
 export type TimeframeDays = 1 | 7 | 30 | null;
@@ -342,6 +344,11 @@ export function LeaderboardPage({
                       {entry.tools?.map((tool) => (
                         <span key={tool} className="lb-tool-pill">
                           {TOOL_LABELS[tool] || tool}
+                        </span>
+                      ))}
+                      {normalizeSubscriptions(entry.subscriptions).map((sub) => (
+                        <span key={sub} className="lb-sub-pill">
+                          {subscriptionLabel(sub)}
                         </span>
                       ))}
                     </div>

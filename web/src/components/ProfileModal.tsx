@@ -13,6 +13,7 @@ import { Flame } from "./StreakCard";
 import { Modal } from "./Modal";
 import { ToolName } from "./Brand";
 import { formatCompactTokens, formatExactTokens, TOOL_LABELS, UsageBarChart } from "./UsageChart";
+import { normalizeSubscriptions, subscriptionLabel } from "../subscriptions";
 
 const DayDetail = lazy(() => import("./DayDetail").then((m) => ({ default: m.DayDetail })));
 
@@ -146,6 +147,7 @@ export function ProfileModal({ lang, theme, entry, titles, loadUsage, onClose }:
             <div className="profile-tools">
               {titles.map((x) => <LordBadge key={x} title={x} lang={lang} />)}
               {entry.tools?.map((x) => <span key={x} className="lb-tool-pill"><ToolName tool={x} label={TOOL_LABELS[x] ?? x} link={false} /></span>)}
+              {normalizeSubscriptions(entry.subscriptions).map((sub) => <span key={sub} className="lb-sub-pill">{subscriptionLabel(sub)}</span>)}
             </div>
             {ghUrl && (
               <a className="btn btn-secondary btn-xs profile-gh" href={ghUrl} target="_blank" rel="noopener noreferrer">

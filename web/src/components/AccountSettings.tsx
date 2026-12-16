@@ -5,6 +5,7 @@ import { DeleteAccount } from "./DeleteAccount";
 import { LordBadge, LordMarks } from "./LordBadge";
 import type { Visibility } from "./LeaderboardPage";
 import { Modal } from "./Modal";
+import { MAX_SUBSCRIPTIONS, SUBSCRIPTIONS, normalizeSubscriptions, toggleSubscription, type SubscriptionId } from "../subscriptions";
 
 export type ConnectionsStatus = { state: "idle" | "syncing" | "rate" | "error"; count: number | null };
 
@@ -17,6 +18,9 @@ type Props = {
   visibility: Visibility | undefined;
   savingVisibility: boolean;
   onChangeVisibility: (v: Visibility) => void;
+  subscriptions?: string[];
+  savingSubscriptions?: boolean;
+  onChangeSubscriptions?: (next: SubscriptionId[]) => void;
   connections: ConnectionsStatus;
   /** Titles this user holds right now, the highest first. */
   titles: Lord[];
@@ -30,6 +34,7 @@ type Props = {
 export function AccountSettings(p: Props) {
   const t = translations[p.lang];
   const vis: Visibility = p.visibility === "private" || p.visibility === "connections" ? p.visibility : "public";
+  const subs = normalizeSubscriptions(p.subscriptions);
   const label = { public: t.visibilityPublic, connections: t.visibilityConnections, private: t.visibilityPrivate };
   const help = { public: t.settingsPublicHelp, connections: t.settingsConnectionsHelp, private: t.settingsPrivateHelp };
   const status =
@@ -91,6 +96,31 @@ export function AccountSettings(p: Props) {
       </div>
       <p className="muted settings-help">{help[vis]}</p>
       {status && <p className="muted settings-help" role="status">{status}</p>}
+
+      {p.onChangeSubscriptions && (
+        <>
+          <h3 className="day-h">{t.settingsSubscriptionsTitle}</h3>
+          <div className="settings-subs" role="group" aria-label={t.settingsSubscriptionsTitle}>
+            {SUBSCRIPTIONS.map((s) => {
+              const on = subs.includes(s.id);
+              const disabled = Boolean(p.savingSubscriptions) || (!on && subs.length >= MAX_SUBSCRIPTIONS);
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  aria-pressed={on}
+                  className={`seg-btn settings-sub-btn ${on ? "seg-btn-active" : ""}`}
+                  disabled={disabled}
+                  onClick={() => p.onChangeSubscriptions?.(toggleSubscription(subs, s.id))}
+                >
+                  {s.label}
+                </button>
+              );
+            })}
+          </div>
+          <p className="muted settings-help">{t.settingsSubscriptionsHelp}</p>
+        </>
+      )}
 
       <h3 className="day-h">{t.exportTitle}</h3>
       <p className="muted settings-help">{t.exportHelp}</p>

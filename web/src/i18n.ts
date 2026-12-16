@@ -553,6 +553,8 @@ export type Translations = {
   settingsOpen: string;
   settingsSignedInAs: string;
   settingsVisibilityTitle: string;
+  settingsSubscriptionsTitle: string;
+  settingsSubscriptionsHelp: string;
   settingsPublicHelp: string;
   settingsPrivateHelp: string;
   exportTitle: string;
@@ -1250,6 +1252,8 @@ export const translations: Record<Lang, Translations> = {
     settingsOpen: "Konto-Einstellungen öffnen",
     settingsSignedInAs: "Angemeldet als",
     settingsVisibilityTitle: "Sichtbarkeit",
+    settingsSubscriptionsTitle: "Abos (optional)",
+    settingsSubscriptionsHelp: "Freiwillige Angabe, welche Abos du nutzt (max. 6). Sie erscheinen neben deinem Namen in der Rangliste und im Profil – nur für Personen, die dich nach deiner Sichtbarkeit sehen dürfen.",
     settingsPublicHelp: "Alle angemeldeten Nutzer sehen dich in der Rangliste mit deinen Summen.",
     settingsPrivateHelp: "Nur du siehst deine Zahlen. Du erscheinst nicht in der Rangliste anderer.",
     exportTitle: "Meine Daten herunterladen",
@@ -1442,7 +1446,7 @@ export const translations: Record<Lang, Translations> = {
         "GitHub (Anmeldung und Auslieferung dieser Website über GitHub Pages; GitHub kann dabei technische Zugriffsdaten wie die IP-Adresse verarbeiten) und Supabase (Datenbank und Anmeldedienst, Rechenzentrum in der EU, Irland). Beide Anbieter sind Unternehmen mit Sitz in den USA. Eine Übermittlung in Drittländer lässt sich daher nicht ausschließen.",
       ] },
       { heading: "Browser-Speicher", paragraphs: [
-        "Wir setzen keine Tracking- oder Werbe-Cookies und laden keine Schriften oder Skripte von Fremdservern. Im lokalen Speicher deines Browsers liegen deine Anmeldesitzung sowie die Einstellungen für Sprache und Design. Ein Service Worker legt die Dateien der App (Seite, Skripte, Styles, Schriften, Symbole) im Browser-Cache ab, damit sie schneller und auch offline startet. Zahlen, Profile und Anmeldedaten gehören nicht dazu: Anfragen an die Datenbank und an GitHub laufen am Service Worker vorbei. Der Coach merkt sich nur in diesem Browser, was du ausprobiert hast und was dein Abo kostet, wenn du es dort einträgt. Nach einem Import von Codex-Logs merkt sich die App außerdem den zuletzt gelesenen Limit-Stand (Prozent und Reset-Zeit), um ihn auf der Übersicht zu zeigen. Damit die Übersicht auch ohne Verbindung öffnet, legt die App deine zuletzt geladenen Tageszahlen und dein Profil in der IndexedDB deines Browsers ab (nie die Zahlen anderer Personen). Zähler, die ohne Verbindung eingelesen wurden, warten dort auf den Upload. Das alles verlässt dein Gerät nicht, und beides wird, wie der Limit-Stand, beim Abmelden und beim Löschen des Kontos entfernt.",
+        "Wir setzen keine Tracking- oder Werbe-Cookies und laden keine Schriften oder Skripte von Fremdservern. Im lokalen Speicher deines Browsers liegen deine Anmeldesitzung sowie die Einstellungen für Sprache und Design. Ein Service Worker legt die Dateien der App (Seite, Skripte, Styles, Schriften, Symbole) im Browser-Cache ab, damit sie schneller und auch offline startet. Zahlen, Profile und Anmeldedaten gehören nicht dazu: Anfragen an die Datenbank und an GitHub laufen am Service Worker vorbei. Der Coach merkt sich nur in diesem Browser, was du ausprobiert hast und was dein Abo kostet, wenn du es dort einträgst. Nach einem Import von Codex-Logs merkt sich die App außerdem den zuletzt gelesenen Limit-Stand (Prozent, Reset-Zeit, Tarif und Sitzungs-Verbrauch), um ihn auf der Übersicht zu zeigen. Damit die Übersicht auch ohne Verbindung öffnet, legt die App deine zuletzt geladenen Tageszahlen und dein Profil in der IndexedDB deines Browsers ab (nie die Zahlen anderer Personen). Zähler, die ohne Verbindung eingelesen wurden, warten dort auf den Upload. Das alles verlässt dein Gerät nicht, und beides wird, wie der Limit-Stand, beim Abmelden und beim Löschen des Kontos entfernt.",
       ] },
       { heading: "Rechtsgrundlage", paragraphs: [
         "Die Verarbeitung erfolgt zur Bereitstellung des Dienstes (Art. 6 Abs. 1 lit. b DSGVO) und auf Grundlage deiner Einwilligung, wenn du Daten hochlädst und dein Profil sichtbar lässt (Art. 6 Abs. 1 lit. a DSGVO). Für Nutzende in der Schweiz gelten die entsprechenden Grundsätze des DSG.",
@@ -2121,6 +2125,8 @@ export const translations: Record<Lang, Translations> = {
     settingsOpen: "Open account settings",
     settingsSignedInAs: "Signed in as",
     settingsVisibilityTitle: "Visibility",
+    settingsSubscriptionsTitle: "Subscriptions (optional)",
+    settingsSubscriptionsHelp: "Voluntary tags showing which plans you use (max 6). Displayed next to your name on the leaderboard and profile — only to people allowed by your visibility setting.",
     settingsPublicHelp: "All signed-in users see you on the leaderboard with your totals.",
     settingsPrivateHelp: "Only you see your numbers. You do not appear on other people's leaderboard.",
     exportTitle: "Download my data",
@@ -2313,7 +2319,7 @@ export const translations: Record<Lang, Translations> = {
         "GitHub (sign-in and delivery of this website through GitHub Pages; GitHub may process technical access data such as your IP address) and Supabase (database and sign-in service, data centre in the EU, Ireland). Both providers are US-based companies, so a transfer to third countries cannot be ruled out.",
       ] },
       { heading: "Browser storage", paragraphs: [
-        "We use no tracking or advertising cookies and load no fonts or scripts from third-party servers. Your browser’s local storage holds your sign-in session and your language and theme settings. A service worker keeps the app’s files (page, scripts, styles, fonts, icons) in the browser cache so it starts faster and offline. Numbers, profiles and sign-in data are not part of it: requests to the database and to GitHub bypass the service worker. The coach remembers, in this browser only, which tips you tried and what your subscription costs if you enter it there. After an import of Codex logs the app also remembers the limit reading it last saw (percent and reset time) to show it on the overview. To open the overview without a connection, the app keeps your last loaded daily numbers and your profile in your browser’s IndexedDB (never other people’s numbers). Counters read while offline wait there for the upload. None of this leaves your device, and all of it, like the limit reading, is removed when you sign out or delete your account.",
+        "We use no tracking or advertising cookies and load no fonts or scripts from third-party servers. Your browser’s local storage holds your sign-in session and your language and theme settings. A service worker keeps the app’s files (page, scripts, styles, fonts, icons) in the browser cache so it starts faster and offline. Numbers, profiles and sign-in data are not part of it: requests to the database and to GitHub bypass the service worker. The coach remembers, in this browser only, which tips you tried and what your subscription costs if you enter it there. After an import of Codex logs the app also remembers the limit reading it last saw (percent, reset time, plan type and per-session deltas) to show it on the overview. To open the overview without a connection, the app keeps your last loaded daily numbers and your profile in your browser’s IndexedDB (never other people’s numbers). Counters read while offline wait there for the upload. None of this leaves your device, and all of it, like the limit reading, is removed when you sign out or delete your account.",
       ] },
       { heading: "Legal basis", paragraphs: [
         "Processing is based on providing the service (Art. 6(1)(b) GDPR) and on your consent when you upload data and keep your profile visible (Art. 6(1)(a) GDPR). For users in Switzerland the corresponding principles of the FADP apply.",

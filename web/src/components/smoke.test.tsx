@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { translations, type Lang } from "../i18n";
 import type { Lord } from "../lords";
 import type { DailyRow, SeriesPoint } from "../series";
+import { AccountSettings } from "./AccountSettings";
 import { CoachModal } from "./CoachModal";
 import { CostModal } from "./CostModal";
 import { DayDetail } from "./DayDetail";
@@ -50,6 +51,7 @@ const sampleEntries: LeaderboardEntry[] = [
     output_tokens: 1_000_000,
     cache_tokens: 50_000_000,
     tools: ["claude-code", "codex"],
+    subscriptions: ["claude-max-20x", "chatgpt-pro"],
   },
 ];
 
@@ -124,6 +126,30 @@ describe("component SSR smoke tests (DE & EN)", () => {
       expect(renderToStaticMarkup(<EcoModal lang={lang} open rows={sampleRows} rangeName="30d" onClose={noop} />)).toContain(t.eco.title);
       expect(renderToStaticMarkup(<DayDetail lang={lang} date="2026-12-12" rows={sampleRows} onClose={noop} />)).toContain("claude-opus-5-5");
       expect(renderToStaticMarkup(<Tour lang={lang} open os="mac" onChangeOs={noop} onStep={noop} onClose={noop} />)).toBeTypeOf("string");
+      expect(
+        renderToStaticMarkup(
+          <AccountSettings
+            lang={lang}
+            open
+            onClose={noop}
+            displayName="alice"
+            avatarUrl={null}
+            visibility="public"
+            savingVisibility={false}
+            onChangeVisibility={noop}
+            subscriptions={["claude-max-20x"]}
+            savingSubscriptions={false}
+            onChangeSubscriptions={noop}
+            connections={{ state: "idle", count: null }}
+            titles={sampleLords}
+            exporting={false}
+            exportFailed={false}
+            onExport={noop}
+            deleting={false}
+            onDelete={noop}
+          />,
+        ),
+      ).toContain("Claude Max 20×");
 
       expect(
         renderToStaticMarkup(
@@ -158,6 +184,7 @@ describe("component SSR smoke tests (DE & EN)", () => {
         />,
       );
       expect(lbHtml).toContain("alice");
+      expect(lbHtml).toContain("Claude Max 20×");
     });
   }
 });
