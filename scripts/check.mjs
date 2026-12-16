@@ -11,7 +11,9 @@ const npxCmd = process.platform === "win32" ? "npx.cmd" : "npx";
 
 function run(label, cmd, args, cwd = repoDir) {
   console.log(`\n==> ${label}`);
-  const res = spawnSync(cmd, args, { cwd, stdio: "inherit" });
+  // .cmd files need a shell on Windows (Node >= 18.20 refuses to spawn them directly: EINVAL). Args are static.
+  const res = spawnSync(cmd, args, { cwd, stdio: "inherit", shell: cmd.endsWith(".cmd") });
+  if (res.error) console.error(res.error.message);
   if (res.status !== 0) {
     console.error(`\nFAILED: ${label}`);
     process.exit(res.status ?? 1);
