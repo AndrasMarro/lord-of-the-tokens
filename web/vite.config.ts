@@ -3,6 +3,7 @@ import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
+import { buildCsp } from "./src/csp";
 
 const NOT_PRECACHED = /^(sw\.js|setup\.js|sitemap\.xml|404\.html)$|^img\//;
 
@@ -38,9 +39,20 @@ function preconnectSupabase(url: string | undefined): Plugin {
   };
 }
 
-export default defineConfig(({ mode }) => ({
-  base: "/lord-of-the-tokens/",
-  plugins: [react(), preconnectSupabase(loadEnv(mode, process.cwd(), "VITE_").VITE_SUPABASE_URL), serviceWorkerManifest()],
+/** Injects a strict Content-Security-Policy <meta> into production builds (GitHub Pages cannot set HTTP CSP headers). */
+function contentSecurityPolicy(url: string | undefined): Plugin {
+  return {
+    name: "lott-csp",
+    apply: "build",
+    transformIndexHtml: () => [{ tag: "meta", attrs: { "http-equiv": "Content-Security-Policy", content: buildCsp(url) }, injectTo: "head-prepend" as const }],
+  };
+}
+
+export default defineConfig(({ mode }) => {
+  const sbUrl = loadEnv(mode, process.cwd(), "VITE_").VITE_SUPABASE_URL;
+  return {
+    base: "/lord-of-the-tokens/",
+    plugins: [react(), preconnectSupabase(sbUrl), contentSecurityPolicy(sbUrl), serviceWorkerManifest()],
   build: {
     rollupOptions: {
       output: {
@@ -52,4 +64,5 @@ export default defineConfig(({ mode }) => ({
       },
     },
   },
-}));
+  };
+});

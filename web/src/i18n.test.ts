@@ -114,3 +114,19 @@ describe("static config integrity", () => {
     }
   });
 });
+
+describe("privacy and auto-sync copy accuracy", () => {
+  it("discloses IndexedDB folder handles and the last-upload timestamp in both languages", () => {
+    const de = translations.de.privacySections.find((s) => s.heading === "Browser-Speicher")?.paragraphs.join(" ") ?? "";
+    const en = translations.en.privacySections.find((s) => s.heading === "Browser storage")?.paragraphs.join(" ") ?? "";
+    expect(de).toMatch(/IndexedDB/);
+    expect(de).toMatch(/Upload/);
+    expect(en).toMatch(/IndexedDB/);
+    expect(en).toMatch(/upload/);
+  });
+
+  it("limits the 60s background sync to Linux/macOS", () => {
+    expect(translations.de.autoSyncDesc).toMatch(/Linux\/macOS/);
+    expect(translations.en.autoSyncDesc).toMatch(/Linux\/macOS/);
+  });
+});

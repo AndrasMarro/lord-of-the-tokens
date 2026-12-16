@@ -131,6 +131,12 @@ test("hookCommand on Windows uses double quotes and forward slashes, which cmd, 
   assert.equal(hookCommand("C:\\lott.mjs", "win32"), 'node "C:/lott.mjs" sync --quiet');
 });
 
+test("hookCommand on Windows rejects shell metacharacters that expand inside double quotes", () => {
+  for (const bad of ['C:\\Users\\a"b\\lott.mjs', "C:\\Users\\$(calc)\\lott.mjs", "C:\\Users\\`id`\\lott.mjs", "C:\\Users\\%TEMP%\\lott.mjs", "C:\\Users\\a\nb\\lott.mjs"]) {
+    assert.throws(() => hookCommand(bad, "win32"), /unsafe/i);
+  }
+});
+
 test("on Windows the scheduler explains that nothing is scheduled", async () => {
   const real = process.platform;
   Object.defineProperty(process, "platform", { value: "win32" });

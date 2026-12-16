@@ -195,6 +195,12 @@ export function useUsageImport({ demoMode, userId, langRef, onError, onUploaded,
     if (files.length > 0) await importFiles(files);
   }
 
+  /** Account deleted: the storage is wiped by clearLocalAppData, this clears what the tab still shows. */
+  function resetLocalState() {
+    setSavedDirs([]);
+    setLastUpload(null);
+  }
+
   async function handleForgetFolders() {
     await forgetFolders();
     setSavedDirs([]);
@@ -211,5 +217,6 @@ export function useUsageImport({ demoMode, userId, langRef, onError, onUploaded,
     handlePickRemembered,
     handleRefreshSaved,
     handleForgetFolders,
+    resetLocalState,
   };
 }

@@ -145,7 +145,9 @@ export default function App() {
     setSyncToken(null);
   }, []);
 
+  const resetImportRef = useRef<() => void>(() => {});
   const handleAccountDeletedDone = useCallback(() => {
+    resetImportRef.current();
     setAccountDeleted(true);
     setSettingsOpen(false);
     setSyncToken(null);
@@ -232,6 +234,7 @@ export default function App() {
     handlePickRemembered,
     handleRefreshSaved,
     handleForgetFolders,
+    resetLocalState,
   } = useUsageImport({
     demoMode,
     userId: session?.user.id,
@@ -240,6 +243,8 @@ export default function App() {
     onUploaded: bumpReload,
     onLimits: setLimits,
   });
+
+  resetImportRef.current = resetLocalState;
 
   const myTitles = useMemo(() => titlesOf(lords, effectiveUserId), [lords, effectiveUserId]);
 

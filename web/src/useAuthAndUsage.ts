@@ -4,9 +4,10 @@ import type { ConnectionsStatus } from "./components/AccountSettings";
 import type { Visibility } from "./components/LeaderboardPage";
 import { buildDemoHours, mergeHourSpellings, type HourRow } from "./dayDetail";
 import { buildDemoRows } from "./demoData";
-import { dailyCsv, downloadText, exportJson, type HourlyRow } from "./exportData";
-import { clearGitHubConnectionsCache, getGitHubConnections, GitHubRateLimitError } from "./githubGraph";
+import { dailyCsv, downloadText, exportJson, type ExportProfile, type HourlyRow } from "./exportData";
+import { getGitHubConnections, GitHubRateLimitError } from "./githubGraph";
 import { clearLimits } from "./limits";
+import { clearLocalAppData } from "./localCleanup";
 import { clearOffline, loadOwn, loadQueue, saveOwn, saveQueue } from "./offlineCache";
 import { clearPendingVisibility, isNewAccount, readPendingVisibility, setPendingVisibility } from "./signupVisibility";
 import { todayZurichDate } from "./parseLogs";
@@ -298,7 +299,7 @@ export function useAuthAndUsage({
       onError(deleteFailedText);
       return;
     }
-    clearGitHubConnectionsCache();
+    await clearLocalAppData();
     clearLimits();
     onClearLimits();
     await clearOffline();
@@ -442,9 +443,16 @@ export function useAuthAndUsage({
     try {
       let daily: DailyRow[] = rowsRef.current;
       let hourly: HourlyRow[] = [];
+      let own: ExportProfile = { username: profile?.username ?? null, github_id: null, avatar_url: profile?.avatar_url ?? null, visibility: profile?.visibility ?? null, equipped_title: null };
       if (!demoMode && supabase) {
-        const [d, h] = await Promise.all([fetchUsageRows(supabase, null), fetchHourlyRows(supabase)]);
-        if (d.error || h.error) throw new Error((d.error ?? h.error)?.message);
+        // Fresh read, so a title equipped a moment ago is included.
+        const [d, h, me] = await Promise.all([
+          fetchUsageRows(supabase, null),
+          fetchHourlyRows(supabase),
+          supabase.from("profiles").select("username, github_id, avatar_url, visibility, equipped_title").eq("id", session?.user.id ?? "").maybeSingle(),
+        ]);
+        if (d.error || h.error || me.error) throw new Error((d.error ?? h.error ?? me.error)?.message);
+        if (me.data) own = me.data as ExportProfile;
         daily = d.data ?? [];
         hourly = (h.data ?? []).map((r) => ({ ...r, hour: Number(r.hour), tokens: Number(r.tokens) }));
       }
@@ -453,7 +461,7 @@ export function useAuthAndUsage({
         downloadText(
           `lord-of-the-tokens-${day}.json`,
           "application/json",
-          exportJson({ username: profile?.username ?? null, visibility: profile?.visibility ?? null }, daily, hourly),
+          exportJson(own, daily, hourly),
         );
       } else {
         downloadText(`lord-of-the-tokens-${day}.csv`, "text/csv", dailyCsv(daily));

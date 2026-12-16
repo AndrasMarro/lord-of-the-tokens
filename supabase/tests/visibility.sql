@@ -38,8 +38,8 @@ begin
   assert (select count(*) from public.get_user_usage(b, 30)) = 0, 'B unreadable without link';
   assert (select count(*) from public.get_user_usage(c, 30)) = 0, 'C unreadable';
 
-  -- spoofing: D claiming B or C as "connections" changes nothing for D's own access
-  assert public.set_my_connections(array['9000002','9000003']) = 2, 'D stores its own list';
+  -- spoofing & non-oracle: D claiming B (connections) or C (private) reveals 0 matches and grants no access
+  assert public.set_my_connections(array['9000002','9000003']) = 0, 'unviewable users must not be revealed by set_my_connections';
   select array_agg(user_id) into ids from public.get_leaderboard(30, null);
   assert not (b = any(ids)) and not (c = any(ids)), 'claiming someone does not grant access to them';
 
@@ -76,8 +76,11 @@ begin
   begin perform public.set_my_connections(array_fill('1'::text, array[5001])); assert false, 'too many rejected';
   exception when others then assert position('invalid ids' in sqlerrm) > 0, sqlerrm; end;
 
-  -- table access: only own rows readable, no direct writes
-  assert (select count(*) from public.connections where owner_id <> d) = 0, 'D reads only its own connection rows';
+  -- table access: no direct reads or writes (prevents UUID enumeration)
+  begin
+    perform count(*) from public.connections;
+    assert false, 'direct select on connections must be denied';
+  exception when insufficient_privilege then null; end;
   begin
     insert into public.connections (owner_id, friend_id) values (d, a);
     assert false, 'direct insert must be denied';

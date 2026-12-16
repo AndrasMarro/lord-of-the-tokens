@@ -29,7 +29,7 @@ export function renderSetup() {
 
   return `"use strict";
 // GENERATED from cli/src and shared/ by cli/scripts/build-setup.js. Do not edit by hand.
-// Usage: curl -fsSL <site>/setup.js | node - --url <supabase-url> --key <anon-key> --token <token>
+// Usage: curl -fsSL <site>/setup.js | LOTT_TOKEN=<token> node - --url <supabase-url> --key <anon-key>
 const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const os = require("node:os");

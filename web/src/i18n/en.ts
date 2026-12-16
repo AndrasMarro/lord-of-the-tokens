@@ -77,7 +77,7 @@ export const en: Translations = {
   syncTabAuto: "Auto-Sync",
   syncTabManual: "Folder upload",
   autoSyncDesc:
-    "One terminal command sets up real-time hooks (Claude Code) and 60s background sync for all four tools.",
+    "One terminal command sets up the Claude Code hook and, on Linux/macOS, a 60s background sync for all four local tools (Windows: Claude Code hook only).",
   createToken: "Generate sync token",
   creatingToken: "Generating…",
   tokenOneTimeWarning: "Shown once — paste into your terminal:",
@@ -697,7 +697,7 @@ export const en: Translations = {
   exportBusy: "Building …",
   exportFailed: "The download failed. Please try again in a moment.",
   deleteTitle: "Delete account and data",
-  deleteIntro: "Permanently deletes your account: profile, sync token and all uploaded counts. This cannot be undone. Your local log files are not touched.",
+  deleteIntro: "Permanently deletes your account: profile, sync token, connections, all uploaded counts and this app’s local browser storage. This cannot be undone. Your local log files are not touched; if you installed auto-sync (hook/cron/LaunchAgent), remove it locally as shown in the guide.",
   deleteStart: "Delete account and all data",
   deleteConfirmText: "Are you sure? All your data will be deleted immediately and permanently.",
   deleteConfirm: "Yes, delete permanently",
@@ -880,7 +880,7 @@ export const en: Translations = {
       "GitHub (sign-in and delivery of this website through GitHub Pages; GitHub may process technical access data such as your IP address) and Supabase (database and sign-in service, data centre in the EU, Ireland). Both providers are US-based companies, so a transfer to third countries cannot be ruled out.",
     ] },
     { heading: "Browser storage", paragraphs: [
-      "We use no tracking or advertising cookies and load no fonts or scripts from third-party servers. Your browser’s local storage holds your sign-in session and your language and theme settings. Before you sign in, it also remembers who may see your numbers (a single word: public, GitHub contacts or private); it is applied after the first sign-in and then removed. A service worker keeps the app’s files (page, scripts, styles, fonts, icons) in the browser cache so it starts faster and offline. Numbers, profiles and sign-in data are not part of it: requests to the database and to GitHub bypass the service worker. The coach remembers, in this browser only, which tips you tried and what your subscription costs if you enter it there. After an import of Codex logs the app also remembers the limit reading it last saw (percent, reset time, plan type and per-session deltas) to show it on the overview. To open the overview without a connection, the app keeps your last loaded daily numbers and your profile in your browser’s IndexedDB (never other people’s numbers). Counters read while offline wait there for the upload. None of this leaves your device, and all of it, like the limit reading, is removed when you sign out or delete your account.",
+      "We use no tracking or advertising cookies and load no fonts or scripts from third-party servers (profile pictures are loaded from GitHub). Your browser’s local storage holds your sign-in session, your language and theme settings, the timestamp of your last browser upload and, for 30 minutes, your fetched GitHub contact list. Before you sign in, it also remembers who may see your numbers (a single word: public, GitHub contacts or private); it is applied after the first sign-in and then removed. A service worker keeps the app’s files (page, scripts, styles, fonts, icons) in the browser cache so it starts faster and offline. Numbers, profiles and sign-in data are not part of it: requests to the database and to GitHub bypass the service worker. The coach remembers, in this browser only, which tips you tried and what your subscription costs if you enter it there. After an import of Codex logs the app also remembers the limit reading it last saw (percent, reset time, plan type and per-session deltas) to show it on the overview. To open the overview without a connection, the app keeps your last loaded daily numbers and your profile in your browser’s IndexedDB (never other people’s numbers). In Chrome, Edge and Opera the browser also keeps handles to remembered log folders there. Counters read while offline wait there for the upload. None of this leaves your device, and all of it, like the limit reading, is removed when you sign out or delete your account.",
     ] },
     { heading: "Legal basis", paragraphs: [
       "Processing is based on providing the service (Art. 6(1)(b) GDPR) and on your consent when you upload data and keep your profile visible (Art. 6(1)(a) GDPR). For users in Switzerland the corresponding principles of the FADP apply.",

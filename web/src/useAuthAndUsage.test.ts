@@ -54,7 +54,7 @@ const mocks = vi.hoisted(() => {
     loadQueue: vi.fn(),
     saveQueue: vi.fn(),
     clearLimits: vi.fn(),
-    clearGitHubConnectionsCache: vi.fn(),
+    clearLocalAppData: vi.fn(),
     getGitHubConnections: vi.fn(),
   };
 });
@@ -71,9 +71,9 @@ vi.mock("./offlineCache", () => ({
   loadQueue: (...args: unknown[]) => mocks.loadQueue(...args),
   saveQueue: (...args: unknown[]) => mocks.saveQueue(...args),
 }));
+vi.mock("./localCleanup", () => ({ clearLocalAppData: (...args: unknown[]) => mocks.clearLocalAppData(...args) }));
 vi.mock("./limits", () => ({ clearLimits: (...args: unknown[]) => mocks.clearLimits(...args) }));
 vi.mock("./githubGraph", () => ({
-  clearGitHubConnectionsCache: (...args: unknown[]) => mocks.clearGitHubConnectionsCache(...args),
   getGitHubConnections: (...args: unknown[]) => mocks.getGitHubConnections(...args),
   GitHubRateLimitError: class GitHubRateLimitError extends Error {},
 }));
@@ -130,6 +130,7 @@ describe("useAuthAndUsage", () => {
     mocks.loadOwn.mockResolvedValue(null);
     mocks.saveOwn.mockResolvedValue(undefined);
     mocks.clearOffline.mockResolvedValue(undefined);
+    mocks.clearLocalAppData.mockResolvedValue(undefined);
     mocks.loadQueue.mockResolvedValue([]);
     mocks.saveQueue.mockResolvedValue(undefined);
     mocks.fetchUsageRows.mockResolvedValue({ data: [sampleRow], error: null });
@@ -190,15 +191,16 @@ describe("useAuthAndUsage", () => {
     });
     expect(opts.onError).toHaveBeenCalledWith("Delete failed");
     expect(mocks.clearOffline).not.toHaveBeenCalled();
+    expect(mocks.clearLocalAppData).not.toHaveBeenCalled();
     expect(opts.onAccountDeleted).not.toHaveBeenCalled();
 
-    // Success path: clears GitHub cache, limits, offline cache, signs out locally
+    // Success path: clears all lott_* browser data and folder handles, limits, offline cache, signs out locally
     mocks.supabase.rpc.mockResolvedValueOnce({ error: null });
     await act(async () => {
       await result.current.handleDeleteAccount();
     });
     expect(mocks.supabase.rpc).toHaveBeenCalledWith("delete_my_account");
-    expect(mocks.clearGitHubConnectionsCache).toHaveBeenCalledTimes(1);
+    expect(mocks.clearLocalAppData).toHaveBeenCalledTimes(1);
     expect(mocks.clearLimits).toHaveBeenCalledTimes(1);
     expect(opts.onClearLimits).toHaveBeenCalledTimes(1);
     expect(mocks.clearOffline).toHaveBeenCalledTimes(1);
