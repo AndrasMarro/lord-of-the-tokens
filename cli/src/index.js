@@ -222,11 +222,12 @@ async function runSetup(args) {
   await runInit();
   const skipSync = Boolean(parseFlags(args)["skip-sync"]);
   if (skipSync) return;
+  // Run the initial sync before starting the scheduler so launchd's RunAtLoad cannot race ahead and make this print 0.
+  await runSync([]);
   if (process.env.LOTT_SKIP_SCHEDULER !== "1") {
     const status = await installScheduler(process.argv[1]);
     if (status) console.log(status);
   }
-  await runSync([]);
 }
 
 async function main() {

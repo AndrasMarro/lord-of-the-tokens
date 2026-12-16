@@ -660,7 +660,7 @@ export const translations: Record<Lang, Translations> = {
     syncTabAuto: "Auto-Sync",
     syncTabManual: "Ordner-Upload",
     autoSyncDesc:
-      "Ein Befehl im Terminal richtet Echtzeit-Hooks (Claude Code) und 60s-Hintergrund-Sync für alle drei Tools ein.",
+      "Ein Befehl im Terminal richtet Echtzeit-Hooks (Claude Code) und 60s-Hintergrund-Sync für alle vier Tools ein.",
     createToken: "Sync-Token erzeugen",
     creatingToken: "Erzeuge…",
     tokenOneTimeWarning: "Einmalig angezeigt – im Terminal einfügen:",
@@ -1533,7 +1533,7 @@ export const translations: Record<Lang, Translations> = {
     syncTabAuto: "Auto-Sync",
     syncTabManual: "Folder upload",
     autoSyncDesc:
-      "One terminal command sets up real-time hooks (Claude Code) and 60s background sync for all three tools.",
+      "One terminal command sets up real-time hooks (Claude Code) and 60s background sync for all four tools.",
     createToken: "Generate sync token",
     creatingToken: "Generating…",
     tokenOneTimeWarning: "Shown once — paste into your terminal:",
