@@ -57,7 +57,7 @@ Zusammenarbeit: 71 Commits, 36 von Oleh Hnatkovskyi, 35 von AndrasMarro (`git lo
 | **P4** | Limits (5 Stunden, Woche) und lokale Benachrichtigungen | 3 bis 4 Tage | P1, teils P3 | **fertig** (Claude Code und Codex; Windows-Benachrichtigung und andere Tools offen) |
 | **P5** | Desktop-Mod / Plugin „Usage-Anzeige“ | 2 bis 3 Tage | P1, P4 | **gebaut, nicht in Claude Code ausprobiert** (Status-Zeile, `/lott`, Start-Hinweis; Fenster und Coach-Tipp offen) |
 | **P6** | Offline-Funktion | 3 bis 4 Tage in Stufen | unabhängig | **fertig** (6a bis 6e; Offline-Upload mit echtem Login noch nicht durchgespielt) |
-| **P7** | Playbook/Berater, Router-Anleitung | siehe [`spar-konzept.md`](spar-konzept.md) | P2 | offen |
+| **P7** | Playbook/Berater, Router-Anleitung | siehe [`spar-konzept.md`](spar-konzept.md) | P2 | **teils fertig** (12-Einträge-Playbook, Browser-Wizard, Kopiervorlage, R0/R1-Vorlagen, R3-Router-Hinweise im Tab „Berater“; offen: lokaler Skill `lott-coach`) |
 
 Empfehlung: **P1 und P2 zuerst** (klein, sofort sichtbar), dann P4, dann P6, parallel P3 in Paketen, am Ende P5. Begründung: P5 baut auf P1 und P4 auf, P3 ist der größte Brocken und hängt an Beispiel-Logs.
 
@@ -279,12 +279,12 @@ Risiken: Veraltete Zahlen müssen klar als „Stand“ erkennbar sein. Mehrere T
 
 Die Inhalte und Entscheidungen stehen in [`spar-konzept.md`](spar-konzept.md) (Bausteine C und D, Abschnitt 11 „Reihenfolge und Aufwand“). Hier nur die Codeteile, grob nach der dortigen Reihenfolge. Abhängig von P2.
 
-- [ ] Entscheidung: Playbook als eigener Ordner/Repo (`lott-playbook`, MIT) oder im selben Repo (offene Entscheidung 3 im Spar-Konzept)
-- [ ] `playbook.json` mit Quelle und Prüfdatum je Eintrag, 12 bis 15 Einträge für Version 1
-- [ ] Wizard im Browser (5 bis 7 Fragen) und Kopiervorlage, ohne dass ein Prompt den Server erreicht
-- [ ] Konfigurationsvorlagen (R1) und Abo-Wert („Lohnt sich mein Abo?“, schon als Coach-Regel in P0 angelegt)
+- [x] Entscheidung: Playbook als eigener Ordner/Repo (`lott-playbook`, MIT) oder im selben Repo (offene Entscheidung 3 im Spar-Konzept) → für Version 1 in diesem Repo (`web/src/playbook.ts`), Auslagerung später jederzeit möglich
+- [x] `playbook.json` / `web/src/playbook.ts` mit Quelle und Prüfdatum je Eintrag, 12 Einträge für Version 1
+- [x] Wizard im Browser (5 Fragen) und Kopiervorlage, ohne dass ein Prompt den Server erreicht (Tab „Berater“ im Coach)
+- [x] Konfigurationsvorlagen (R0/R1) und Abo-Wert („Lohnt sich mein Abo?“, schon als Coach-Regel in P0 angelegt)
 - [ ] Skill `lott-coach` (lokal)
-- [ ] Anleitung für LiteLLM/OpenRouter (R3), **kein eigener Proxy** (R4 ausdrücklich nicht)
+- [x] Anleitung für LiteLLM/OpenRouter (R3), **kein eigener Proxy** (R4 ausdrücklich nicht)
 
 ---
 

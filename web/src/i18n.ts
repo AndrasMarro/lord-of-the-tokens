@@ -393,6 +393,36 @@ export type Translations = {
     triedCount: (n: number, total: number) => string;
     tabSave: string;
     tabTools: string;
+    tabAdvisor: string;
+    advisor: {
+      lead: string;
+      privacyNote: string;
+      taskLabel: string;
+      privacyLabel: string;
+      privacyOptions: Record<"normal" | "sensitive", string>;
+      urgencyLabel: string;
+      urgencyOptions: Record<"now" | "batch", string>;
+      hardwareLabel: string;
+      hardwareOptions: Record<"cloud" | "local-gpu", string>;
+      qualityLabel: string;
+      qualityOptions: Record<"balanced" | "max", string>;
+      resultTitle: string;
+      modelClassLabel: string;
+      modelClassNames: Record<"small" | "mid" | "large" | "local" | "specialist", string>;
+      toolsLabel: string;
+      costLabel: string;
+      limitsLabel: string;
+      flagLabels: Record<"prefer-local" | "use-batch" | "verify-quality" | "check-hardware", string>;
+      promptTitle: string;
+      promptHint: string;
+      catalogSummary: string;
+      templatesTitle: string;
+      templates: Record<string, string>;
+      routersTitle: string;
+      routersLead: string;
+      routers: Record<"litellm" | "openrouter", { name: string; text: string }>;
+      entries: Record<string, { title: string; way: string; cost: string; limits: string }>;
+    };
     toolsLead: string;
     toolKind: { skill: string; mcp: string };
     toolInstall: string;
@@ -891,6 +921,133 @@ export const translations: Record<Lang, Translations> = {
       },
       tabSave: "Sparen",
       tabTools: "Erweiterungen",
+      tabAdvisor: "Berater",
+      advisor: {
+        lead: "5 Fragen zu deiner Aufgabe gegen unser Playbook. Alles läuft lokal in diesem Tab — kein Prompt verlässt deinen Rechner.",
+        privacyNote: "Wir speichern weder Antworten noch Prompts. Die Kopiervorlage fügst du bei Bedarf selbst in deine eigene KI ein.",
+        taskLabel: "Aufgabentyp",
+        privacyLabel: "Datenschutz",
+        privacyOptions: { normal: "Normal", sensitive: "Sensible Daten" },
+        urgencyLabel: "Zeitdruck",
+        urgencyOptions: { now: "Sofort / interaktiv", batch: "Nicht eilig (Batch)" },
+        hardwareLabel: "Hardware",
+        hardwareOptions: { cloud: "Cloud / Laptop", "local-gpu": "Lokale GPU / viel RAM" },
+        qualityLabel: "Qualität",
+        qualityOptions: { balanced: "Ausgewogen", max: "Maximal prüfen" },
+        resultTitle: "Empfohlener Weg",
+        modelClassLabel: "Modellklasse",
+        modelClassNames: {
+          small: "Kleines Modell",
+          mid: "Mittleres Modell",
+          large: "Großes Modell",
+          local: "Lokales Modell",
+          specialist: "Spezialwerkzeug (MCP)",
+        },
+        toolsLabel: "Werkzeuge",
+        costLabel: "Kosten-Einordnung",
+        limitsLabel: "Grenzen",
+        flagLabels: {
+          "prefer-local": "Sensible Daten oder Massenarbeit: möglichst lokal (z. B. Ollama) statt in der Cloud ausführen.",
+          "use-batch": "Nicht eilig: über die Batch-Schnittstelle mit ca. 50 % API-Rabatt einplanen.",
+          "verify-quality": "Qualität zuerst: erst an 10–20 Beispielen testen und das Ergebnis kritisch prüfen.",
+          "check-hardware": "Hinweis: Ohne lokale GPU prüfen, ob der Rechner das lokale Modell flüssig trägt, sonst EU-Datenresidenz nutzen.",
+        },
+        promptTitle: "Kopiervorlage für deine eigene KI",
+        promptHint: "Bleibt in deinem Browser — kopieren und in deiner eigenen KI-Sitzung einfügen.",
+        catalogSummary: "Alle 12 Playbook-Einträge ansehen",
+        templatesTitle: "Routing & Konfigurationsvorlagen (R0 / R1)",
+        templates: {
+          routing: "Routing-Block für CLAUDE.md / AGENTS.md",
+          subagent: "Unteragent auf kleines Modell begrenzen (YAML-Kopf)",
+          context: "Kontext & Denkaufwand in der Sitzung schlank halten",
+        },
+        routersTitle: "Fertige Router statt eigenem Proxy (R3)",
+        routersLead: "Wir bauen ausdrücklich keinen eigenen Proxy (er müsste API-Schlüssel und alle Prompts sehen). Wenn du automatisches Routing brauchst, schau dir bestehende Werkzeuge an — in der Regel für API-Schlüssel, nicht für Pauschal-Abos.",
+        routers: {
+          litellm: {
+            name: "LiteLLM Auto-Router (selbst gehostet)",
+            text: "Open Source und lokal/selbst betreibbar; du behältst die Kontrolle, musst aber eigene Regeln und Tests pflegen.",
+          },
+          openrouter: {
+            name: "OpenRouter (verwaltet)",
+            text: "Verwalteter Router für viele Anbieter (ca. 5–5,5 % Aufschlag laut Doku). Ein externer Dienst sieht deine Anfragen.",
+          },
+        },
+        entries: {
+          "code-feature": {
+            title: "Neue Funktion in bestehendem Projekt",
+            way: "Erst einen Plan erstellen, dann mit dem mittleren Modell Schritt für Schritt umsetzen und testen.",
+            cost: "Mittlere API-Stufe statt Spitzenmodell spart ein Vielfaches bei gleichem Ablauf.",
+            limits: "Bei sehr unklaren Architekturentscheidungen vorher kurz mit dem großen Modell planen.",
+          },
+          bugfix: {
+            title: "Schwerer Fehler / Debugging",
+            way: "Fehler erst systematisch eingrenzen (Logs, Reproduktion), dann das große Modell mit engem Kontext ansetzen.",
+            cost: "Kleiner, sauberer Kontext schlägt langes Raten im teuren Verlauf.",
+            limits: "Ohne klare Reproduktion dreht auch das größte Modell Schleifen.",
+          },
+          "refactor-bulk": {
+            title: "Großes Umbenennen oder Umbau im Code",
+            way: "Deterministische Teile per Skript, Codemod oder Linter erledigen; kleines Modell nur für Sonderfälle.",
+            cost: "Ein Skript kostet einmal Tokens statt bei jeder der 200 Dateien.",
+            limits: "Vorher Git-Status prüfen und nach dem Lauf Tests ausführen.",
+          },
+          research: {
+            title: "Recherche mit vielen Quellen",
+            way: "Parallele Suchen in Unteragenten mit kleinem Modell starten, nur die Zusammenfassung vom mittleren Modell schreiben lassen.",
+            cost: "Suchrauschen bleibt aus dem Hauptkontext.",
+            limits: "Agenten-Teams mit vielen Parallelläufen nicht unkontrolliert multiplizieren.",
+          },
+          "images-bulk": {
+            title: "Viele Bilder in niedriger Auflösung",
+            way: "Lokales Vision-Modell (Ollama oder LM Studio) für den Massenlauf; nur unklare Fälle an ein großes Modell geben.",
+            cost: "Strom statt Cloud-Tokens.",
+            limits: "Braucht ausreichend RAM/GPU; Qualität zuerst an 20 Beispielen testen.",
+          },
+          "text-bulk": {
+            title: "Massenhafte Textklassifikation (nicht eilig)",
+            way: "Asynchron über die Batch-API laufen lassen oder lokal klassifizieren.",
+            cost: "Anthropic Batch-API bietet 50 % Rabatt auf Eingabe und Ausgabe.",
+            limits: "Gilt für API-Nutzung (nicht Pauschal-Abos) und liefert Ergebnisse zeitversetzt.",
+          },
+          video: {
+            title: "Längeres Video erzeugen",
+            way: "Das Sprachmodell schreibt Drehbuch und Prompts; ein Video-Werkzeug über MCP erzeugt die Clips.",
+            cost: "Spezialdienst erledigt das Rendering statt teurer Text-Umwege.",
+            limits: "Video-Dienst hat eigene Kosten und Kontolimits.",
+          },
+          "three-d": {
+            title: "3D-Modell oder Szene bauen",
+            way: "Blender direkt über MCP steuern, statt Geometrie als rohen Text zu beschreiben.",
+            cost: "Weniger Korrekturschleifen und präzisere Szenenänderungen.",
+            limits: "Erfordert lokal laufendes Blender mit aktivem MCP-Addon.",
+          },
+          "ui-design": {
+            title: "UI-Entwurf umsetzen",
+            way: "Design-Kontext strukturiert aus Figma MCP holen und mit UI-Skills umsetzen.",
+            cost: "Weniger Anpassungsrunden gegenüber dem Raten aus Screenshots.",
+            limits: "Auf konsistente Design-Tokens im eigenen Projekt achten.",
+          },
+          database: {
+            title: "Datenbank-Änderung / Migration",
+            way: "Neue Migration mit Rollback-Test sauber prüfen, statt live herumzuprobieren.",
+            cost: "Vermeidet teure Fehlerschleifen an der Live-Datenbank.",
+            limits: "Vor Live-Migrationen Backups und Zugriffsrechte explizit prüfen.",
+          },
+          documents: {
+            title: "Dokument, Tabelle oder Folien",
+            way: "Fertige Dateien direkt über Dokument-Skills erzeugen statt Inhalte von Hand zu kopieren.",
+            cost: "Einmalige Erstellung statt mehrfachem Formatierungs-Pingpong.",
+            limits: "Layout und Zahlen nach dem Export immer kurz sichten.",
+          },
+          sensitive: {
+            title: "Sensible Daten verarbeiten",
+            way: "Lokales Modell einsetzen oder streng auf EU-Datenresidenz / Null-Aufbewahrung achten.",
+            cost: "Lokal fallen nur Stromkosten an; Daten verlassen das Gerät nicht.",
+            limits: "Qualität kleiner lokaler Modelle vorab an Beispieldaten verifizieren.",
+          },
+        },
+      },
       toolsLead: "Eine allgemeine Auswahl, keine Rangliste. Mehr ist nicht besser: Jede aktive Erweiterung belegt Platz im Kontext. Bei Skills lädt beim Start nur die Beschreibung, der Rest erst bei Gebrauch. Bei MCP-Servern lädt nach der Claude-Code-Doku zunächst nur der Name der Werkzeuge. Was du nicht nutzt, schaltest du ab.",
       toolKind: { skill: "Skill / Plugin", mcp: "MCP-Server" },
       toolInstall: "Installieren",
@@ -1633,6 +1790,133 @@ export const translations: Record<Lang, Translations> = {
       },
       tabSave: "Saving",
       tabTools: "Extensions",
+      tabAdvisor: "Advisor",
+      advisor: {
+        lead: "5 quick questions matched against our Playbook. Everything runs locally in this tab — no prompt ever leaves your machine.",
+        privacyNote: "We store neither your answers nor any prompts. Paste the generated prompt into your own AI if you want deeper analysis.",
+        taskLabel: "Task type",
+        privacyLabel: "Privacy",
+        privacyOptions: { normal: "Normal", sensitive: "Sensitive data" },
+        urgencyLabel: "Urgency",
+        urgencyOptions: { now: "Interactive / now", batch: "Not urgent (batch)" },
+        hardwareLabel: "Hardware",
+        hardwareOptions: { cloud: "Cloud / laptop", "local-gpu": "Local GPU / ample RAM" },
+        qualityLabel: "Quality bar",
+        qualityOptions: { balanced: "Balanced", max: "Max / verify" },
+        resultTitle: "Recommended path",
+        modelClassLabel: "Model class",
+        modelClassNames: {
+          small: "Small model",
+          mid: "Mid-tier model",
+          large: "Large model",
+          local: "Local model",
+          specialist: "Specialist tool (MCP)",
+        },
+        toolsLabel: "Tools",
+        costLabel: "Cost framing",
+        limitsLabel: "Limits",
+        flagLabels: {
+          "prefer-local": "Sensitive data or bulk work: prefer running locally (e.g. Ollama) instead of sending to cloud APIs.",
+          "use-batch": "Not urgent: schedule via a Batch API for roughly 50% off input and output prices.",
+          "verify-quality": "Quality first: test on 10–20 samples first and review the output carefully.",
+          "check-hardware": "Note: without a local GPU, verify your machine handles the local model smoothly, or stick to EU data residency.",
+        },
+        promptTitle: "Copyable prompt for your own AI",
+        promptHint: "Stays in your browser — copy and paste into your own AI session.",
+        catalogSummary: "Browse all 12 Playbook entries",
+        templatesTitle: "Routing & config templates (R0 / R1)",
+        templates: {
+          routing: "Routing block for CLAUDE.md / AGENTS.md",
+          subagent: "Pin helper sub-agents to a small model (YAML frontmatter)",
+          context: "Keep session context and thinking effort lean",
+        },
+        routersTitle: "Existing routers instead of a custom proxy (R3)",
+        routersLead: "We intentionally do not build a proxy (it would see API keys and every prompt). If you want automatic routing, evaluate existing tools — note they generally require API keys, not flat-rate subscriptions.",
+        routers: {
+          litellm: {
+            name: "LiteLLM Auto-Router (self-hosted)",
+            text: "Open-source and self-hostable so prompts stay in your own setup, though you maintain the rules and evals yourself.",
+          },
+          openrouter: {
+            name: "OpenRouter (managed)",
+            text: "Managed multi-provider router (~5–5.5% markup per docs). An external service sees your requests.",
+          },
+        },
+        entries: {
+          "code-feature": {
+            title: "New feature in an existing project",
+            way: "Write and review a plan first, then implement step by step on a mid-tier model with tests.",
+            cost: "Mid-tier pricing is a fraction of top-tier models for well-scoped steps.",
+            limits: "Use a large model briefly upfront if the architecture is still ambiguous.",
+          },
+          bugfix: {
+            title: "Hard bug / debugging",
+            way: "Isolate the failure systematically first (logs, repro), then run a large model with a narrow context.",
+            cost: "A small, clean context beats expensive guessing loops.",
+            limits: "Without a reliable repro, even the largest model will spin.",
+          },
+          "refactor-bulk": {
+            title: "Large rename or bulk code refactor",
+            way: "Handle deterministic edits via script, codemod, or linter; reserve a small model for edge cases.",
+            cost: "A script costs tokens once instead of across 200 separate files.",
+            limits: "Check git status beforehand and run the full test suite afterwards.",
+          },
+          research: {
+            title: "Multi-source research",
+            way: "Fan out searches in small-model sub-agents and synthesise only the findings in a mid-tier model.",
+            cost: "Keeps noisy search transcripts out of the main context window.",
+            limits: "Avoid spawning large parallel agent teams unless the subtasks are truly independent.",
+          },
+          "images-bulk": {
+            title: "Many low-resolution images",
+            way: "Run a local vision model (Ollama or LM Studio) for the bulk pass and escalate only unclear items.",
+            cost: "Costs electricity instead of cloud tokens.",
+            limits: "Requires sufficient RAM/GPU; test quality on 20 samples first.",
+          },
+          "text-bulk": {
+            title: "Bulk text classification (not urgent)",
+            way: "Submit asynchronously via a Batch API or classify locally.",
+            cost: "Anthropic's Batch API gives 50% off input and output tokens.",
+            limits: "Applies to API billing (not flat subscriptions) with deferred turnaround.",
+          },
+          video: {
+            title: "Longer video generation",
+            way: "Let the language model write script and prompts while a dedicated video service via MCP renders clips.",
+            cost: "Specialist tooling generates media without bloated text round-trips.",
+            limits: "External video services carry their own pricing and quotas.",
+          },
+          "three-d": {
+            title: "3D model or scene building",
+            way: "Drive Blender directly through an MCP server instead of describing geometry in plain text.",
+            cost: "Fewer rework loops and exact scene manipulation.",
+            limits: "Requires Blender running locally with the MCP bridge enabled.",
+          },
+          "ui-design": {
+            title: "UI design to code",
+            way: "Pull structured design context via Figma MCP and build with UI skills rather than guessing from screenshots.",
+            cost: "Cuts down visual tweak loops.",
+            limits: "Align generated styles with your project's own tokens.",
+          },
+          database: {
+            title: "Database change / migration",
+            way: "Author a versioned migration and verify with a rollback test instead of trial-and-error.",
+            cost: "Prevents costly repair cycles on live schemas.",
+            limits: "Always confirm permissions and backups before applying to production.",
+          },
+          documents: {
+            title: "Document, spreadsheet, or slides",
+            way: "Generate finished files directly with document skills instead of copying text back and forth.",
+            cost: "One clean pass instead of repeated formatting prompts.",
+            limits: "Always spot-check formulas and layout after export.",
+          },
+          sensitive: {
+            title: "Sensitive data processing",
+            way: "Use a local model or a provider configuration with strict EU residency / zero retention.",
+            cost: "Local inference uses only power and never leaves your machine.",
+            limits: "Validate output quality of smaller local models on sample records first.",
+          },
+        },
+      },
       toolsLead: "A general pick, not a ranking. More is not better: every active extension takes room in the context. For skills only the description loads at start, the rest when used. For MCP servers, per the Claude Code docs, only the tool names load first. Switch off what you do not use.",
       toolKind: { skill: "Skill / plugin", mcp: "MCP server" },
       toolInstall: "Install",
