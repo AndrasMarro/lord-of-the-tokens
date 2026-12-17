@@ -9,25 +9,35 @@ import type { UsageRow } from "./parseLogs";
  * (the leaderboard) are deliberately never stored: they can be set to private at any time.
  */
 const DB = "lott";
+const DB_VERSION = 2;
 const STORE = "kv";
+export const FOLDERS_STORE = "folders";
 
 export type OwnCache = { userId: string; savedAt: number; rows: DailyRow[]; profile: unknown };
 export type Queue = { userId: string; rows: UsageRow[] };
 
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB, 1);
-    req.onupgradeneeded = () => req.result.createObjectStore(STORE);
+    const req = indexedDB.open(DB, DB_VERSION);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
+      if (!db.objectStoreNames.contains(FOLDERS_STORE)) db.createObjectStore(FOLDERS_STORE);
+    };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
 }
 
-async function run<T>(mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+export async function runStore<T>(
+  store: string,
+  mode: IDBTransactionMode,
+  f: (s: IDBObjectStore) => IDBRequest<T>,
+): Promise<T> {
   const db = await open();
   try {
     return await new Promise<T>((resolve, reject) => {
-      const req = f(db.transaction(STORE, mode).objectStore(STORE));
+      const req = f(db.transaction(store, mode).objectStore(store));
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
     });
@@ -37,9 +47,9 @@ async function run<T>(mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBReq
 }
 
 // Every call is best effort: a browser without IndexedDB (or in private mode) just has no offline help.
-const get = <T,>(key: string) => run<T | undefined>("readonly", (s) => s.get(key)).catch(() => undefined);
-const put = (key: string, value: unknown) => run("readwrite", (s) => s.put(value, key)).then(() => undefined, () => undefined);
-const del = (key: string) => run("readwrite", (s) => s.delete(key)).then(() => undefined, () => undefined);
+const get = <T,>(key: string) => runStore<T | undefined>(STORE, "readonly", (s) => s.get(key)).catch(() => undefined);
+const put = (key: string, value: unknown) => runStore(STORE, "readwrite", (s) => s.put(value, key)).then(() => undefined, () => undefined);
+const del = (key: string) => runStore(STORE, "readwrite", (s) => s.delete(key)).then(() => undefined, () => undefined);
 
 export const saveOwn = (userId: string, rows: DailyRow[], profile: unknown) => put("own", { userId, savedAt: Date.now(), rows, profile } satisfies OwnCache);
 

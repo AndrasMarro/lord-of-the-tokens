@@ -1,3 +1,4 @@
+import { FOLDERS_STORE, runStore } from "./offlineCache";
 import { isUsageLog } from "./parseLogs";
 
 /**
@@ -14,22 +15,10 @@ export type Dir = FileSystemDirectoryHandle & {
 
 export const canRememberFolders = typeof window !== "undefined" && "showDirectoryPicker" in window && typeof indexedDB !== "undefined";
 
-const DB = "lott";
-const STORE = "folders";
 const KEY = "dirs";
 
-function idb<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const open = indexedDB.open(DB, 1);
-    open.onupgradeneeded = () => open.result.createObjectStore(STORE);
-    open.onerror = () => reject(open.error);
-    open.onsuccess = () => {
-      const req = run(open.result.transaction(STORE, mode).objectStore(STORE));
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    };
-  });
-}
+const idb = <T,>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<T>) =>
+  runStore(FOLDERS_STORE, mode, run);
 
 export const loadFolders = (): Promise<Dir[]> => idb<Dir[] | undefined>("readonly", (s) => s.get(KEY)).then((v) => v ?? []);
 export const forgetFolders = (): Promise<unknown> => idb("readwrite", (s) => s.put([], KEY));
