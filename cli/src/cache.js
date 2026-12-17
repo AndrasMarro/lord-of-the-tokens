@@ -14,19 +14,19 @@ function cachePath() {
 }
 
 /**
- * Loads the per-file parse cache. A missing, corrupt or outdated file gives an empty cache.
+ * Loads a versioned per-file parse cache. A missing, corrupt or outdated file gives an empty cache.
  * `prev` holds the stored entries, `next` collects this run's entries, `touched` the re-parsed dates,
  * and `dirty` tracks whether the cache needs to be written back to disk.
- * @param {{full?: boolean, filePath?: string}} [opts] full ignores the stored entries
+ * @param {{full?: boolean, filePath?: string, version?: number}} [opts] full ignores the stored entries
  * @returns {Promise<{prev: Record<string, any>, next: Record<string, any>, touched: Set<string>, dirty: boolean}>}
  */
-export async function loadCache({ full = false, filePath = cachePath() } = {}) {
+export async function loadCache({ full = false, filePath = cachePath(), version = CACHE_VERSION } = {}) {
   const cache = { prev: {}, next: {}, touched: new Set(), dirty: full };
   if (full) return cache;
   try {
     const parsed = JSON.parse(await fs.readFile(filePath, "utf8"));
     if (
-      parsed?.version === CACHE_VERSION &&
+      parsed?.version === version &&
       parsed.files &&
       typeof parsed.files === "object" &&
       !Array.isArray(parsed.files)
@@ -61,11 +61,12 @@ export function isCacheDirty(cache) {
  * The temp file plus rename keeps a concurrent hook and timer from leaving half a file.
  * @param {{next: object}} cache
  * @param {string} [filePath]
+ * @param {number} [version]
  */
-export async function saveCache(cache, filePath = cachePath()) {
+export async function saveCache(cache, filePath = cachePath(), version = CACHE_VERSION) {
   await fs.mkdir(path.dirname(filePath), { recursive: true, mode: 0o700 });
   const tmp = `${filePath}.${process.pid}.tmp`;
-  await fs.writeFile(tmp, JSON.stringify({ version: CACHE_VERSION, files: cache.next }), {
+  await fs.writeFile(tmp, JSON.stringify({ version, files: cache.next }), {
     encoding: "utf8",
     mode: 0o600,
   });

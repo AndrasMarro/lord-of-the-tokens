@@ -8,6 +8,7 @@ import {
   formatSpan,
   sessionLimitDelta,
 } from "../../shared/limits.js";
+import { isCacheDirty, loadCache, saveCache } from "./cache.js";
 import { configPath } from "./config.js";
 import { paint } from "./daily.js";
 import { collectFiles, defaultCodexRoot } from "./parse.js";
@@ -39,38 +40,14 @@ export function claudeWindows(status) {
   });
 }
 
-async function loadCodexLimitCache(file) {
-  try {
-    const parsed = JSON.parse(await fs.readFile(file, "utf8"));
-    if (parsed && parsed.version === CODEX_CACHE_VERSION && parsed.files && typeof parsed.files === "object") {
-      return parsed.files;
-    }
-  } catch {
-    // missing or corrupt cache
-  }
-  return {};
-}
-
-async function saveCodexLimitCache(filesMap, file) {
-  try {
-    await fs.mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
-    await fs.writeFile(file, JSON.stringify({ version: CODEX_CACHE_VERSION, files: filesMap }), {
-      encoding: "utf8",
-      mode: 0o600,
-    });
-  } catch {
-    // best-effort cache
-  }
-}
-
 /** The newest Codex reading plus per-session deltas for the most recent sessions (mtime/size cached). */
 export async function latestCodexLimits(root = defaultCodexRoot(), cacheFile = codexCachePath()) {
   const files = (await collectFiles(root, (name) => name.endsWith(".jsonl"))).sort().reverse().slice(0, 10);
   if (files.length === 0) return null;
 
-  const prevCache = cacheFile ? await loadCodexLimitCache(cacheFile) : {};
-  const nextCache = {};
-  let cacheDirty = false;
+  const cache = cacheFile
+    ? await loadCache({ filePath: cacheFile, version: CODEX_CACHE_VERSION })
+    : { prev: {}, next: {}, dirty: false };
   let best = null;
   const sessions = [];
 
@@ -81,7 +58,7 @@ export async function latestCodexLimits(root = defaultCodexRoot(), cacheFile = c
     } catch {
       continue;
     }
-    const hit = prevCache[file];
+    const hit = cache.prev[file];
     let entry;
     if (hit && hit.mtimeMs === stat.mtimeMs && hit.size === stat.size) {
       entry = hit;
@@ -111,15 +88,15 @@ export async function latestCodexLimits(root = defaultCodexRoot(), cacheFile = c
         best: fileBest,
         delta: sessionLimitDelta(events),
       };
-      cacheDirty = true;
+      cache.dirty = true;
     }
-    nextCache[file] = entry;
+    cache.next[file] = entry;
     if (entry.best && (!best || entry.best.updatedAt > best.updatedAt)) best = entry.best;
     if (entry.delta) sessions.push(entry.delta);
   }
 
-  if (cacheFile && (cacheDirty || Object.keys(prevCache).length !== Object.keys(nextCache).length)) {
-    await saveCodexLimitCache(nextCache, cacheFile);
+  if (cacheFile && isCacheDirty(cache)) {
+    await saveCache(cache, cacheFile, CODEX_CACHE_VERSION).catch(() => {});
   }
 
   if (!best) return null;
