@@ -24,7 +24,17 @@ function open(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
       if (!db.objectStoreNames.contains(FOLDERS_STORE)) db.createObjectStore(FOLDERS_STORE);
     };
-    req.onsuccess = () => resolve(req.result);
+    // An old tab still holding a v1 connection blocks the upgrade; fail fast so callers fall back to the network instead of hanging.
+    let blocked = false;
+    req.onblocked = () => {
+      blocked = true;
+      reject(new Error("IndexedDB upgrade blocked by another tab"));
+    };
+    req.onsuccess = () => {
+      if (blocked) return req.result.close(); // caller already gave up
+      req.result.onversionchange = () => req.result.close();
+      resolve(req.result);
+    };
     req.onerror = () => reject(req.error);
   });
 }
