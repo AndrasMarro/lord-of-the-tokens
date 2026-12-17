@@ -389,11 +389,15 @@ export default function App() {
   const coachRows = useMemo(() => rowsInRange(rows, "30d", todayZurich), [rows, todayZurich]);
   const coachSummary = useMemo(() => coachOf(coachRows), [coachRows]);
   const cost = useMemo(() => costOf(shownRows), [shownRows]);
-  const yearSeries = useMemo(() => toSeries(shownRows, 371, todayZurich), [shownRows, todayZurich]);
-  const yearTools = useMemo(
-    () => toBreakdown(rows.filter((r) => r.date > new Date(Date.parse(todayZurich) - 371 * 86_400_000).toISOString().slice(0, 10))).byTool,
-    [rows, todayZurich],
+  const yearSeries = useMemo(
+    () => (range === "all" ? toSeries(shownRows, 371, todayZurich) : []),
+    [range, shownRows, todayZurich],
   );
+  const yearTools = useMemo(() => {
+    if (range !== "all") return [];
+    const cutoff = new Date(Date.parse(todayZurich) - 371 * 86_400_000).toISOString().slice(0, 10);
+    return toBreakdown(rows.filter((r) => r.date > cutoff)).byTool;
+  }, [range, rows, todayZurich]);
   const eco = useMemo(() => ecoOf(rangeRows), [rangeRows]);
   const newestDay = useMemo(() => rows.reduce<string | null>((m, r) => (m === null || r.date > m ? r.date : m), null), [rows]);
   const todayTokens = series[series.length - 1]?.tokens ?? 0;
