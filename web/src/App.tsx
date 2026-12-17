@@ -657,75 +657,81 @@ export default function App() {
 
         {isAuthenticated && (
           <Suspense fallback={null}>
-            <Tour
-              lang={lang}
-              open={tourOpen}
-              os={os}
-              onChangeOs={setOs}
-              onStep={(id: StepId) => {
-                const page = TOUR_STEPS.find((s) => s.id === id)?.route;
-                if (page && page !== route) navigate(page);
-                if (id === "folder" || id === "dialog") {
-                  setSyncExpanded(true);
-                  setSyncTab("manual");
-                }
-              }}
-              onClose={() => setTourOpen(false)}
-            />
-            <EcoModal lang={lang} open={ecoOpen} rows={rangeRows} rangeName={rangeNames[range]} onClose={() => setEcoOpen(false)} />
-            <CostModal lang={lang} open={costOpen} rows={shownRows} rangeName={rangeNames[range]} onClose={() => setCostOpen(false)} />
-            <CoachModal lang={lang} open={coachOpen} rows={coachRows} today={todayZurich} onSelectDay={setSelectedDay} loadHours={loadCoachHours} onClose={() => setCoachOpen(false)} />
-            <DayDetail lang={lang} date={selectedDay} rows={rows} loadHours={loadHours} onClose={() => setSelectedDay(null)} />
-            <ProfileModal lang={lang} theme={theme} entry={selectedProfile} titles={selectedProfile ? titlesOf(lords, selectedProfile.user_id).map((l) => l.title) : []} loadUsage={loadProfileUsage} onClose={() => setSelectedProfile(null)} />
-            <Tutorial
-              lang={lang}
-              open={tutorialOpen}
-              onClose={closeTutorial}
-              os={os}
-              detectedOS={detectedOS}
-              onChangeOs={setOs}
-              importing={importing}
-              importStatus={importStatus}
-              onFolderPicked={handleFolderPicked}
-              onStartTour={() => {
-                closeTutorial();
-                navigate("overview");
-                setTourOpen(true);
-              }}
-              syncToken={syncToken}
-              creatingToken={creatingToken}
-              onCreateToken={handleCreateToken}
-              loginCommand={loginCommand}
-              copied={copied}
-              onCopyCommand={handleCopyCommand}
-            />
-            <AccountSettings
-              lang={lang}
-              open={settingsOpen}
-              onClose={() => setSettingsOpen(false)}
-              displayName={displayName}
-              avatarUrl={avatarUrl}
-              visibility={profile?.visibility}
-              savingVisibility={savingVisibility}
-              onChangeVisibility={handleChangeVisibility}
-              subscriptions={profile?.subscriptions}
-              savingSubscriptions={savingSubscriptions}
-              onChangeSubscriptions={handleChangeSubscriptions}
-              detectedPlan={detectedPlan}
-              tools={toolSummaries(rows, profile?.blocked_tools)}
-              toolsRange={rangeNames[loadAll ? "all" : "30d"]}
-              busyTool={busyTool}
-              toolStatus={toolStatus}
-              onDeleteTool={handleDeleteTool}
-              onAllowTool={handleAllowTool}
-              connections={connections}
-              titles={myTitles}
-              exporting={exporting}
-              exportFailed={exportFailed}
-              onExport={handleExport}
-              deleting={deletingAccount}
-              onDelete={handleDeleteAccount}
-            />
+            {tourOpen && (
+              <Tour
+                lang={lang}
+                open={tourOpen}
+                os={os}
+                onChangeOs={setOs}
+                onStep={(id: StepId) => {
+                  const page = TOUR_STEPS.find((s) => s.id === id)?.route;
+                  if (page && page !== route) navigate(page);
+                  if (id === "folder" || id === "dialog") {
+                    setSyncExpanded(true);
+                    setSyncTab("manual");
+                  }
+                }}
+                onClose={() => setTourOpen(false)}
+              />
+            )}
+            {ecoOpen && <EcoModal lang={lang} open={ecoOpen} rows={rangeRows} rangeName={rangeNames[range]} onClose={() => setEcoOpen(false)} />}
+            {costOpen && <CostModal lang={lang} open={costOpen} rows={shownRows} rangeName={rangeNames[range]} onClose={() => setCostOpen(false)} />}
+            {coachOpen && <CoachModal lang={lang} open={coachOpen} rows={coachRows} today={todayZurich} onSelectDay={setSelectedDay} loadHours={loadCoachHours} onClose={() => setCoachOpen(false)} />}
+            {selectedDay !== null && <DayDetail lang={lang} date={selectedDay} rows={rows} loadHours={loadHours} onClose={() => setSelectedDay(null)} />}
+            {selectedProfile !== null && <ProfileModal lang={lang} theme={theme} entry={selectedProfile} titles={titlesOf(lords, selectedProfile.user_id).map((l) => l.title)} loadUsage={loadProfileUsage} onClose={() => setSelectedProfile(null)} />}
+            {tutorialOpen && (
+              <Tutorial
+                lang={lang}
+                open={tutorialOpen}
+                onClose={closeTutorial}
+                os={os}
+                detectedOS={detectedOS}
+                onChangeOs={setOs}
+                importing={importing}
+                importStatus={importStatus}
+                onFolderPicked={handleFolderPicked}
+                onStartTour={() => {
+                  closeTutorial();
+                  navigate("overview");
+                  setTourOpen(true);
+                }}
+                syncToken={syncToken}
+                creatingToken={creatingToken}
+                onCreateToken={handleCreateToken}
+                loginCommand={loginCommand}
+                copied={copied}
+                onCopyCommand={handleCopyCommand}
+              />
+            )}
+            {settingsOpen && (
+              <AccountSettings
+                lang={lang}
+                open={settingsOpen}
+                onClose={() => setSettingsOpen(false)}
+                displayName={displayName}
+                avatarUrl={avatarUrl}
+                visibility={profile?.visibility}
+                savingVisibility={savingVisibility}
+                onChangeVisibility={handleChangeVisibility}
+                subscriptions={profile?.subscriptions}
+                savingSubscriptions={savingSubscriptions}
+                onChangeSubscriptions={handleChangeSubscriptions}
+                detectedPlan={detectedPlan}
+                tools={toolSummaries(rows, profile?.blocked_tools)}
+                toolsRange={rangeNames[loadAll ? "all" : "30d"]}
+                busyTool={busyTool}
+                toolStatus={toolStatus}
+                onDeleteTool={handleDeleteTool}
+                onAllowTool={handleAllowTool}
+                connections={connections}
+                titles={myTitles}
+                exporting={exporting}
+                exportFailed={exportFailed}
+                onExport={handleExport}
+                deleting={deletingAccount}
+                onDelete={handleDeleteAccount}
+              />
+            )}
           </Suspense>
         )}
 

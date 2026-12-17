@@ -107,9 +107,11 @@ export function LocalView({ lang, theme, onLogin }: Props) {
         <UsageBarChart series={series} lang={lang} theme={theme} />
       </section>
       <UsageBreakdown rows={last30} lang={lang} />
-      <Suspense fallback={null}>
-        <CoachModal lang={lang} open={coachOpen} rows={last30} today={today} loadHours={loadLocalHours} onClose={() => setCoachOpen(false)} />
-      </Suspense>
+      {coachOpen && (
+        <Suspense fallback={null}>
+          <CoachModal lang={lang} open={coachOpen} rows={last30} today={today} loadHours={loadLocalHours} onClose={() => setCoachOpen(false)} />
+        </Suspense>
+      )}
     </>
   );
 }
