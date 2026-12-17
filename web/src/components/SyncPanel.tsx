@@ -1,7 +1,41 @@
-import type { ChangeEvent } from "react";
+import type { ChangeEvent, ReactNode } from "react";
 import { translations, type Lang } from "../i18n";
 import type { OS } from "../os";
 import "../sync.css";
+
+export function OsSwitch({ lang, os, onChangeOs }: { lang: Lang; os: OS; onChangeOs: (os: OS) => void }) {
+  const t = translations[lang].tutorial;
+  return (
+    <div className="segmented" role="radiogroup" aria-label={t.osLabel}>
+      {(["linux", "mac", "windows"] as const).map((o) => (
+        <button key={o} type="button" role="radio" aria-checked={os === o} className={`seg-btn ${os === o ? "seg-btn-active" : ""}`} onClick={() => onChangeOs(o)}>
+          {t.osNames[o]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function TokenReveal(p: {
+  warning: string;
+  command: string;
+  copied: boolean;
+  copyLabel: string;
+  copiedLabel: string;
+  onCopy: () => void;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="token-reveal" role="status">
+      <p className="token-warning">{p.warning}</p>
+      {p.children}
+      <pre className="code-block">{p.command}</pre>
+      <button className="btn btn-secondary" onClick={p.onCopy}>
+        {p.copied ? p.copiedLabel : p.copyLabel}
+      </button>
+    </div>
+  );
+}
 
 type SyncPanelProps = {
   lang: Lang;
@@ -129,27 +163,16 @@ export function SyncPanel({
               <p className="muted">{t.tokenReplacesOld}</p>
 
               {syncToken && (
-                <div className="token-reveal" role="status">
-                  <p className="token-warning">{t.tokenOneTimeWarning}</p>
-                  <div className="segmented" role="radiogroup" aria-label={t.tutorial.osLabel}>
-                    {(["linux", "mac", "windows"] as const).map((o) => (
-                      <button
-                        key={o}
-                        type="button"
-                        role="radio"
-                        aria-checked={os === o}
-                        className={`seg-btn ${os === o ? "seg-btn-active" : ""}`}
-                        onClick={() => onChangeOs(o)}
-                      >
-                        {t.tutorial.osNames[o]}
-                      </button>
-                    ))}
-                  </div>
-                  <pre className="code-block">{loginCommand}</pre>
-                  <button className="btn btn-secondary" onClick={onCopyCommand}>
-                    {copied ? t.copiedCommand : t.copyCommand}
-                  </button>
-                </div>
+                <TokenReveal
+                  warning={t.tokenOneTimeWarning}
+                  command={loginCommand}
+                  copied={copied}
+                  copyLabel={t.copyCommand}
+                  copiedLabel={t.copiedCommand}
+                  onCopy={onCopyCommand}
+                >
+                  <OsSwitch lang={lang} os={os} onChangeOs={onChangeOs} />
+                </TokenReveal>
               )}
             </div>
           ) : (

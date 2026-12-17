@@ -2,7 +2,7 @@ import { useState, type ChangeEvent } from "react";
 import { translations, type Lang } from "../i18n";
 import { cliCommand, logPaths, type OS } from "../os";
 import { Modal } from "./Modal";
-import "../sync.css";
+import { OsSwitch, TokenReveal } from "./SyncPanel";
 import { TOOL_LABELS } from "../format";
 
 type Props = {
@@ -25,7 +25,6 @@ type Props = {
 };
 
 const STEPS = 5;
-const OSES: OS[] = ["linux", "mac", "windows"];
 
 function Body(p: Props) {
   const t = translations[p.lang].tutorial;
@@ -51,20 +50,7 @@ function Body(p: Props) {
       {(step === 2 || step === 3) && (
         <div className="tut-os">
           <span className="muted">{t.osLabel}:</span>
-          <div className="segmented" role="radiogroup" aria-label={t.osLabel}>
-            {OSES.map((o) => (
-              <button
-                key={o}
-                type="button"
-                role="radio"
-                aria-checked={p.os === o}
-                className={`seg-btn ${p.os === o ? "seg-btn-active" : ""}`}
-                onClick={() => p.onChangeOs(o)}
-              >
-                {t.osNames[o]}
-              </button>
-            ))}
-          </div>
+          <OsSwitch lang={p.lang} os={p.os} onChangeOs={p.onChangeOs} />
           {p.os === p.detectedOS && <span className="muted tut-detected">{t.osDetected}</span>}
         </div>
       )}
@@ -136,13 +122,14 @@ function Body(p: Props) {
             {p.creatingToken ? t.auto.creating : t.auto.create}
           </button>
           {p.syncToken && (
-            <div className="token-reveal" role="status">
-              <p className="token-warning">{t.auto.tokenNote}</p>
-              <pre className="code-block">{p.loginCommand}</pre>
-              <button className="btn btn-secondary" onClick={p.onCopyCommand}>
-                {p.copied ? t.auto.copied : t.auto.copy}
-              </button>
-            </div>
+            <TokenReveal
+              warning={t.auto.tokenNote}
+              command={p.loginCommand}
+              copied={p.copied}
+              copyLabel={t.auto.copy}
+              copiedLabel={t.auto.copied}
+              onCopy={p.onCopyCommand}
+            />
           )}
           <h4 className="tut-sub">{t.auto.laterTitle}</h4>
           <ul className="tut-later">

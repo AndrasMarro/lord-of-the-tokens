@@ -15,6 +15,9 @@ export function codexPlanType(rl) {
   return typeof raw === "string" && raw.trim() ? raw.trim().toLowerCase() : null;
 }
 
+/** Capitalizes a Codex `plan_type` slug (e.g. "plus" → "Plus"), or "" when absent. */
+export const formatPlan = (p) => (p ? p.charAt(0).toUpperCase() + p.slice(1) : "");
+
 /**
  * Windows out of a Codex token_count `rate_limits` object (resets_at in Unix seconds, or
  * resets_in_seconds from the event timestamp). Returns both numeric `minutes` (for i18n in web)

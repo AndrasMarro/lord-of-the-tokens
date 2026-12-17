@@ -5,6 +5,7 @@ import {
   accumulateWindowStep,
   codexPlanType,
   codexWindows,
+  formatPlan,
   formatSpan,
   sessionLimitDelta,
 } from "../../shared/limits.js";
@@ -29,7 +30,6 @@ const CODEX_CACHE_VERSION = 1;
 
 const num = (v) => typeof v === "number" && Number.isFinite(v);
 const fmtPct = (v) => (Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : v.toFixed(1).replace(".", ","));
-const formatPlan = (p) => (p ? p.charAt(0).toUpperCase() + p.slice(1) : "");
 
 /** Windows out of the JSON Claude Code hands to the status line (rate_limits.five_hour / seven_day, resets_at in Unix seconds). */
 export function claudeWindows(status) {

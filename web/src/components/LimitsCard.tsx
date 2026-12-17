@@ -1,4 +1,4 @@
-import { windowLabel } from "../../../shared/limits.js";
+import { formatPlan, windowLabel } from "../../../shared/limits.js";
 import { formatSpan, type LimitReading } from "../limits";
 import { numberLocale, translations, type Lang } from "../i18n";
 
@@ -17,7 +17,7 @@ export function LimitsCard({ lang, reading, now = Date.now() }: Props) {
     return `${day}, ${hm.format(new Date(startMs))}–${hm.format(new Date(endMs))}`;
   };
   const label = (m: number | null) => (m ? windowLabel(m, t.dayWord, t.wWeek) : "–");
-  const plan = reading.planType ? reading.planType.charAt(0).toUpperCase() + reading.planType.slice(1) : null;
+  const plan = formatPlan(reading.planType);
   const fmtDelta = (v: number) => `+${v.toLocaleString(locale, { maximumFractionDigits: 1 })} %`;
 
   return (

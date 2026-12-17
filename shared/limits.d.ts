@@ -33,6 +33,7 @@ export type WindowAccumulator = {
 export function round1(v: number): number;
 export function windowLabel(min: number | null | undefined, dayWord?: string, weekWord?: string): string;
 export function codexPlanType(rl: unknown): string | null;
+export function formatPlan(plan: string | null | undefined): string;
 export function codexWindows(rl: unknown, eventMs: number, opts?: { dayWord?: string; weekWord?: string }): LimitWindow[];
 export function accumulateWindowStep(prev: WindowAccumulator | undefined, w: LimitWindow, round?: boolean): WindowAccumulator;
 export function sessionLimitDelta(events: readonly { at: number; windows: LimitWindow[] }[]): SessionLimitDelta | null;
