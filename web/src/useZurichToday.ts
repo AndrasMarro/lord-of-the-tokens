@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { todayZurichDate } from "./parseLogs";
+import { todayZurichDate } from "../../shared/parseCore.js";
 
 /** Returns the current Europe/Zurich calendar date (YYYY-MM-DD) and updates automatically after midnight. */
 export function useZurichToday(): string {

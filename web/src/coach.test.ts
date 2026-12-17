@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MID_MODEL, MIN_DAYS, NIGHT_MIN_TOKENS, TIPS, coachOf, movedRows, nextStepOf, nightShiftOf, outlierOf, shareAround, subscriptionMultiple, topShareOf } from "./coach";
-import { costOf, priceOf } from "./cost";
+import { costOf, priceOf } from "../../shared/cost.js";
 import { translations } from "./i18n";
 import type { DailyRow } from "./series";
 

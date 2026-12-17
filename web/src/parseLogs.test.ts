@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { isUsageLog, parseFiles, toZurichDate, toZurichHour, UsageAggregator } from "./parseLogs";
+import { isUsageLog, toZurichDate, toZurichHour } from "../../shared/parseCore.js";
+import { parseFiles, UsageAggregator } from "./parseLogs";
 
 const rec = (o: object) => JSON.stringify(o);
 const asst = (id: string, req: string, ts: string, usage: object, model = "claude-opus-5-5") =>

@@ -1,4 +1,4 @@
-import { formatUsd } from "./cost.js";
+import { formatUsd } from "../../shared/cost.js";
 import { statusLine } from "./limits.js";
 
 /** 38.463 → "38 Tsd.", 1.234.567 → "1,2 Mio.": short enough for a status line. */

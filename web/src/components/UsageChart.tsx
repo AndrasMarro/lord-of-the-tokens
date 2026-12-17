@@ -12,7 +12,6 @@ import {
   formatCompactTokens,
   formatExactTokens,
   niceCeiling,
-  TOOL_LABELS,
 } from "../format";
 import {
   formatLongDate,
@@ -31,8 +30,6 @@ import {
   type SpringBar,
   type SpringCrosshair,
 } from "./usageChartDraw";
-
-export { formatCompactTokens, formatExactTokens, niceCeiling, TOOL_LABELS };
 
 /** "10 Dec" for a day, "Week of 8 Dec" for a week, "Dec 2026" for a month (long = the form used in tooltips). */
 function formatBucket(date: string, unit: Granularity, lang: Lang, long: boolean): string {

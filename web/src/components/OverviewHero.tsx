@@ -1,4 +1,4 @@
-import { costOf, formatUsd } from "../cost";
+import { costOf, formatUsd } from "../../../shared/cost.js";
 import { ecoFigures, ecoOf } from "../eco";
 import { formatAgo, formatLongDate, numberLocale, translations, type Lang } from "../i18n";
 import { useAnimatedNumber } from "../motion";

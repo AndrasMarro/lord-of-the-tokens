@@ -2,7 +2,7 @@ import type { CommunityUsage } from "./community";
 import type { LeaderboardEntry, TimeframeDays } from "./components/LeaderboardPage";
 import type { LimitReading } from "./limits";
 import type { Lord, LordTitle } from "./lords";
-import { todayZurichDate } from "./parseLogs";
+import { todayZurichDate } from "../../shared/parseCore.js";
 import type { DailyRow } from "./series";
 
 export function isDevDemoMode(): boolean {

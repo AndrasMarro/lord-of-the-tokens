@@ -10,7 +10,7 @@ import { clearLimits } from "./limits";
 import { clearLocalAppData } from "./localCleanup";
 import { clearOffline, loadOwn, loadQueue, saveOwn, saveQueue } from "./offlineCache";
 import { clearPendingVisibility, isNewAccount, readPendingVisibility, setPendingVisibility } from "./signupVisibility";
-import { todayZurichDate } from "./parseLogs";
+import { todayZurichDate } from "../../shared/parseCore.js";
 import { mergeModelSpellings, rowsInRange, toSeries, type DailyRow } from "./series";
 import { normalizeSubscriptions, type SubscriptionId } from "./subscriptions";
 import { isSupabaseConfigured, supabase } from "./supabase";

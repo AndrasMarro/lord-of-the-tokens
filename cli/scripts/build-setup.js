@@ -9,7 +9,6 @@ const repoDir = path.join(cliDir, "..");
 const srcDir = path.join(cliDir, "src");
 const sharedDir = path.join(repoDir, "shared");
 export const setupPath = path.join(repoDir, "web", "public", "setup.js");
-export const cliCostPath = path.join(srcDir, "cost.js");
 
 function readJsDir(dir, prefix = "", transform = (s) => s) {
   return fs

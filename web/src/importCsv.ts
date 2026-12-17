@@ -1,4 +1,5 @@
-import { toZurichDate, type UsageRow, type UsageTool } from "./parseLogs";
+import { toZurichDate, type UsageRow } from "../../shared/parseCore.js";
+import type { UsageTool } from "../../shared/tools.js";
 
 const TOOLS: UsageTool[] = ["claude-code", "antigravity", "codex", "grok", "perplexity"];
 

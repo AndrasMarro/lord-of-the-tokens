@@ -1,9 +1,8 @@
+import { costOf, formatUsd } from "../../shared/cost.js";
 import { toolLabel } from "../../shared/tools.js";
-import { costOf, formatUsd } from "./cost.js";
 
 // Own grouping instead of toLocaleString: some Node builds ship without German locale data.
 export const num = (v) => String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-export const label = (tool) => toolLabel(tool);
 
 export function table(header, body, textCols) {
   const widths = header.map((h, i) => Math.max(h.length, ...body.map((r) => r[i].length)));
@@ -28,7 +27,7 @@ export function formatReport(rows, { lang = "de" } = {}) {
       : ["Datum", "Tool", "Modell", "Eingabe", "Ausgabe", "Wertung", "Cache (nicht gewertet)"],
     rows.map((r) => [
       r.date,
-      label(r.tool),
+      toolLabel(r.tool),
       r.model,
       num(r.input_tokens),
       num(r.output_tokens),
@@ -47,14 +46,14 @@ export function formatReport(rows, { lang = "de" } = {}) {
     perTool.set(r.tool, t);
   }
   const totalWord = en ? "Total" : "Gesamt";
-  const nameWidth = Math.max(...[...perTool.keys()].map((k) => label(k).length), totalWord.length);
+  const nameWidth = Math.max(...[...perTool.keys()].map((k) => toolLabel(k).length), totalWord.length);
   const scores = [...perTool.values()].map((t) => t.input + t.output);
   const scoreWidth = num(scores.reduce((a, b) => a + b, 0)).length;
 
   lines.push("", en ? "Total per tool" : "Summe pro Tool");
   for (const [tool, t] of perTool) {
     lines.push(
-      `${label(tool).padEnd(nameWidth)}  ${num(t.input + t.output).padStart(scoreWidth)} ` +
+      `${toolLabel(tool).padEnd(nameWidth)}  ${num(t.input + t.output).padStart(scoreWidth)} ` +
         `(${en ? "Input" : "Eingabe"} ${num(t.input)} + ${en ? "Output" : "Ausgabe"} ${num(t.output)})  ·  Cache ${num(t.cache)}`
     );
   }

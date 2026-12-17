@@ -1,6 +1,6 @@
-import { TOOL_ANSI_COLORS } from "../../shared/tools.js";
-import { costOf, formatUsd } from "./cost.js";
-import { label, num, table } from "./report.js";
+import { costOf, formatUsd } from "../../shared/cost.js";
+import { TOOL_ANSI_COLORS, toolLabel } from "../../shared/tools.js";
+import { num, table } from "./report.js";
 import { toZurichDate } from "./parse.js";
 
 const DAY = 86_400_000;
@@ -110,12 +110,12 @@ export function formatDaily(rows, { date, week = false, today = todayZurich(), c
       : (en ? "No usage on this day." : "An diesem Tag keine Nutzung.");
     return [head, "", emptyMsg, "", streak].join("\n");
   }
-  const w = Math.max(totalWord.length, ...day.tools.map((t) => label(t.tool).length));
+  const w = Math.max(totalWord.length, ...day.tools.map((t) => toolLabel(t.tool).length));
   const cw = num(d.total.score).length;
   return [
     head,
     "",
-    ...day.tools.map((t) => toolLine(label(t.tool), w, t, cw, p, t.tool, en)),
+    ...day.tools.map((t) => toolLine(toolLabel(t.tool), w, t, cw, p, t.tool, en)),
     `${p("1", totalWord.padEnd(w))}  ${p("1;32", num(d.total.score).padStart(cw))}${costText}`,
     "",
     streak,

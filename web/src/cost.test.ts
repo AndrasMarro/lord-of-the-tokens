@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { costOf, priceOf, rowCost } from "./cost";
+import { costOf, priceOf, rowCost } from "../../shared/cost.js";
 import type { DailyRow } from "./series";
 
 const row = (model: string, input: number, output: number, cache = 0, date = "2026-12-10"): DailyRow => ({

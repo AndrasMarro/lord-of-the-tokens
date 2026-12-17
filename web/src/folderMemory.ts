@@ -1,5 +1,5 @@
+import { isUsageLog } from "../../shared/parseCore.js";
 import { FOLDERS_STORE, runStore } from "./offlineCache";
-import { isUsageLog } from "./parseLogs";
 
 /**
  * Remembering log folders between visits, so a refresh is one click instead of the folder dialog.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bucketSeries, canonModel, mergeModelSpellings, summarizeSeries, toBreakdown, toSeries, type DailyRow, rangeDays, rowsInRange } from "./series";
-import { formatCompactTokens, niceCeiling } from "./components/UsageChart";
+import { formatCompactTokens, niceCeiling } from "./format";
 
 describe("toSeries", () => {
   it("sums models per day and fills missing days ascending", () => {

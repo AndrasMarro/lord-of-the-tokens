@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { costOf, formatUsd } from "../cost";
+import { costOf, formatUsd } from "../../../shared/cost.js";
 import { formatLongDate, numberLocale, translations, type Lang } from "../i18n";
 import {
   matchesFilter,

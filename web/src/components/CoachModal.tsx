@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { COACH_TOOLS } from "../coachTools";
 import { MID_MODEL, MIN_DAYS, MIN_USD, TIPS, TOP_SHARE_CALL, coachOf, nextStepOf, nightShiftOf, outlierOf, readTried, shareAround, subscriptionMultiple, writeTried, type NightHour, type TipId } from "../coach";
 import { advise, isStale, type WizardInput } from "../playbook";
-import { formatUsd } from "../cost";
+import { formatUsd } from "../../../shared/cost.js";
 import { ecoFigures } from "../eco";
 import { formatShortDate, numberLocale, translations, type Lang } from "../i18n";
 import { formatCompactTokens } from "../format";

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { CACHE_WRITE_SHARE, costOf, formatUsd, priceOf } from "../cost";
+import { CACHE_WRITE_SHARE, costOf, formatUsd, priceOf } from "../../../shared/cost.js";
 import { numberLocale, translations, type Lang } from "../i18n";
 import type { DailyRow } from "../series";
 import { Modal } from "./Modal";

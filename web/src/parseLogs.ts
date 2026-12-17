@@ -11,9 +11,6 @@ import {
   parseGrokEntries,
   resendAsCache,
   sortUsageRows,
-  toZurichDate,
-  toZurichHour,
-  todayZurichDate,
   upsertMax,
   type ClaudeEntry,
   type CodexState,
@@ -24,7 +21,6 @@ import type { UsageTool } from "../../shared/tools.js";
 import { codexPlanType, codexWindows, sessionLimitDelta, type LimitReading, type LimitWindow } from "./limits";
 
 export type { UsageRow, UsageTool };
-export { isUsageLog, toZurichDate, toZurichHour, todayZurichDate };
 
 type SeenItem = ParsedItem & { tool: UsageTool };
 

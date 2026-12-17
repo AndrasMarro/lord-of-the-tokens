@@ -1,4 +1,4 @@
-import { costOf, priceOf, rowCost } from "./cost";
+import { costOf, priceOf, rowCost } from "../../shared/cost.js";
 import { ecoOf } from "./eco";
 import { canonModel, type DailyRow } from "./series";
 

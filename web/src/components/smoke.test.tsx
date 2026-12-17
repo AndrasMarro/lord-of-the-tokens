@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { costOf } from "../cost";
+import { costOf } from "../../../shared/cost.js";
 import { ecoOf } from "../eco";
 import { translations, type Lang } from "../i18n";
 import type { Lord } from "../lords";

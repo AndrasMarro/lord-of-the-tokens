@@ -14,7 +14,7 @@ import { ToolFilter } from "./components/ToolFilter";
 import { UsageBreakdown } from "./components/UsageBreakdown";
 import { UsageBarChart } from "./components/UsageChart";
 import { YearCalendar } from "./components/YearCalendar";
-import { costOf } from "./cost";
+import { costOf } from "../../shared/cost.js";
 import { DEMO_LIMITS, isDevDemoMode } from "./demoData";
 import { ecoOf } from "./eco";
 import { canRememberFolders } from "./folderMemory";

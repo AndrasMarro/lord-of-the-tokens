@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { costOf, formatUsd } from "../cost";
+import { costOf, formatUsd } from "../../../shared/cost.js";
+import { todayZurichDate } from "../../../shared/parseCore.js";
+import { formatCompactTokens, formatExactTokens, TOOL_LABELS } from "../format";
 import { formatShortDate, numberLocale, translations, type Lang } from "../i18n";
-import { todayZurichDate } from "../parseLogs";
 import { summarizeSeries, toBreakdown, toSeries, type DailyRow } from "../series";
 import type { LordTitle } from "../lords";
 import type { Theme } from "../theme";
@@ -13,7 +14,7 @@ import { streakOf } from "../streak";
 import { Flame } from "./StreakCard";
 import { Modal } from "./Modal";
 import { ToolName } from "./Brand";
-import { formatCompactTokens, formatExactTokens, TOOL_LABELS, UsageBarChart } from "./UsageChart";
+import { UsageBarChart } from "./UsageChart";
 import { normalizeSubscriptions, subscriptionLabel } from "../subscriptions";
 import "../leaderboard.css";
 
