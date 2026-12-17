@@ -15,6 +15,7 @@ import { UsageBreakdown } from "./components/UsageBreakdown";
 import { UsageBarChart } from "./components/UsageChart";
 import { YearCalendar } from "./components/YearCalendar";
 import { costOf } from "../../shared/cost.js";
+import { addUtcDays } from "../../shared/parseCore.js";
 import { DEMO_LIMITS, isDevDemoMode } from "./demoData";
 import { ecoOf } from "./eco";
 import { canRememberFolders } from "./folderMemory";
@@ -395,7 +396,7 @@ export default function App() {
   );
   const yearTools = useMemo(() => {
     if (range !== "all") return [];
-    const cutoff = new Date(Date.parse(todayZurich) - 371 * 86_400_000).toISOString().slice(0, 10);
+    const cutoff = addUtcDays(todayZurich, -371);
     return toBreakdown(rows.filter((r) => r.date > cutoff)).byTool;
   }, [range, rows, todayZurich]);
   const eco = useMemo(() => ecoOf(rangeRows), [rangeRows]);

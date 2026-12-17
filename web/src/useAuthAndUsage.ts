@@ -10,8 +10,8 @@ import { clearLimits } from "./limits";
 import { clearLocalAppData } from "./localCleanup";
 import { clearOffline, loadOwn, loadQueue, saveOwn, saveQueue } from "./offlineCache";
 import { clearPendingVisibility, isNewAccount, readPendingVisibility, setPendingVisibility } from "./signupVisibility";
-import { todayZurichDate } from "../../shared/parseCore.js";
-import { mergeModelSpellings, rowsInRange, toSeries, type DailyRow } from "./series";
+import { addUtcDays, todayZurichDate } from "../../shared/parseCore.js";
+import { mergeModelSpellings, rowsInRange, type DailyRow } from "./series";
 import { normalizeSubscriptions, type SubscriptionId } from "./subscriptions";
 import { isSupabaseConfigured, supabase } from "./supabase";
 import { fetchHourlyRows, fetchUsageRows } from "./usageApi";
@@ -163,7 +163,7 @@ export function useAuthAndUsage({
         initial
           ? client.from("profiles").select("*").eq("id", userId).maybeSingle()
           : Promise.resolve({ data: null, error: null }),
-        fetchUsageRows(client, loadAll ? null : toSeries([], 30, todayZurichDate())[0].date),
+        fetchUsageRows(client, loadAll ? null : addUtcDays(todayZurichDate(), -29)),
       ]);
 
       if (!mounted) return;
@@ -430,7 +430,7 @@ export function useAuthAndUsage({
       );
     }
     if (!supabase) return [];
-    const start = toSeries([], 30, todayZurich)[0].date;
+    const start = addUtcDays(todayZurich, -29);
     const { data, error: hourErr } = await fetchHourlyRows(supabase, start);
     if (hourErr) throw new Error(hourErr.message);
     return (data ?? []).map((r) => ({ hour: Number(r.hour), tokens: Number(r.tokens) }));

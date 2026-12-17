@@ -1,16 +1,10 @@
 import { costOf, formatUsd } from "../../shared/cost.js";
+import { addUtcDays, todayZurichDate } from "../../shared/parseCore.js";
 import { TOOL_ANSI_COLORS, toolLabel } from "../../shared/tools.js";
 import { num, table } from "./report.js";
-import { toZurichDate } from "./parse.js";
 
-const DAY = 86_400_000;
-const ms = (date) => Date.parse(`${date}T00:00:00Z`);
-const addDays = (date, n) => new Date(ms(date) + n * DAY).toISOString().slice(0, 10);
 const dmy = (date) => date.split("-").reverse().join(".");
 const sum = (a, k) => a.reduce((s, x) => s + x[k], 0);
-
-/** Today in Zurich time, same day boundary as everywhere else. */
-export const todayZurich = () => toZurichDate(new Date().toISOString());
 
 function totals(rows) {
   const input = sum(rows, "input_tokens");
@@ -24,7 +18,7 @@ function totals(rows) {
  * @returns {{date:string, days:Array, total:object, usd:number|null, streak:number, atRisk:boolean}}
  */
 export function dailyData(rows, { date, week = false }) {
-  const dates = week ? Array.from({ length: 7 }, (_, i) => addDays(date, i - 6)) : [date];
+  const dates = week ? Array.from({ length: 7 }, (_, i) => addUtcDays(date, i - 6)) : [date];
   const days = dates.map((d) => {
     const dayRows = rows.filter((r) => r.date === d);
     const tools = [...new Set(dayRows.map((r) => r.tool))].map((tool) => ({ tool, ...totals(dayRows.filter((r) => r.tool === tool)) }));
@@ -33,7 +27,7 @@ export function dailyData(rows, { date, week = false }) {
   const active = new Set(rows.filter((r) => r.input_tokens + r.output_tokens > 0).map((r) => r.date));
   const atRisk = !active.has(date);
   let streak = 0;
-  for (let d = atRisk ? addDays(date, -1) : date; active.has(d); d = addDays(d, -1)) streak++;
+  for (let d = atRisk ? addUtcDays(date, -1) : date; active.has(d); d = addUtcDays(d, -1)) streak++;
   const windowRows = rows.filter((r) => dates.includes(r.date));
   const cost = costOf(windowRows);
   return {
@@ -59,7 +53,7 @@ const toolLine = (name, w, t, cw, p, tool, en = false) =>
   `${p(`1;${TOOL_ANSI_COLORS[tool] ?? "36"}`, name.padEnd(w))}  ${p("1;32", num(t.score).padStart(cw))} ${p("2", en ? `(Input ${num(t.input)} + Output ${num(t.output)})  ·  Cache ${num(t.cache)} (not scored)` : `(Eingabe ${num(t.input)} + Ausgabe ${num(t.output)})  ·  Cache ${num(t.cache)} (nicht gewertet)`)}`;
 
 /** Human-readable text for `lott daily`. `today` is only passed by tests. */
-export function formatDaily(rows, { date, week = false, today = todayZurich(), color = false, lang = "de" }) {
+export function formatDaily(rows, { date, week = false, today = todayZurichDate(), color = false, lang = "de" }) {
   const en = lang === "en";
   if (rows.length === 0) return en ? "no logs found" : "keine Logs gefunden";
   const p = paint(color);

@@ -1,3 +1,4 @@
+import { addUtcDays, utcDayMs } from "../../shared/parseCore.js";
 import { canonModel } from "../../shared/tools.js";
 
 export type DailyRow = {
@@ -34,15 +35,6 @@ export type SeriesPoint = {
   tokens: number;
 };
 
-function parseUtcDate(isoDate: string): Date {
-  const [year, month, day] = isoDate.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day));
-}
-
-function formatUtcDate(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
-
 /**
  * Aggregates DailyRow entries into an ascending `days`-length calendar series ending on `today`.
  */
@@ -60,13 +52,11 @@ export function toSeries(
     totalsByDate.set(row.date, (totalsByDate.get(row.date) ?? 0) + sum);
   }
 
-  const endDate = parseUtcDate(today);
-  const startMs = endDate.getTime() - (days - 1) * 86_400_000;
+  const startMs = utcDayMs(today) - (days - 1) * 86_400_000;
   const series: SeriesPoint[] = [];
 
   for (let i = 0; i < days; i++) {
-    const d = new Date(startMs + i * 86_400_000);
-    const key = formatUtcDate(d);
+    const key = new Date(startMs + i * 86_400_000).toISOString().slice(0, 10);
     series.push({
       date: key,
       tokens: totalsByDate.get(key) ?? 0,
@@ -145,14 +135,14 @@ export function rangeDays(range: Range, rows: DailyRow[], today: string): number
   if (range === "30d") return 30;
   const first = rows.reduce<string | null>((m, r) => (m === null || r.date < m ? r.date : m), null);
   if (first === null) return 30;
-  const span = Math.round((parseUtcDate(today).getTime() - parseUtcDate(first).getTime()) / 86_400_000) + 1;
+  const span = Math.round((utcDayMs(today) - utcDayMs(first)) / 86_400_000) + 1;
   return Math.max(30, span);
 }
 
 /** The rows that fall into the range; "all" keeps everything. */
 export function rowsInRange(rows: DailyRow[], range: Range, today: string): DailyRow[] {
   if (range === "all") return rows;
-  const start = toSeries([], rangeDays(range, rows, today), today)[0].date;
+  const start = addUtcDays(today, -(rangeDays(range, rows, today) - 1));
   return rows.filter((r) => r.date >= start);
 }
 
@@ -166,9 +156,10 @@ export function bucketSeries(series: SeriesPoint[], unit: Granularity): SeriesPo
   if (unit === "day") return series;
   const out: SeriesPoint[] = [];
   for (const p of series) {
-    const d = parseUtcDate(p.date);
     const start =
-      unit === "month" ? `${p.date.slice(0, 7)}-01` : formatUtcDate(new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 86_400_000));
+      unit === "month"
+        ? `${p.date.slice(0, 7)}-01`
+        : addUtcDays(p.date, -((new Date(utcDayMs(p.date)).getUTCDay() + 6) % 7));
     const last = out[out.length - 1];
     if (last && last.date === start) last.tokens += p.tokens;
     else out.push({ date: start, tokens: p.tokens });

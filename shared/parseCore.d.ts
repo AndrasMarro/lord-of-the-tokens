@@ -46,6 +46,8 @@ export function nonNegInt(value: unknown): number;
 export function toZurichDate(ts: unknown): string | null;
 export function toZurichHour(ts: unknown): number | null;
 export function todayZurichDate(now?: Date): string;
+export function utcDayMs(iso: string): number;
+export function addUtcDays(iso: string, n: number): string;
 export function dateFromPath(filePath: string): string | null;
 export function dirName(fileKey: string): string;
 export function isUsageLog(filePath: string): boolean;

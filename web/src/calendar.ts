@@ -1,13 +1,10 @@
+import { utcDayMs } from "../../shared/parseCore.js";
 import type { SeriesPoint } from "./series";
 
 type CalendarDay = { date: string; tokens: number; level: 0 | 1 | 2 | 3 | 4 };
 /** One entry per week, Monday first; null for the days after today. */
 export type Calendar = { weeks: Array<Array<CalendarDay | null>>; active: number; best: number; bestDate: string | null };
 
-const parse = (iso: string) => {
-  const [y, m, d] = iso.split("-").map(Number);
-  return Date.UTC(y, m - 1, d);
-};
 const DAY = 86_400_000;
 
 /**
@@ -17,7 +14,7 @@ const DAY = 86_400_000;
  */
 export function buildCalendar(series: SeriesPoint[], today: string, weeks = 53): Calendar {
   const tokensOf = new Map(series.map((p) => [p.date, p.tokens]));
-  const end = parse(today);
+  const end = utcDayMs(today);
   const mondayOfToday = end - ((new Date(end).getUTCDay() + 6) % 7) * DAY;
   const start = mondayOfToday - (weeks - 1) * 7 * DAY;
 

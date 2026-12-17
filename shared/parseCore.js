@@ -74,6 +74,14 @@ export function todayZurichDate(now = new Date()) {
   return Number.isNaN(ms) ? ZURICH_DATE_FMT.format(now) : zurichFromMs(ms).date;
 }
 
+const DAY_MS = 86_400_000;
+
+/** Parses a bare ISO calendar date (`YYYY-MM-DD`) to UTC midnight milliseconds. */
+export const utcDayMs = (iso) => Date.parse(`${iso}T00:00:00Z`);
+
+/** Adds `n` calendar days to a `YYYY-MM-DD` date string in UTC. */
+export const addUtcDays = (iso, n) => new Date(utcDayMs(iso) + n * DAY_MS).toISOString().slice(0, 10);
+
 export function dateFromPath(filePath) {
   const match = filePath.match(/(\d{4})[\\/](\d{2})[\\/](\d{2})/);
   return match ? `${match[1]}-${match[2]}-${match[3]}` : null;

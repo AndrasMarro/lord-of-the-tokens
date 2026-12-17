@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useMemo, useState, type ChangeEvent } from "react";
 import { coachOf, type NightHour } from "../coach";
 import { costOf, formatUsd } from "../../../shared/cost.js";
-import { todayZurichDate } from "../../../shared/parseCore.js";
+import { addUtcDays, todayZurichDate } from "../../../shared/parseCore.js";
 import { formatExactTokens } from "../format";
 import { numberLocale, translations, type Lang } from "../i18n";
 import { parseFiles } from "../parseLogs";
@@ -56,7 +56,7 @@ export function LocalView({ lang, theme, onLogin }: Props) {
   const cost = useMemo(() => costOf(last30), [last30]);
   const coachSummary = useMemo(() => coachOf(last30), [last30]);
   const loadLocalHours = useCallback(async (): Promise<NightHour[]> => {
-    const start = toSeries([], 30, today)[0].date;
+    const start = addUtcDays(today, -29);
     return hourly.filter((h) => h.date >= start).map(({ hour, tokens }) => ({ hour, tokens }));
   }, [hourly, today]);
 

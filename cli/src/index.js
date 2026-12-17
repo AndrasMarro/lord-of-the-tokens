@@ -20,8 +20,9 @@ import {
   defaultLogRoot,
   parseAllLogs,
 } from "./parse.js";
+import { todayZurichDate } from "../../shared/parseCore.js";
 import { briefLine } from "./brief.js";
-import { dailyData, dailyJson, formatDaily, todayZurich, wantsColor } from "./daily.js";
+import { dailyData, dailyJson, formatDaily, wantsColor } from "./daily.js";
 import { formatReport } from "./report.js";
 import { syncUsage } from "./sync.js";
 import { CLI_VERSION, detectCliLang } from "./version.js";
@@ -69,7 +70,7 @@ async function runReport(args) {
 
 async function runDaily(args) {
   const flags = parseFlags(args);
-  const date = flags.date === undefined ? todayZurich() : flags.date;
+  const date = flags.date === undefined ? todayZurichDate() : flags.date;
   if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) {
     console.error("Verwendung: lott daily [--week] [--json] [--no-color] [--lang de|en] [--date JJJJ-MM-TT]");
     process.exitCode = 1;
@@ -84,7 +85,7 @@ async function runDaily(args) {
 /** One plain line (limits, today) for the desktop plugin and status lines. Reads local files only; prints nothing when there is nothing. */
 async function runBrief() {
   const rows = await collectUsageRows(await loadCache({}));
-  const day = dailyData(rows, { date: todayZurich() });
+  const day = dailyData(rows, { date: todayZurichDate() });
   const line = briefLine({ claude: await loadLimits(), codex: await latestCodexLimits(), today: day.total.score, usd: day.usd }, Math.floor(Date.now() / 1000));
   if (line) console.log(line);
 }

@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { CLI_VERSION } from "../src/version.js";
-import { todayZurich } from "../src/daily.js";
+import { todayZurichDate } from "../../shared/parseCore.js";
 
 const cliEntry = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src", "index.js");
 
@@ -108,7 +108,7 @@ test("lott statusline parses stdin JSON, persists limits, handles malformed stdi
     assert.equal(badSl.status, 0);
 
     // Write a Claude log for today so `lott brief` includes today's tokens too
-    const today = todayZurich();
+    const today = todayZurichDate();
     await fs.mkdir(path.join(tmp, "claude", "p1"), { recursive: true });
     await fs.writeFile(
       path.join(tmp, "claude", "p1", "s.jsonl"),
