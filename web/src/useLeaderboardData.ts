@@ -51,7 +51,11 @@ export function useLeaderboardData({
       setLeaderboard(buildDemoLeaderboard(leaderboardDays));
       return;
     }
-    if (!supabase || !userId || route !== "leaderboard") return;
+    if (!userId) {
+      setLeaderboard((prev) => (prev.length ? [] : prev));
+      return;
+    }
+    if (!supabase || route !== "leaderboard") return;
     let mounted = true;
     supabase
       .rpc("get_leaderboard", { p_days: leaderboardDays, p_tool: leaderboardTool })
@@ -125,8 +129,6 @@ export function useLeaderboardData({
     [demoMode, rowsRef],
   );
 
-  const clearLeaderboard = useCallback(() => setLeaderboard([]), []);
-
   return {
     leaderboard,
     leaderboardTool,
@@ -136,6 +138,5 @@ export function useLeaderboardData({
     handleEquipTitle,
     loadCommunity,
     loadProfileUsage,
-    clearLeaderboard,
   };
 }

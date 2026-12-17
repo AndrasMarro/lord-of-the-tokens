@@ -131,20 +131,9 @@ export default function App() {
     [demoMode],
   );
 
-  const clearLeaderboardRef = useRef<() => void>(() => {});
   const handleSignedOut = useCallback(() => {
-    clearLeaderboardRef.current();
     setSyncToken(null);
   }, [setSyncToken]);
-
-  const resetImportRef = useRef<() => void>(() => {});
-  const handleAccountDeletedDone = useCallback(() => {
-    resetImportRef.current();
-    setAccountDeleted(true);
-    setSettingsOpen(false);
-    setSyncToken(null);
-    navigate("overview");
-  }, [navigate, setSyncToken]);
 
   const { session, authReady, handleGitHubLogin, handleLogout } = useAuthSession({
     demoMode,
@@ -175,6 +164,35 @@ export default function App() {
     onError: setError,
     onLeaderboardTick: bumpLeaderboard,
   });
+
+  const {
+    importStatus,
+    importing,
+    queued,
+    lastUpload,
+    savedFolders,
+    handleCsvPicked,
+    handleFolderPicked,
+    handlePickRemembered,
+    handleRefreshSaved,
+    handleForgetFolders,
+    resetLocalState,
+  } = useUsageImport({
+    demoMode,
+    userId: session?.user.id,
+    langRef,
+    onError: setError,
+    onUploaded: bumpReload,
+    onLimits: setLimits,
+  });
+
+  const handleAccountDeletedDone = useCallback(() => {
+    resetLocalState();
+    setAccountDeleted(true);
+    setSettingsOpen(false);
+    setSyncToken(null);
+    navigate("overview");
+  }, [navigate, resetLocalState, setSyncToken]);
 
   const {
     deletingAccount,
@@ -217,7 +235,6 @@ export default function App() {
     handleEquipTitle,
     loadCommunity,
     loadProfileUsage,
-    clearLeaderboard,
   } = useLeaderboardData({
     demoMode,
     userId: session?.user.id,
@@ -230,30 +247,6 @@ export default function App() {
     onError: setError,
     onTick: bumpLeaderboard,
   });
-  clearLeaderboardRef.current = clearLeaderboard;
-
-  const {
-    importStatus,
-    importing,
-    queued,
-    lastUpload,
-    savedFolders,
-    handleCsvPicked,
-    handleFolderPicked,
-    handlePickRemembered,
-    handleRefreshSaved,
-    handleForgetFolders,
-    resetLocalState,
-  } = useUsageImport({
-    demoMode,
-    userId: session?.user.id,
-    langRef,
-    onError: setError,
-    onUploaded: bumpReload,
-    onLimits: setLimits,
-  });
-
-  resetImportRef.current = resetLocalState;
 
   const myTitles = useMemo(() => titlesOf(lords, effectiveUserId), [lords, effectiveUserId]);
 

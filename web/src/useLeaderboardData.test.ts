@@ -142,4 +142,54 @@ describe("useLeaderboardData", () => {
     const community = await result.current.loadCommunity(30);
     expect(community.tools.length).toBeGreaterThan(0);
   });
+
+  it("clears leaderboard on sign-out (userId -> undefined) while keeping demo mode leaderboard intact", async () => {
+    const rowsRef = { current: [] };
+    const langRef = { current: "en" as const };
+    const onError = vi.fn();
+    const onTick = vi.fn();
+
+    // Live mode: loads leaderboard when signed in, clears it when userId becomes undefined
+    const live = renderHook(
+      ({ userId }: { userId: string | undefined }) =>
+        useLeaderboardData({
+          demoMode: false,
+          userId,
+          effectiveUserId: userId ?? "",
+          route: "leaderboard",
+          leaderboardDays: 30,
+          leaderboardTick: 0,
+          rowsRef,
+          langRef,
+          onError,
+          onTick,
+        }),
+      { initialProps: { userId: "u1" as string | undefined } },
+    );
+
+    await waitFor(() => expect(live.result.current.leaderboard).toHaveLength(1));
+    live.rerender({ userId: undefined });
+    await waitFor(() => expect(live.result.current.leaderboard).toEqual([]));
+
+    // Demo mode: userId is undefined while effectiveUserId is "demo-me", yet leaderboard stays populated
+    const demo = renderHook(
+      ({ days }: { days: 7 | 30 }) =>
+        useLeaderboardData({
+          demoMode: true,
+          userId: undefined,
+          effectiveUserId: "demo-me",
+          route: "overview",
+          leaderboardDays: days,
+          leaderboardTick: 0,
+          rowsRef,
+          langRef,
+          onError,
+          onTick,
+        }),
+      { initialProps: { days: 30 as 7 | 30 } },
+    );
+    await waitFor(() => expect(demo.result.current.leaderboard.length).toBeGreaterThan(0));
+    demo.rerender({ days: 7 });
+    await waitFor(() => expect(demo.result.current.leaderboard.length).toBeGreaterThan(0));
+  });
 });
