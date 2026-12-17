@@ -15,12 +15,13 @@ export function cachePath() {
 
 /**
  * Loads the per-file parse cache. A missing, corrupt or outdated file gives an empty cache.
- * `prev` holds the stored entries, `next` collects this run's entries, `touched` the re-parsed dates.
+ * `prev` holds the stored entries, `next` collects this run's entries, `touched` the re-parsed dates,
+ * and `dirty` tracks whether the cache needs to be written back to disk.
  * @param {{full?: boolean, filePath?: string}} [opts] full ignores the stored entries
- * @returns {Promise<{prev: object, next: object, touched: Set<string>}>}
+ * @returns {Promise<{prev: Record<string, any>, next: Record<string, any>, touched: Set<string>, dirty: boolean}>}
  */
 export async function loadCache({ full = false, filePath = cachePath() } = {}) {
-  const cache = { prev: {}, next: {}, touched: new Set() };
+  const cache = { prev: {}, next: {}, touched: new Set(), dirty: full };
   if (full) return cache;
   try {
     const parsed = JSON.parse(await fs.readFile(filePath, "utf8"));
@@ -31,11 +32,28 @@ export async function loadCache({ full = false, filePath = cachePath() } = {}) {
       !Array.isArray(parsed.files)
     ) {
       cache.prev = parsed.files;
+    } else {
+      cache.dirty = true;
     }
   } catch {
     // Missing or corrupt: rebuild from the logs.
+    cache.dirty = true;
   }
   return cache;
+}
+
+/**
+ * True when at least one file was re-parsed, added, or removed since `loadCache`,
+ * or when the cache file was missing/outdated and needs to be written.
+ * @param {{prev: Record<string, any>, next: Record<string, any>, dirty?: boolean}} cache
+ * @returns {boolean}
+ */
+export function isCacheDirty(cache) {
+  if (cache.dirty) return true;
+  const prevKeys = Object.keys(cache.prev);
+  const nextKeys = Object.keys(cache.next);
+  if (prevKeys.length !== nextKeys.length) return true;
+  return prevKeys.some((k) => !Object.prototype.hasOwnProperty.call(cache.next, k));
 }
 
 /**

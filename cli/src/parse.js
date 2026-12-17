@@ -127,6 +127,7 @@ async function parseFilesCached(files, tool, cache, parseFile) {
       items = hit.items;
     } else {
       items = await parseFile(filePath);
+      cache.dirty = true;
       const oldItems = Array.isArray(hit?.items) ? hit.items : [];
       for (const item of [...oldItems, ...items]) cache.touched.add(item.date);
     }

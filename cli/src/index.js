@@ -10,7 +10,7 @@ import {
   saveConfig,
   writeLastError,
 } from "./config.js";
-import { clearCache, loadCache, saveCache } from "./cache.js";
+import { clearCache, isCacheDirty, loadCache, saveCache } from "./cache.js";
 import { hookCommand, hookInstalled, installHook, installScheduler, installStatusLine, statuslineCommand } from "./init.js";
 import { latestCodexLimits, loadLimits, formatLimits, notify, saveLimits, statusLine, statusUpdate } from "./limits.js";
 import {
@@ -131,8 +131,8 @@ async function runSync(args) {
       rows.length === 0 && !dryRun
         ? { sent: 0 }
         : await syncUsage({ rows, cfg, dryRun, log: quiet ? () => {} : console.log });
-    // Only after a successful upload, so a failed one is retried next time.
-    if (!dryRun) await saveCache(cache);
+    // Only after a successful upload, and only when the cache actually changed (skip idle 60s rewrites).
+    if (!dryRun && isCacheDirty(cache)) await saveCache(cache);
 
     if (!quiet && !dryRun) {
       console.log(`${result.sent} Zeilen synchronisiert`);

@@ -180,13 +180,28 @@ test("CLI sync uploads only touched dates; --full re-uploads everything", async 
     await sync();
     assert.deepEqual(dates(uploads[0]), ["2026-12-04", "2026-12-05"]);
 
+    const cacheFilePath = path.join(path.dirname(cfgPath), "cache.json");
+    const statAfterFirst = await fs.stat(cacheFilePath);
+    await new Promise((r) => setTimeout(r, 25));
+
     await sync();
     assert.equal(uploads.length, 1, "nothing changed, nothing uploaded");
+    const statAfterIdle = await fs.stat(cacheFilePath);
+    assert.equal(statAfterIdle.mtimeMs, statAfterFirst.mtimeMs, "idle sync does not rewrite cache.json");
 
     await fs.writeFile(path.join(roots.claudeRoot, "c.jsonl"), claudeLine("m3", "2026-12-07T10:00:00Z", 3));
     await sync();
     assert.deepEqual(dates(uploads[1]), ["2026-12-07"]);
+    const statAfterNew = await fs.stat(cacheFilePath);
+    assert.ok(statAfterNew.mtimeMs > statAfterIdle.mtimeMs, "new file rewrites cache.json");
 
+    await fs.rm(path.join(roots.claudeRoot, "c.jsonl"));
+    await new Promise((r) => setTimeout(r, 25));
+    await sync();
+    const statAfterDelete = await fs.stat(cacheFilePath);
+    assert.ok(statAfterDelete.mtimeMs > statAfterNew.mtimeMs, "deleted file rewrites cache.json");
+
+    await fs.writeFile(path.join(roots.claudeRoot, "c.jsonl"), claudeLine("m3", "2026-12-07T10:00:00Z", 3));
     await sync("--full");
     assert.deepEqual(dates(uploads[2]), ["2026-12-04", "2026-12-05", "2026-12-07"]);
   } finally {
