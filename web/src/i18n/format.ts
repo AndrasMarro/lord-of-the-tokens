@@ -40,23 +40,16 @@ const SHORT_MONTHS: Record<Lang, readonly string[]> = {
   de: ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"],
 };
 
-function parseIsoCalendarDate(
-  isoDate: string
-): { year: string; day: number; monthName: string } | null {
+function formatCalDate(isoDate: string, lang: Lang, withYear: boolean): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
-  if (!m) return null;
-  const monthIdx = Number(m[2]) - 1;
+  if (!m) return isoDate;
+  const month = SHORT_MONTHS[lang][Number(m[2]) - 1];
   const day = Number(m[3]);
-  if (monthIdx < 0 || monthIdx > 11 || day < 1 || day > 31) return null;
-  return { year: m[1], day, monthName: m[2] };
+  if (!month || day < 1 || day > 31) return isoDate;
+  return `${day}${lang === "de" ? "." : ""} ${month}${withYear ? ` ${m[1]}` : ""}`;
 }
 
-export function formatShortDate(isoDate: string, lang: Lang): string {
-  const parsed = parseIsoCalendarDate(isoDate);
-  if (!parsed) return isoDate;
-  const month = SHORT_MONTHS[lang][Number(parsed.monthName) - 1];
-  return lang === "de" ? `${parsed.day}. ${month}` : `${parsed.day} ${month}`;
-}
+export const formatShortDate = (isoDate: string, lang: Lang): string => formatCalDate(isoDate, lang, false);
 
 /** "3 hours ago", "yesterday", "vor 5 Minuten". */
 export function formatAgo(from: Date, lang: Lang, now: Date = new Date()): string {
@@ -67,11 +60,4 @@ export function formatAgo(from: Date, lang: Lang, now: Date = new Date()): strin
   return Math.abs(hours) < 48 ? rtf.format(hours, "hour") : rtf.format(Math.round(hours / 24), "day");
 }
 
-export function formatLongDate(isoDate: string, lang: Lang): string {
-  const parsed = parseIsoCalendarDate(isoDate);
-  if (!parsed) return isoDate;
-  const month = SHORT_MONTHS[lang][Number(parsed.monthName) - 1];
-  return lang === "de"
-    ? `${parsed.day}. ${month} ${parsed.year}`
-    : `${parsed.day} ${month} ${parsed.year}`;
-}
+export const formatLongDate = (isoDate: string, lang: Lang): string => formatCalDate(isoDate, lang, true);

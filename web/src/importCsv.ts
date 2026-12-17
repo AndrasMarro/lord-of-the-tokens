@@ -1,7 +1,5 @@
-import { toZurichDate, type UsageRow } from "../../shared/parseCore.js";
-import type { UsageTool } from "../../shared/tools.js";
-
-const TOOLS: UsageTool[] = ["claude-code", "antigravity", "codex", "grok", "perplexity"];
+import { sortUsageRows, toZurichDate, type UsageRow } from "../../shared/parseCore.js";
+import { TOOL_LABELS, type UsageTool } from "../../shared/tools.js";
 
 // Accepted header names (after lower-casing and turning every non-alphanumeric run into "_").
 const ALIASES = {
@@ -46,7 +44,7 @@ export function parseUsageCsv(text: string, defaultTool: UsageTool = "perplexity
     const input = count(c[idx.input]);
     const output = count(c[idx.output]);
     const cache = idx.cache >= 0 ? count(c[idx.cache]) : 0;
-    if (!date || !model || model.length > 200 || !TOOLS.includes(tool) || input === null || output === null || cache === null) {
+    if (!date || !model || model.length > 200 || !Object.prototype.hasOwnProperty.call(TOOL_LABELS, tool) || input === null || output === null || cache === null) {
       skipped++;
       continue;
     }
@@ -57,5 +55,5 @@ export function parseUsageCsv(text: string, defaultTool: UsageTool = "perplexity
     b.cache_tokens += cache;
     buckets.set(key, b);
   }
-  return { rows: [...buckets.values()].sort((a, b) => (a.date + a.tool + a.model < b.date + b.tool + b.model ? -1 : 1)), skipped };
+  return { rows: sortUsageRows([...buckets.values()]), skipped };
 }

@@ -1,6 +1,7 @@
 import {
   CLAUDE_FIELDS,
   USAGE_FIELDS,
+  addHours,
   createCodexState,
   dateFromPath,
   dirName,
@@ -132,10 +133,7 @@ export class UsageAggregator {
       b.input_tokens += c.input;
       b.output_tokens += c.output;
       b.cache_tokens += c.cache;
-      if (c.hour !== null && c.input + c.output > 0) {
-        const hours = (b.hours ??= {});
-        hours[c.hour] = (hours[c.hour] ?? 0) + c.input + c.output;
-      }
+      if (c.hour !== null && c.input + c.output > 0) addHours((b.hours ??= {}), c);
     }
     return sortUsageRows([...buckets.values()]);
   }

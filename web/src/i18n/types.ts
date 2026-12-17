@@ -267,9 +267,8 @@ export type Translations = {
     asOf: (span: string) => string;
     resetIn: (span: string, clock: string) => string;
     resetWas: (clock: string, pct: number) => string;
-    w5h: string;
     wWeek: string;
-    w30d: string;
+    dayWord: string;
     dayUnit: string;
     sessionsTitle: string;
     hint: string;
