@@ -20,8 +20,10 @@ import { subscriptionLabel } from "./subscriptions";
 import { isSupabaseConfigured } from "./supabase";
 import { applyTheme, detectInitialTheme, type Theme } from "./theme";
 import { TOUR_STEPS, type StepId } from "./tour";
-import { useAuthAndUsage } from "./useAuthAndUsage";
+import { useAccountActions } from "./useAccountActions";
+import { useAuthSession } from "./useAuthSession";
 import { useLeaderboardData } from "./useLeaderboardData";
+import { useOwnUsage } from "./useOwnUsage";
 import { useSyncToken } from "./useSyncToken";
 import { useUsageImport } from "./useUsageImport";
 import { useZurichToday } from "./useZurichToday";
@@ -144,16 +146,37 @@ export default function App() {
     navigate("overview");
   }, [navigate, setSyncToken]);
 
+  const { session, authReady, handleGitHubLogin, handleLogout } = useAuthSession({
+    demoMode,
+    signupVisibility: signupVis,
+    onError: setError,
+    onClearLimits: clearLimitsState,
+    onSignedOut: handleSignedOut,
+  });
+
   const {
-    session,
-    authReady,
     profile,
+    setProfile,
     rows,
+    setRows,
     rowsRef,
     loadingData,
     lastSynced,
     realtimeLive,
     staleAt,
+    loadHours,
+    loadCoachHours,
+  } = useOwnUsage({
+    demoMode,
+    session,
+    loadAll,
+    todayZurich,
+    reloadKey,
+    onError: setError,
+    onLeaderboardTick: bumpLeaderboard,
+  });
+
+  const {
     deletingAccount,
     savingVisibility,
     savingSubscriptions,
@@ -162,28 +185,24 @@ export default function App() {
     toolResult,
     exporting,
     exportFailed,
-    handleDeleteTool,
-    handleAllowTool,
-    handleGitHubLogin,
-    handleLogout,
     handleDeleteAccount,
     handleChangeVisibility,
+    handleDeleteTool,
+    handleAllowTool,
     handleChangeSubscriptions,
-    loadHours,
-    loadCoachHours,
     handleExport,
-  } = useAuthAndUsage({
+  } = useAccountActions({
     demoMode,
-    loadAll,
-    todayZurich,
-    reloadKey,
+    session,
+    profile,
+    setProfile,
+    rowsRef,
+    setRows,
     onError: setError,
     onLeaderboardTick: bumpLeaderboard,
     onClearLimits: clearLimitsState,
-    onSignedOut: handleSignedOut,
     onAccountDeleted: handleAccountDeletedDone,
     deleteFailedText: t.deleteFailed,
-    signupVisibility: signupVis,
   });
 
   const isAuthenticated = demoMode || Boolean(session);
