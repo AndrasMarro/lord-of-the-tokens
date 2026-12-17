@@ -1,41 +1,28 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { coachOf } from "./coach";
 import { AppFooter, AppHeader, type Route } from "./components/AppChrome";
 import { Landing } from "./components/Landing";
-import type { LeaderboardEntry, TimeframeDays } from "./components/LeaderboardPage";
-import { LimitsCard } from "./components/LimitsCard";
+import type { LeaderboardEntry, TimeframeDays, Visibility } from "./components/LeaderboardPage";
 import { LocalView } from "./components/LocalView";
-import { OverviewHero } from "./components/OverviewHero";
+import { OverviewPage } from "./components/OverviewPage";
 import { PwaBar } from "./components/PwaBar";
-import { StreakCard } from "./components/StreakCard";
-import { SyncPanel } from "./components/SyncPanel";
-import { TodayHours } from "./components/TodayHours";
-import { ToolFilter } from "./components/ToolFilter";
-import { UsageBreakdown } from "./components/UsageBreakdown";
-import { UsageBarChart } from "./components/UsageChart";
-import { YearCalendar } from "./components/YearCalendar";
-import { costOf } from "../../shared/cost.js";
-import { addUtcDays } from "../../shared/parseCore.js";
+import { detectedSubscription, toolSummaries } from "./accountTools";
 import { DEMO_LIMITS, isDevDemoMode } from "./demoData";
-import { ecoOf } from "./eco";
-import { canRememberFolders } from "./folderMemory";
+import { TOOL_LABELS } from "./format";
 import { detectInitialLang, persistLang, translations, type Lang } from "./i18n";
 import { imprintReady } from "./imprint";
 import { readLimits, type LimitReading } from "./limits";
 import { titlesOf } from "./lords";
 import { prefersReducedMotion, startViewTransitionSafe } from "./motion";
-import { buildLoginCommand, detectOS, type OS } from "./os";
-import { RANGES, bucketSeries, rangeDays, rowsInRange, toBreakdown, toSeries, type Granularity, type Range } from "./series";
-import { isSupabaseConfigured, supabase, supabaseAnonKey, supabaseUrl } from "./supabase";
+import { detectOS, type OS } from "./os";
+import { RANGES, rowsInRange, type Range } from "./series";
+import { readSignupChoice, saveSignupChoice } from "./signupVisibility";
+import { subscriptionLabel } from "./subscriptions";
+import { isSupabaseConfigured } from "./supabase";
 import { applyTheme, detectInitialTheme, type Theme } from "./theme";
 import { TOUR_STEPS, type StepId } from "./tour";
 import { useAuthAndUsage } from "./useAuthAndUsage";
-import { detectedSubscription, toolSummaries } from "./accountTools";
-import { readSignupChoice, saveSignupChoice } from "./signupVisibility";
-import type { Visibility } from "./components/LeaderboardPage";
-import { subscriptionLabel } from "./subscriptions";
-import { TOOL_LABELS } from "./format";
 import { useLeaderboardData } from "./useLeaderboardData";
+import { useSyncToken } from "./useSyncToken";
 import { useUsageImport } from "./useUsageImport";
 import { useZurichToday } from "./useZurichToday";
 
@@ -88,20 +75,12 @@ export default function App() {
 
   const [syncExpanded, setSyncExpanded] = useState(false);
   const [syncTab, setSyncTab] = useState<"auto" | "manual">("auto");
-  const [syncToken, setSyncToken] = useState<string | null>(null);
-  const [creatingToken, setCreatingToken] = useState(false);
-  const [copied, setCopied] = useState(false);
-
   const [dashTool, setDashTool] = useState<string | null>(null);
   const [range, setRange] = useState<Range>(() => {
     const saved = localStorage.getItem("lott_range");
     return RANGES.includes(saved as Range) ? (saved as Range) : "30d";
   });
   const leaderboardDays = RANGE_DAYS[range];
-  const [gran, setGran] = useState<Granularity>(() => {
-    const saved = localStorage.getItem("lott_gran");
-    return saved === "week" || saved === "month" ? saved : "day";
-  });
   const loadAll = range === "all";
 
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -125,6 +104,16 @@ export default function App() {
   const bumpLeaderboard = useCallback(() => setLeaderboardTick((n) => n + 1), []);
   const clearLimitsState = useCallback(() => setLimits(null), []);
 
+  const {
+    syncToken,
+    setSyncToken,
+    creatingToken,
+    copied,
+    loginCommand,
+    handleCreateToken,
+    handleCopyCommand,
+  } = useSyncToken({ demoMode, os, onError: setError });
+
   const navigate = useCallback(
     (next: Route) => {
       const targetHash = routeToHash(next, demoMode);
@@ -144,7 +133,7 @@ export default function App() {
   const handleSignedOut = useCallback(() => {
     clearLeaderboardRef.current();
     setSyncToken(null);
-  }, []);
+  }, [setSyncToken]);
 
   const resetImportRef = useRef<() => void>(() => {});
   const handleAccountDeletedDone = useCallback(() => {
@@ -153,7 +142,7 @@ export default function App() {
     setSettingsOpen(false);
     setSyncToken(null);
     navigate("overview");
-  }, [navigate]);
+  }, [navigate, setSyncToken]);
 
   const {
     session,
@@ -330,79 +319,17 @@ export default function App() {
     await handleGitHubLogin();
   }
 
-  async function handleCreateToken() {
-    if (demoMode) {
-      setSyncToken("demo_64_char_sync_token_preview");
-      return;
-    }
-    if (!supabase) return;
-    setCreatingToken(true);
-    setCopied(false);
-    setError(null);
-
-    const { data, error: rpcErr } = await supabase.rpc("create_sync_token");
-    setCreatingToken(false);
-
-    if (rpcErr) {
-      setError(rpcErr.message);
-      return;
-    }
-    if (typeof data === "string") setSyncToken(data);
-  }
-
-  const setupScriptUrl = new URL("setup.js", window.location.origin + import.meta.env.BASE_URL).toString();
-  const loginCommand = syncToken
-    ? buildLoginCommand(os, setupScriptUrl, supabaseUrl || "https://example.supabase.co", supabaseAnonKey || "anon-key", syncToken)
-    : "";
-
-  async function handleCopyCommand() {
-    if (!loginCommand) return;
-    try {
-      await navigator.clipboard.writeText(loginCommand);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
-  }
-
   const toolsInRows = useMemo(
     () => [...new Set(rows.map((r) => r.tool).filter((x): x is string => !!x))].sort(),
     [rows],
   );
   const activeTool = dashTool && toolsInRows.includes(dashTool) ? dashTool : null;
-  const streakSeries = useMemo(() => toSeries(rows, 30, todayZurich), [rows, todayZurich]);
   const rangeRows = useMemo(() => rowsInRange(rows, range, todayZurich), [rows, range, todayZurich]);
   const shownRows = useMemo(
     () => (activeTool ? rangeRows.filter((r) => r.tool === activeTool) : rangeRows),
     [rangeRows, activeTool],
   );
-  const series = useMemo(
-    () => toSeries(shownRows, rangeDays(range, rows, todayZurich), todayZurich),
-    [rows, shownRows, range, todayZurich],
-  );
-
-  const granOptions: Granularity[] = range === "all" ? ["day", "week", "month"] : range === "30d" ? ["day", "week"] : [];
-  const unit: Granularity = granOptions.includes(gran) ? gran : "day";
-  const chartSeries = useMemo(() => bucketSeries(series, unit), [series, unit]);
-  const granNames: Record<Granularity, string> = { day: t.granDay, week: t.granWeek, month: t.granMonth };
-
-  const totalTokens = useMemo(() => series.reduce((sum, p) => sum + p.tokens, 0), [series]);
   const coachRows = useMemo(() => rowsInRange(rows, "30d", todayZurich), [rows, todayZurich]);
-  const coachSummary = useMemo(() => coachOf(coachRows), [coachRows]);
-  const cost = useMemo(() => costOf(shownRows), [shownRows]);
-  const yearSeries = useMemo(
-    () => (range === "all" ? toSeries(shownRows, 371, todayZurich) : []),
-    [range, shownRows, todayZurich],
-  );
-  const yearTools = useMemo(() => {
-    if (range !== "all") return [];
-    const cutoff = addUtcDays(todayZurich, -371);
-    return toBreakdown(rows.filter((r) => r.date > cutoff)).byTool;
-  }, [range, rows, todayZurich]);
-  const eco = useMemo(() => ecoOf(rangeRows), [rangeRows]);
-  const newestDay = useMemo(() => rows.reduce<string | null>((m, r) => (m === null || r.date > m ? r.date : m), null), [rows]);
-  const todayTokens = series[series.length - 1]?.tokens ?? 0;
-  const activeDays = useMemo(() => series.filter((p) => p.tokens > 0).length, [series]);
 
   const displayName =
     profile?.username ||
@@ -505,135 +432,56 @@ export default function App() {
             )}
 
           {(demoMode || isSupabaseConfigured) && authReady && isAuthenticated && route === "overview" && (
-            <>
-              <div className="range-bar">
-                {(cost.pricedTokens > 0 || coachSummary.usd > 0) && (
-                  <button type="button" className="coach-chip" data-tour="coach" title={t.coach.kpiHint} onClick={() => setCoachOpen(true)}>
-                    <span aria-hidden="true">✦</span>{" "}
-                    {coachSummary.enough && coachSummary.mix
-                      ? `Coach · ${t.coach.kpiShare(Math.round(coachSummary.mix.topShare * 100))}`
-                      : t.coach.kpiLabel}
-                  </button>
-                )}
-                <div className="segmented" role="group" aria-label={t.rangeAria}>
-                  {RANGES.map((r) => (
-                    <button key={r} type="button" className={`seg-btn ${range === r ? "seg-btn-active" : ""}`} aria-pressed={range === r} onClick={() => changeRange(r)}>
-                      {rangeNames[r]}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <OverviewHero
-                lang={lang}
-                demoMode={demoMode}
-                rangeLabel={rangeNames[range]}
-                totalTokens={totalTokens}
-                todayTokens={todayTokens}
-                activeDays={activeDays}
-                totalDays={series.length}
-                cost={cost}
-                eco={eco}
-                realtimeLive={realtimeLive}
-                staleAt={staleAt}
-                lastSynced={lastSynced}
-                lastUpload={lastUpload}
-                newestDay={newestDay}
-                queued={queued}
-                onOpenCost={() => setCostOpen(true)}
-                onOpenEco={() => setEcoOpen(true)}
-              />
-
-              <StreakCard series={streakSeries} lang={lang} />
-              {limits && <LimitsCard lang={lang} reading={limits} />}
-
-              <section className="card chart-card" data-tour="chart">
-                {!loadingData && toolsInRows.length > 1 && (
-                  <ToolFilter
-                    tools={toolsInRows}
-                    value={activeTool}
-                    onChange={setDashTool}
-                    allLabel={t.toolAll}
-                    ariaLabel={t.toolFilterAria}
-                  />
-                )}
-                {loadingData ? (
-                  <p className="muted">{t.loadingUsage}</p>
-                ) : rows.length === 0 ? (
-                  <div className="empty-state">
-                    <p>
-                      {t.emptyUsageBefore}{" "}
-                      <strong>{t.emptyUsageStrong}</strong>{" "}
-                      {t.emptyUsageAfter}
-                    </p>
-                    <button type="button" className="btn btn-secondary btn-xs" onClick={() => setSyncExpanded(true)}>
-                      {t.emptyOpenSyncCta}
-                    </button>
-                  </div>
-                ) : range === "today" ? (
-                  <TodayHours lang={lang} date={todayZurich} loadHours={loadHours} tool={activeTool} refreshKey={reloadKey} />
-                ) : (
-                  <UsageBarChart
-                    series={chartSeries}
-                    unit={unit}
-                    lang={lang}
-                    theme={theme}
-                    onSelectDay={unit === "day" ? setSelectedDay : undefined}
-                    headerRight={
-                      granOptions.length > 0 ? (
-                        <div className="segmented" role="group" aria-label={t.granAria}>
-                          {granOptions.map((g) => (
-                            <button
-                              key={g}
-                              type="button"
-                              className={`seg-btn ${unit === g ? "seg-btn-active" : ""}`}
-                              aria-pressed={unit === g}
-                              onClick={() => {
-                                setGran(g);
-                                localStorage.setItem("lott_gran", g);
-                              }}
-                            >
-                              {granNames[g]}
-                            </button>
-                          ))}
-                        </div>
-                      ) : undefined
-                    }
-                  />
-                )}
-              </section>
-
-              {!loadingData && range === "all" && rows.length > 0 && (
-                <YearCalendar series={yearSeries} today={todayZurich} lang={lang} tools={yearTools} activeTool={activeTool} onSelectTool={setDashTool} onSelectDay={setSelectedDay} />
-              )}
-
-              {!loadingData && rows.length > 0 && <UsageBreakdown rows={rangeRows} lang={lang} />}
-
-              <SyncPanel
-                lang={lang}
-                expanded={syncExpanded}
-                onToggleExpanded={() => setSyncExpanded((prev) => !prev)}
-                tab={syncTab}
-                onTabChange={setSyncTab}
-                syncToken={syncToken}
-                creatingToken={creatingToken}
-                loginCommand={loginCommand}
-                os={os}
-                onChangeOs={setOs}
-                copied={copied}
-                importing={importing}
-                importStatus={importStatus}
-                onCreateToken={handleCreateToken}
-                onCopyCommand={handleCopyCommand}
-                onFolderPicked={handleFolderPicked}
-                onCsvPicked={handleCsvPicked}
-                canRemember={canRememberFolders}
-                savedFolders={savedFolders}
-                onPickRemembered={handlePickRemembered}
-                onRefreshSaved={handleRefreshSaved}
-                onForgetFolders={handleForgetFolders}
-              />
-            </>
+            <OverviewPage
+              lang={lang}
+              theme={theme}
+              demoMode={demoMode}
+              todayZurich={todayZurich}
+              reloadKey={reloadKey}
+              loadingData={loadingData}
+              rows={rows}
+              range={range}
+              rangeNames={rangeNames}
+              onChangeRange={changeRange}
+              rangeRows={rangeRows}
+              shownRows={shownRows}
+              coachRows={coachRows}
+              toolsInRows={toolsInRows}
+              activeTool={activeTool}
+              onSelectTool={setDashTool}
+              limits={limits}
+              realtimeLive={realtimeLive}
+              staleAt={staleAt}
+              lastSynced={lastSynced}
+              lastUpload={lastUpload}
+              queued={queued}
+              loadHours={loadHours}
+              onOpenCoach={() => setCoachOpen(true)}
+              onOpenCost={() => setCostOpen(true)}
+              onOpenEco={() => setEcoOpen(true)}
+              onSelectDay={setSelectedDay}
+              syncExpanded={syncExpanded}
+              onToggleSyncExpanded={() => setSyncExpanded((prev) => !prev)}
+              onOpenSync={() => setSyncExpanded(true)}
+              syncTab={syncTab}
+              onSyncTabChange={setSyncTab}
+              syncToken={syncToken}
+              creatingToken={creatingToken}
+              loginCommand={loginCommand}
+              os={os}
+              onChangeOs={setOs}
+              copied={copied}
+              importing={importing}
+              importStatus={importStatus}
+              onCreateToken={handleCreateToken}
+              onCopyCommand={handleCopyCommand}
+              onFolderPicked={handleFolderPicked}
+              onCsvPicked={handleCsvPicked}
+              savedFolders={savedFolders}
+              onPickRemembered={handlePickRemembered}
+              onRefreshSaved={handleRefreshSaved}
+              onForgetFolders={handleForgetFolders}
+            />
           )}
 
           {(demoMode || isSupabaseConfigured) && authReady && isAuthenticated && route === "leaderboard" && (
