@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { COACH_TOOLS } from "../coachTools";
 import { MID_MODEL, MIN_DAYS, MIN_USD, TIPS, TOP_SHARE_CALL, coachOf, nextStepOf, nightShiftOf, outlierOf, readTried, shareAround, subscriptionMultiple, writeTried, type NightHour, type TipId } from "../coach";
-import { advise, isStale, type WizardInput } from "../playbook";
+import { isStale } from "../playbook";
 import { formatUsd } from "../../../shared/cost.js";
 import { ecoFigures } from "../eco";
 import { formatShortDate, numberLocale, translations, type Lang } from "../i18n";
@@ -82,14 +82,6 @@ export function CoachModal({ lang, open, rows, today, onSelectDay, loadHours, on
 
   const triedCount = TIPS.filter((tip) => tried[tip.id]).length;
   const [tab, setTab] = useState<"save" | "tools" | "advisor">("save");
-  const [wizard, setWizard] = useState<WizardInput>({
-    task: "code-feature",
-    privacy: "normal",
-    urgency: "now",
-    hardware: "cloud",
-    quality: "balanced",
-  });
-  const advice = useMemo(() => advise(wizard), [wizard]);
   const [copied, setCopied] = useState("");
   const copy = (line: string) => {
     navigator.clipboard?.writeText(line).then(() => {
@@ -109,7 +101,7 @@ export function CoachModal({ lang, open, rows, today, onSelectDay, loadHours, on
       </div>
 
       {tab === "advisor" ? (
-        <CoachAdvisorTab c={c} lang={lang} today={today} wizard={wizard} setWizard={setWizard} advice={advice} copied={copied} copy={copy} />
+        <CoachAdvisorTab c={c} lang={lang} today={today} copied={copied} copy={copy} />
       ) : tab === "tools" ? (
         <>
           <p className="muted coach-lead">{c.toolsLead}</p>

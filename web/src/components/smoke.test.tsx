@@ -5,7 +5,6 @@ import { ecoOf } from "../eco";
 import { translations, type Lang } from "../i18n";
 import type { Lord } from "../lords";
 import type { DailyRow, SeriesPoint } from "../series";
-import { advise, type WizardInput } from "../playbook";
 import { AccountSettings } from "./AccountSettings";
 import { AppFooter, AppHeader } from "./AppChrome";
 import { CoachAdvisorTab } from "./CoachAdvisorTab";
@@ -342,22 +341,12 @@ describe("component SSR smoke tests (DE & EN)", () => {
         ),
       ).toContain(t.todayHoursTitle);
 
-      const wizard: WizardInput = {
-        task: "code-feature",
-        privacy: "normal",
-        urgency: "now",
-        hardware: "cloud",
-        quality: "balanced",
-      };
       expect(
         renderToStaticMarkup(
           <CoachAdvisorTab
             c={t.coach}
             lang={lang}
             today={TODAY}
-            wizard={wizard}
-            setWizard={noop}
-            advice={advise(wizard)}
             copied=""
             copy={noop}
           />,

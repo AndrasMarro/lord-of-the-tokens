@@ -1,3 +1,4 @@
+import { useMemo, useState } from "react";
 import { translations, type Lang } from "../i18n";
 import {
   CONFIG_TEMPLATES,
@@ -68,25 +69,29 @@ function CopyBox({
   );
 }
 
+const DEFAULT_WIZARD: WizardInput = {
+  task: "code-feature",
+  privacy: "normal",
+  urgency: "now",
+  hardware: "cloud",
+  quality: "balanced",
+};
+
 export function CoachAdvisorTab({
   c,
   lang,
   today,
-  wizard,
-  setWizard,
-  advice,
   copied,
   copy,
 }: {
   c: CoachCopy;
   lang: Lang;
   today: string;
-  wizard: WizardInput;
-  setWizard: (next: WizardInput) => void;
-  advice: ReturnType<typeof advise>;
   copied: string;
   copy: (line: string) => void;
 }) {
+  const [wizard, setWizard] = useState<WizardInput>(DEFAULT_WIZARD);
+  const advice = useMemo(() => advise(wizard), [wizard]);
   const adv = c.advisor;
   const entryText = adv.entries[advice.entry.id];
   const promptText = buildCopyPrompt(wizard, lang, entryText.title);
