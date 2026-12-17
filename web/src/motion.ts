@@ -53,7 +53,7 @@ export function springKeyframes(
 }
 
 type DocWithViewTransition = Document & {
-  startViewTransition?: (callback: () => void) => { finished?: Promise<void> };
+  startViewTransition?: (callback: () => void) => { ready?: Promise<void>; finished?: Promise<void> };
 };
 
 /**
@@ -72,9 +72,11 @@ export function startViewTransitionSafe(update: () => void): void {
   }
 
   try {
-    doc.startViewTransition(() => {
+    const transition = doc.startViewTransition(() => {
       flushSync(update);
     });
+    // A skipped transition (e.g. tab hidden) still runs the update but rejects `ready`; nothing to handle.
+    transition.ready?.catch(() => {});
   } catch {
     update();
   }
