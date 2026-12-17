@@ -48,6 +48,7 @@ export function toZurichHour(ts: unknown): number | null;
 export function todayZurichDate(now?: Date): string;
 export function utcDayMs(iso: string): number;
 export function addUtcDays(iso: string, n: number): string;
+export function streakFromDates(activeDates: ReadonlySet<string>, date: string): { current: number; atRisk: boolean };
 export function dateFromPath(filePath: string): string | null;
 export function dirName(fileKey: string): string;
 export function isUsageLog(filePath: string): boolean;

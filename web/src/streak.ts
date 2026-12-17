@@ -1,3 +1,4 @@
+import { streakFromDates } from "../../shared/parseCore.js";
 import type { SeriesPoint } from "./series";
 
 export type Streak = {
@@ -13,18 +14,16 @@ export type Streak = {
 
 /** The daily flame: consecutive days with any scored usage. `series` is oldest first and ends today. */
 export function streakOf(series: SeriesPoint[]): Streak {
-  const on = series.map((p) => p.tokens > 0);
   let longest = 0;
   let run = 0;
-  for (const a of on) {
-    run = a ? run + 1 : 0;
-    longest = Math.max(longest, run);
+  const active = new Set<string>();
+  for (const p of series) {
+    if (p.tokens > 0) {
+      active.add(p.date);
+      longest = Math.max(longest, ++run);
+    } else run = 0;
   }
-  let end = on.length - 1;
-  const atRisk = end >= 0 && !on[end];
-  if (atRisk) end--;
-  let start = end + 1;
-  while (start > 0 && on[start - 1]) start--;
-  const current = end + 1 - start;
-  return { current, longest, atRisk, capped: current > 0 && start === 0 };
+  if (series.length === 0) return { current: 0, longest: 0, atRisk: false, capped: false };
+  const { current, atRisk } = streakFromDates(active, series[series.length - 1].date);
+  return { current, longest, atRisk, capped: current > 0 && current + (atRisk ? 1 : 0) === series.length };
 }

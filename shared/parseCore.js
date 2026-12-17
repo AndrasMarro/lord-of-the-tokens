@@ -82,6 +82,14 @@ export const utcDayMs = (iso) => Date.parse(`${iso}T00:00:00Z`);
 /** Adds `n` calendar days to a `YYYY-MM-DD` date string in UTC. */
 export const addUtcDays = (iso, n) => new Date(utcDayMs(iso) + n * DAY_MS).toISOString().slice(0, 10);
 
+/** Consecutive active days ending on `date`, or yesterday while `date` is still empty (`atRisk`). */
+export function streakFromDates(activeDates, date) {
+  const atRisk = !activeDates.has(date);
+  let current = 0;
+  for (let d = atRisk ? addUtcDays(date, -1) : date; activeDates.has(d); d = addUtcDays(d, -1)) current++;
+  return { current, atRisk };
+}
+
 export function dateFromPath(filePath) {
   const match = filePath.match(/(\d{4})[\\/](\d{2})[\\/](\d{2})/);
   return match ? `${match[1]}-${match[2]}-${match[3]}` : null;

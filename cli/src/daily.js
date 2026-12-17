@@ -1,5 +1,5 @@
 import { costOf, formatUsd } from "../../shared/cost.js";
-import { addUtcDays, todayZurichDate } from "../../shared/parseCore.js";
+import { addUtcDays, streakFromDates, todayZurichDate } from "../../shared/parseCore.js";
 import { TOOL_ANSI_COLORS, toolLabel } from "../../shared/tools.js";
 import { num, table } from "./report.js";
 
@@ -25,9 +25,7 @@ export function dailyData(rows, { date, week = false }) {
     return { date: d, tools, total: totals(dayRows) };
   });
   const active = new Set(rows.filter((r) => r.input_tokens + r.output_tokens > 0).map((r) => r.date));
-  const atRisk = !active.has(date);
-  let streak = 0;
-  for (let d = atRisk ? addUtcDays(date, -1) : date; active.has(d); d = addUtcDays(d, -1)) streak++;
+  const { current: streak, atRisk } = streakFromDates(active, date);
   const windowRows = rows.filter((r) => dates.includes(r.date));
   const cost = costOf(windowRows);
   return {
