@@ -64,16 +64,8 @@ export function routeToHash(next: Route, demoMode: boolean): string {
 
 export default function App() {
   const demoMode = isDevDemoMode();
-  const [theme, setTheme] = useState<Theme>(() => {
-    const initial = detectInitialTheme();
-    applyTheme(initial);
-    return initial;
-  });
-  const [lang, setLang] = useState<Lang>(() => {
-    const initial = detectInitialLang();
-    persistLang(initial);
-    return initial;
-  });
+  const [theme, setTheme] = useState<Theme>(() => { const v = detectInitialTheme(); applyTheme(v); return v; });
+  const [lang, setLang] = useState<Lang>(() => { const v = detectInitialLang(); persistLang(v); return v; });
   const langRef = useRef<Lang>(lang);
   langRef.current = lang;
 
@@ -109,52 +101,25 @@ export default function App() {
   function navigate(next: Route) {
     const targetHash = routeToHash(next, demoMode);
     if (window.location.hash !== targetHash) window.history.replaceState(null, "", targetHash);
-    setRoute((prev) => {
-      if (prev === next) return prev;
-      startViewTransitionSafe(() => setRoute(next));
-      return prev;
-    });
+    setRoute((prev) => (prev === next ? prev : (startViewTransitionSafe(() => setRoute(next)), prev)));
   }
 
-  const auth = useAuthSession({
-    demoMode,
-    onError: setError,
-    onClearLimits: clearLimitsState,
-    onSignedOut: clearSyncToken,
-  });
+  const auth = useAuthSession({ demoMode, onError: setError, onClearLimits: clearLimitsState, onSignedOut: clearSyncToken });
   const userId = auth.session?.user.id;
   const isAuthenticated = demoMode || Boolean(auth.session);
   const effectiveUserId = demoMode ? "demo-me" : (userId ?? "");
 
   const usage = useOwnUsage({
-    demoMode,
-    session: auth.session,
-    loadAll,
-    todayZurich,
-    reloadKey,
-    onError: setError,
-    onLeaderboardTick: bumpLeaderboard,
+    demoMode, session: auth.session, loadAll, todayZurich, reloadKey,
+    onError: setError, onLeaderboardTick: bumpLeaderboard,
   });
-
   const imp = useUsageImport({
-    demoMode,
-    userId,
-    langRef,
-    onError: setError,
-    onUploaded: bumpReload,
-    onLimits: setLimits,
+    demoMode, userId, langRef, onError: setError, onUploaded: bumpReload, onLimits: setLimits,
   });
-
   const acct = useAccountActions({
-    demoMode,
-    session: auth.session,
-    profile: usage.profile,
-    setProfile: usage.setProfile,
-    rowsRef: usage.rowsRef,
-    setRows: usage.setRows,
-    onError: setError,
-    onLeaderboardTick: bumpLeaderboard,
-    onClearLimits: clearLimitsState,
+    demoMode, session: auth.session, profile: usage.profile, setProfile: usage.setProfile,
+    rowsRef: usage.rowsRef, setRows: usage.setRows, onError: setError, onLeaderboardTick: bumpLeaderboard,
+    onClearLimits: clearLimitsState, deleteFailedText: t.deleteFailed,
     onAccountDeleted: () => {
       imp.resetLocalState();
       setAccountDeleted(true);
@@ -162,20 +127,10 @@ export default function App() {
       clearSyncToken();
       navigate("overview");
     },
-    deleteFailedText: t.deleteFailed,
   });
-
   const lb = useLeaderboardData({
-    demoMode,
-    userId,
-    effectiveUserId,
-    route,
-    leaderboardDays,
-    leaderboardTick,
-    rowsRef: usage.rowsRef,
-    langRef,
-    onError: setError,
-    onTick: bumpLeaderboard,
+    demoMode, userId, effectiveUserId, route, leaderboardDays, leaderboardTick,
+    rowsRef: usage.rowsRef, langRef, onError: setError, onTick: bumpLeaderboard,
   });
 
   useEffect(() => {
@@ -187,21 +142,17 @@ export default function App() {
   // First visit with an empty dashboard: open the guide once. Closing or skipping it remembers that.
   useEffect(() => {
     if (!auth.authReady || !isAuthenticated || usage.loadingData || usage.rows.length > 0) return;
-    try {
-      if (!localStorage.getItem(TUTORIAL_KEY)) setModal("tutorial");
-    } catch { /* storage blocked: the header button still opens the guide */ }
+    try { if (!localStorage.getItem(TUTORIAL_KEY)) setModal("tutorial"); } catch { /* header button still opens it */ }
   }, [auth.authReady, isAuthenticated, usage.loadingData, usage.rows.length]);
 
   function closeTutorial(next: AppModal = null) {
     setModal(next);
     try { localStorage.setItem(TUTORIAL_KEY, "1"); } catch { /* ignore */ }
   }
-
   function changeRange(next: Range) {
     setRange(next);
     localStorage.setItem("lott_range", next);
   }
-
   async function onLogin() {
     setAccountDeleted(false);
     await auth.handleGitHubLogin();
@@ -211,11 +162,10 @@ export default function App() {
   const displayName = usage.profile?.username || (auth.session?.user.user_metadata?.user_name as string | undefined) || "GitHub";
   const avatarUrl = usage.profile?.avatar_url || (auth.session?.user.user_metadata?.avatar_url as string | undefined) || "";
   const rangeNames: Record<Range, string> = { today: t.timeframeToday, "7d": t.timeframe7d, "30d": t.timeframe30d, all: t.timeframeAll };
-  const modalRangeRows = modal === "eco" || modal === "cost" ? rowsInRange(usage.rows, range, todayZurich) : [];
-  const modalCostRows =
-    modal === "cost" && dashTool && usage.rows.some((r) => r.tool === dashTool)
-      ? modalRangeRows.filter((r) => r.tool === dashTool)
-      : modalRangeRows;
+  const modalRows = modal === "eco" || modal === "cost" ? rowsInRange(usage.rows, range, todayZurich) : [];
+  const costRows = modal === "cost" && dashTool && usage.rows.some((r) => r.tool === dashTool)
+    ? modalRows.filter((r) => r.tool === dashTool)
+    : modalRows;
   const ready = (demoMode || isSupabaseConfigured) && auth.authReady;
   const isLegalRoute = route === "privacy" || route === "imprint";
 
@@ -229,10 +179,8 @@ export default function App() {
           onNavigate={navigate}
           onToggleTheme={() => { const next: Theme = theme === "light" ? "dark" : "light"; applyTheme(next); setTheme(next); }}
           onChangeLang={(next) => { persistLang(next); setLang(next); }}
-          onOpenTutorial={() => setModal("tutorial")}
-          onOpenSettings={() => setModal("settings")}
-          onOpenEco={() => setModal("eco")}
-          onLogout={auth.handleLogout}
+          onOpenTutorial={() => setModal("tutorial")} onOpenSettings={() => setModal("settings")}
+          onOpenEco={() => setModal("eco")} onLogout={auth.handleLogout}
         />
 
         <main className="main page-stage">
@@ -313,8 +261,8 @@ export default function App() {
                 }}
               />
             )}
-            {modal === "eco" && <EcoModal lang={lang} open rows={modalRangeRows} rangeName={rangeNames[range]} onClose={() => setModal(null)} />}
-            {modal === "cost" && <CostModal lang={lang} open rows={modalCostRows} rangeName={rangeNames[range]} onClose={() => setModal(null)} />}
+            {modal === "eco" && <EcoModal lang={lang} open rows={modalRows} rangeName={rangeNames[range]} onClose={() => setModal(null)} />}
+            {modal === "cost" && <CostModal lang={lang} open rows={costRows} rangeName={rangeNames[range]} onClose={() => setModal(null)} />}
             {modal === "coach" && <CoachModal lang={lang} open rows={rowsInRange(usage.rows, "30d", todayZurich)} today={todayZurich} onSelectDay={setSelectedDay} loadHours={usage.loadCoachHours} onClose={() => setModal(null)} />}
             {selectedDay !== null && <DayDetail lang={lang} date={selectedDay} rows={usage.rows} loadHours={usage.loadHours} onClose={() => setSelectedDay(null)} />}
             {selectedProfile !== null && <ProfileModal lang={lang} theme={theme} entry={selectedProfile} titles={titlesOf(lb.lords, selectedProfile.user_id).map((l) => l.title)} loadUsage={lb.loadProfileUsage} onClose={() => setSelectedProfile(null)} />}
@@ -322,8 +270,7 @@ export default function App() {
               <Tutorial
                 lang={lang} open onClose={() => closeTutorial()} os={os} onChangeOs={setOs}
                 importing={imp.importing} importStatus={imp.importStatus} onFolderPicked={imp.handleFolderPicked}
-                onStartTour={() => { navigate("overview"); closeTutorial("tour"); }}
-                {...syncTokenProps}
+                onStartTour={() => { navigate("overview"); closeTutorial("tour"); }} {...syncTokenProps}
               />
             )}
             {modal === "settings" && (
