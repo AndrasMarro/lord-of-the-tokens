@@ -312,7 +312,6 @@ describe("component SSR smoke tests (DE & EN)", () => {
             open
             onClose={noop}
             os="mac"
-            detectedOS="mac"
             onChangeOs={noop}
             importing={false}
             importStatus={null}

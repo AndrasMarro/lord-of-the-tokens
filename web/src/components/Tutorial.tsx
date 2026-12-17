@@ -1,6 +1,6 @@
 import { useState, type ChangeEvent } from "react";
 import { translations, type Lang } from "../i18n";
-import { cliCommand, logPaths, type OS } from "../os";
+import { cliCommand, detectOS, logPaths, type OS } from "../os";
 import { Modal } from "./Modal";
 import { OsSwitch, TokenReveal } from "./SyncPanel";
 import { TOOL_LABELS } from "../format";
@@ -10,7 +10,6 @@ type Props = {
   open: boolean;
   onClose: () => void;
   os: OS;
-  detectedOS: OS;
   onChangeOs: (os: OS) => void;
   importing: boolean;
   importStatus: string | null;
@@ -28,6 +27,7 @@ const STEPS = 5;
 
 function Body(p: Props) {
   const t = translations[p.lang].tutorial;
+  const detectedOS = detectOS();
   const [step, setStep] = useState(0);
   const last = step === STEPS - 1;
 
@@ -51,7 +51,7 @@ function Body(p: Props) {
         <div className="tut-os">
           <span className="muted">{t.osLabel}:</span>
           <OsSwitch lang={p.lang} os={p.os} onChangeOs={p.onChangeOs} />
-          {p.os === p.detectedOS && <span className="muted tut-detected">{t.osDetected}</span>}
+          {p.os === detectedOS && <span className="muted tut-detected">{t.osDetected}</span>}
         </div>
       )}
 

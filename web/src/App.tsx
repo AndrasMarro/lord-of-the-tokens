@@ -49,6 +49,7 @@ import "./modal.css";
 
 const RANGE_DAYS: Record<Range, TimeframeDays> = { today: 1, "7d": 7, "30d": 30, all: null };
 const TUTORIAL_KEY = "lott_tutorial_seen";
+type AppModal = "settings" | "tutorial" | "eco" | "cost" | "coach" | "tour" | null;
 
 export function readHashRoute(hash = window.location.hash): Route {
   if (hash.startsWith("#/privacy")) return "privacy";
@@ -66,8 +67,16 @@ export function routeToHash(next: Route, demoMode: boolean): string {
 
 export default function App() {
   const demoMode = isDevDemoMode();
-  const [theme, setTheme] = useState<Theme>(() => detectInitialTheme());
-  const [lang, setLang] = useState<Lang>(() => detectInitialLang());
+  const [theme, setTheme] = useState<Theme>(() => {
+    const initial = detectInitialTheme();
+    applyTheme(initial);
+    return initial;
+  });
+  const [lang, setLang] = useState<Lang>(() => {
+    const initial = detectInitialLang();
+    persistLang(initial);
+    return initial;
+  });
   const langRef = useRef<Lang>(lang);
   langRef.current = lang;
 
@@ -87,16 +96,10 @@ export default function App() {
   const leaderboardDays = RANGE_DAYS[range];
   const loadAll = range === "all";
 
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [modal, setModal] = useState<AppModal>(null);
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [selectedProfile, setSelectedProfile] = useState<LeaderboardEntry | null>(null);
-  const detectedOS = useMemo(() => detectOS(), []);
-  const [os, setOs] = useState<OS>(detectedOS);
-  const [tutorialOpen, setTutorialOpen] = useState(false);
-  const [ecoOpen, setEcoOpen] = useState(false);
-  const [costOpen, setCostOpen] = useState(false);
-  const [coachOpen, setCoachOpen] = useState(false);
-  const [tourOpen, setTourOpen] = useState(false);
+  const [os, setOs] = useState<OS>(detectOS);
   const [signupVis, setSignupVis] = useState<Visibility>(readSignupChoice);
   const [limits, setLimits] = useState<LimitReading | null>(() => (demoMode ? DEMO_LIMITS : readLimits()));
 
@@ -105,8 +108,8 @@ export default function App() {
   const t = translations[lang];
 
   const bumpReload = useCallback(() => setReloadKey((k) => k + 1), []);
-  const bumpLeaderboard = useCallback(() => setLeaderboardTick((n) => n + 1), []);
-  const clearLimitsState = useCallback(() => setLimits(null), []);
+  const bumpLeaderboard = () => setLeaderboardTick((n) => n + 1);
+  const clearLimitsState = () => setLimits(null);
 
   const {
     syncToken,
@@ -118,31 +121,24 @@ export default function App() {
     handleCopyCommand,
   } = useSyncToken({ demoMode, os, onError: setError });
 
-  const navigate = useCallback(
-    (next: Route) => {
-      const targetHash = routeToHash(next, demoMode);
-      if (window.location.hash !== targetHash) {
-        window.history.replaceState(null, "", targetHash);
-      }
-      setRoute((prev) => {
-        if (prev === next) return prev;
-        startViewTransitionSafe(() => setRoute(next));
-        return prev;
-      });
-    },
-    [demoMode],
-  );
-
-  const handleSignedOut = useCallback(() => {
-    setSyncToken(null);
-  }, [setSyncToken]);
+  function navigate(next: Route) {
+    const targetHash = routeToHash(next, demoMode);
+    if (window.location.hash !== targetHash) {
+      window.history.replaceState(null, "", targetHash);
+    }
+    setRoute((prev) => {
+      if (prev === next) return prev;
+      startViewTransitionSafe(() => setRoute(next));
+      return prev;
+    });
+  }
 
   const { session, authReady, handleGitHubLogin, handleLogout } = useAuthSession({
     demoMode,
     signupVisibility: signupVis,
     onError: setError,
     onClearLimits: clearLimitsState,
-    onSignedOut: handleSignedOut,
+    onSignedOut: () => setSyncToken(null),
   });
 
   const {
@@ -188,13 +184,13 @@ export default function App() {
     onLimits: setLimits,
   });
 
-  const handleAccountDeletedDone = useCallback(() => {
+  function handleAccountDeletedDone() {
     resetLocalState();
     setAccountDeleted(true);
-    setSettingsOpen(false);
+    setModal(null);
     setSyncToken(null);
     navigate("overview");
-  }, [navigate, resetLocalState, setSyncToken]);
+  }
 
   const {
     deletingAccount,
@@ -250,15 +246,7 @@ export default function App() {
     onTick: bumpLeaderboard,
   });
 
-  const myTitles = useMemo(() => titlesOf(lords, effectiveUserId), [lords, effectiveUserId]);
-
-  useEffect(() => {
-    persistLang(lang);
-  }, [lang]);
-
-  useEffect(() => {
-    applyTheme(theme);
-  }, [theme]);
+  const myTitles = titlesOf(lords, effectiveUserId);
 
   // Shortcut next to the visible button: typing "eco" anywhere outside a text field.
   useEffect(() => {
@@ -267,7 +255,7 @@ export default function App() {
       const el = e.target as HTMLElement | null;
       if (e.ctrlKey || e.metaKey || e.altKey || el?.closest("input, textarea, select, [contenteditable]")) return;
       typed = (typed + e.key.toLowerCase()).slice(-3);
-      if (typed === "eco") setEcoOpen(true);
+      if (typed === "eco") setModal("eco");
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -301,26 +289,23 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    function handleHashChange() {
-      const next = readHashRoute();
-      startViewTransitionSafe(() => setRoute(next));
-    }
-    window.addEventListener("hashchange", handleHashChange);
-    return () => window.removeEventListener("hashchange", handleHashChange);
+    const onHash = () => startViewTransitionSafe(() => setRoute(readHashRoute()));
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
   // First visit with an empty dashboard: open the guide once. Closing or skipping it remembers that.
   useEffect(() => {
     if (!authReady || !isAuthenticated || loadingData || rows.length > 0) return;
     try {
-      if (!localStorage.getItem(TUTORIAL_KEY)) setTutorialOpen(true);
+      if (!localStorage.getItem(TUTORIAL_KEY)) setModal("tutorial");
     } catch {
       /* storage blocked: the header button still opens the guide */
     }
   }, [authReady, isAuthenticated, loadingData, rows.length]);
 
-  function closeTutorial() {
-    setTutorialOpen(false);
+  function closeTutorial(next: AppModal = null) {
+    setModal(next);
     try {
       localStorage.setItem(TUTORIAL_KEY, "1");
     } catch {
@@ -387,11 +372,18 @@ export default function App() {
           avatarUrl={avatarUrl}
           myTitles={myTitles}
           onNavigate={navigate}
-          onToggleTheme={() => setTheme((prev) => (prev === "light" ? "dark" : "light"))}
-          onChangeLang={setLang}
-          onOpenTutorial={() => setTutorialOpen(true)}
-          onOpenSettings={() => setSettingsOpen(true)}
-          onOpenEco={() => setEcoOpen(true)}
+          onToggleTheme={() => {
+            const next: Theme = theme === "light" ? "dark" : "light";
+            applyTheme(next);
+            setTheme(next);
+          }}
+          onChangeLang={(next) => {
+            persistLang(next);
+            setLang(next);
+          }}
+          onOpenTutorial={() => setModal("tutorial")}
+          onOpenSettings={() => setModal("settings")}
+          onOpenEco={() => setModal("eco")}
           onLogout={handleLogout}
         />
 
@@ -470,9 +462,9 @@ export default function App() {
               lastUpload={lastUpload}
               queued={queued}
               loadHours={loadHours}
-              onOpenCoach={() => setCoachOpen(true)}
-              onOpenCost={() => setCostOpen(true)}
-              onOpenEco={() => setEcoOpen(true)}
+              onOpenCoach={() => setModal("coach")}
+              onOpenCost={() => setModal("cost")}
+              onOpenEco={() => setModal("eco")}
               onSelectDay={setSelectedDay}
               syncExpanded={syncExpanded}
               onToggleSyncExpanded={() => setSyncExpanded((prev) => !prev)}
@@ -511,7 +503,7 @@ export default function App() {
                 tool={leaderboardTool}
                 onChangeTool={setLeaderboardTool}
                 visibility={profile?.visibility}
-                onOpenSettings={() => setSettingsOpen(true)}
+                onOpenSettings={() => setModal("settings")}
                 onSelectProfile={setSelectedProfile}
                 savingTitle={savingTitle}
                 onEquip={handleEquipTitle}
@@ -524,10 +516,10 @@ export default function App() {
 
         {isAuthenticated && (
           <Suspense fallback={null}>
-            {tourOpen && (
+            {modal === "tour" && (
               <Tour
                 lang={lang}
-                open={tourOpen}
+                open
                 os={os}
                 onChangeOs={setOs}
                 onStep={(id: StepId) => {
@@ -538,29 +530,27 @@ export default function App() {
                     setSyncTab("manual");
                   }
                 }}
-                onClose={() => setTourOpen(false)}
+                onClose={() => setModal(null)}
               />
             )}
-            {ecoOpen && <EcoModal lang={lang} open={ecoOpen} rows={rangeRows} rangeName={rangeNames[range]} onClose={() => setEcoOpen(false)} />}
-            {costOpen && <CostModal lang={lang} open={costOpen} rows={shownRows} rangeName={rangeNames[range]} onClose={() => setCostOpen(false)} />}
-            {coachOpen && <CoachModal lang={lang} open={coachOpen} rows={coachRows} today={todayZurich} onSelectDay={setSelectedDay} loadHours={loadCoachHours} onClose={() => setCoachOpen(false)} />}
+            {modal === "eco" && <EcoModal lang={lang} open rows={rangeRows} rangeName={rangeNames[range]} onClose={() => setModal(null)} />}
+            {modal === "cost" && <CostModal lang={lang} open rows={shownRows} rangeName={rangeNames[range]} onClose={() => setModal(null)} />}
+            {modal === "coach" && <CoachModal lang={lang} open rows={coachRows} today={todayZurich} onSelectDay={setSelectedDay} loadHours={loadCoachHours} onClose={() => setModal(null)} />}
             {selectedDay !== null && <DayDetail lang={lang} date={selectedDay} rows={rows} loadHours={loadHours} onClose={() => setSelectedDay(null)} />}
             {selectedProfile !== null && <ProfileModal lang={lang} theme={theme} entry={selectedProfile} titles={titlesOf(lords, selectedProfile.user_id).map((l) => l.title)} loadUsage={loadProfileUsage} onClose={() => setSelectedProfile(null)} />}
-            {tutorialOpen && (
+            {modal === "tutorial" && (
               <Tutorial
                 lang={lang}
-                open={tutorialOpen}
-                onClose={closeTutorial}
+                open
+                onClose={() => closeTutorial()}
                 os={os}
-                detectedOS={detectedOS}
                 onChangeOs={setOs}
                 importing={importing}
                 importStatus={importStatus}
                 onFolderPicked={handleFolderPicked}
                 onStartTour={() => {
-                  closeTutorial();
                   navigate("overview");
-                  setTourOpen(true);
+                  closeTutorial("tour");
                 }}
                 syncToken={syncToken}
                 creatingToken={creatingToken}
@@ -570,11 +560,11 @@ export default function App() {
                 onCopyCommand={handleCopyCommand}
               />
             )}
-            {settingsOpen && (
+            {modal === "settings" && (
               <AccountSettings
                 lang={lang}
-                open={settingsOpen}
-                onClose={() => setSettingsOpen(false)}
+                open
+                onClose={() => setModal(null)}
                 displayName={displayName}
                 avatarUrl={avatarUrl}
                 visibility={profile?.visibility}
