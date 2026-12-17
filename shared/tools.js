@@ -8,8 +8,6 @@ export const TOOL_LABELS = {
   perplexity: "Perplexity",
 };
 
-export const TOOL_IDS = Object.keys(TOOL_LABELS);
-
 /** ANSI 256-color codes for CLI terminal output per tool. */
 export const TOOL_ANSI_COLORS = {
   "claude-code": "38;5;208",

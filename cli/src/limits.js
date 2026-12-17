@@ -19,7 +19,7 @@ export { codexPlanType, codexWindows, sessionLimitDelta };
  * this computer (~/.config/lott/limits.json) and are never uploaded. Where a tool gives no reading, there is none:
  * nothing is estimated.
  */
-export const limitsPath = () => path.join(path.dirname(configPath()), "limits.json");
+const limitsPath = () => path.join(path.dirname(configPath()), "limits.json");
 const codexCachePath = () => path.join(path.dirname(configPath()), "codex-limits-cache.json");
 
 /** A reset older than this no longer triggers a notification (a stale file must not wake up days later). */

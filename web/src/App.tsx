@@ -514,7 +514,7 @@ export default function App() {
                       : t.coach.kpiLabel}
                   </button>
                 )}
-                <div className="segmented" role="group" aria-label={t.rangeAria} data-tour="range">
+                <div className="segmented" role="group" aria-label={t.rangeAria}>
                   {RANGES.map((r) => (
                     <button key={r} type="button" className={`seg-btn ${range === r ? "seg-btn-active" : ""}`} aria-pressed={range === r} onClick={() => changeRange(r)}>
                       {rangeNames[r]}

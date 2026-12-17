@@ -1,7 +1,7 @@
 /** "Lord of the Day / Week / Month / Tokens": the first place of a leaderboard range (see get_lords in the DB). */
 export type LordTitle = "day" | "week" | "month" | "tokens";
 
-export const LORD_TITLES: readonly LordTitle[] = ["day", "week", "month", "tokens"];
+const LORD_TITLES: readonly LordTitle[] = ["day", "week", "month", "tokens"];
 
 /** Highest title first: this is the order they are shown in, left to right. */
 export const LORD_RANK: readonly LordTitle[] = ["tokens", "month", "week", "day"];

@@ -33,10 +33,10 @@ export type TaskKind =
   | "documents"
   | "sensitive";
 
-export type PrivacyLevel = "normal" | "sensitive";
-export type UrgencyLevel = "now" | "batch";
-export type HardwareLevel = "cloud" | "local-gpu";
-export type QualityLevel = "balanced" | "max";
+type PrivacyLevel = "normal" | "sensitive";
+type UrgencyLevel = "now" | "batch";
+type HardwareLevel = "cloud" | "local-gpu";
+type QualityLevel = "balanced" | "max";
 
 export type WizardInput = {
   task: TaskKind;
@@ -46,7 +46,7 @@ export type WizardInput = {
   quality: QualityLevel;
 };
 
-export type ModelClass = "small" | "mid" | "large" | "local" | "specialist";
+type ModelClass = "small" | "mid" | "large" | "local" | "specialist";
 
 export type PlaybookEntry = {
   id: TaskKind;

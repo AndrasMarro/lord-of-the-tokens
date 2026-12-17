@@ -2,7 +2,7 @@ import type { OS } from "../os";
 import type { StepId } from "../tour";
 import type { LordTitle } from "../lords";
 
-export type TutorialTexts = {
+type TutorialTexts = {
   open: string;
   title: string;
   skip: string;
@@ -49,7 +49,7 @@ export type TutorialTexts = {
   issues: { title: string; items: ReadonlyArray<{ q: string; a: string }> };
 };
 
-export type LandingTexts = {
+type LandingTexts = {
   tagline: string;
   badges: ReadonlyArray<string>;
   features: ReadonlyArray<{ title: string; text: string }>;
@@ -350,7 +350,6 @@ export type Translations = {
     };
     toolsLead: string;
     toolKind: { skill: string; mcp: string };
-    toolInstall: string;
     toolCopy: string;
     toolCopied: string;
     toolSource: string;

@@ -9,7 +9,7 @@ const CACHE_VERSION = 4; // 4: Antigravity CLI skips chunks/ via isUsageLog; 3: 
  * Returns the parse cache path, next to the config file (~/.config/lott/cache.json).
  * @returns {string}
  */
-export function cachePath() {
+function cachePath() {
   return path.join(path.dirname(configPath()), "cache.json");
 }
 

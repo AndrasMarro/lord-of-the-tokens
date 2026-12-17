@@ -2,7 +2,7 @@
 export type Glyph = "spark" | "prompt" | "peak" | "slash" | "diamond" | "whale" | "moon" | "eye" | "wave" | "penguin" | "zed" | "hexa" | "blocks" | "loop" | "smile";
 export type Brand = { id: string; name: string; url: string; color: string; glyph: Glyph };
 
-export const BRANDS = {
+const BRANDS = {
   anthropic: { id: "anthropic", name: "Anthropic", url: "https://www.anthropic.com/claude", color: "#d97757", glyph: "spark" },
   openai: { id: "openai", name: "OpenAI", url: "https://openai.com", color: "#10a37f", glyph: "prompt" },
   google: { id: "google", name: "Google", url: "https://deepmind.google/models/gemini/", color: "#4285f4", glyph: "peak" },
@@ -23,7 +23,7 @@ export const BRANDS = {
 export type BrandId = keyof typeof BRANDS;
 
 /** The product page of each tool; the mark shows the maker's colour. */
-export const TOOL_BRAND: Record<string, { brand: BrandId; url: string }> = {
+const TOOL_BRAND: Record<string, { brand: BrandId; url: string }> = {
   "claude-code": { brand: "anthropic", url: "https://www.anthropic.com/claude-code" },
   codex: { brand: "openai", url: "https://openai.com/codex" },
   antigravity: { brand: "google", url: "https://antigravity.google" },

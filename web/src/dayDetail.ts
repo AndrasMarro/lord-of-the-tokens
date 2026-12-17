@@ -1,6 +1,6 @@
 import { canonModel, type DailyRow } from "./series";
 
-export type DayModel = {
+type DayModel = {
   tool: string;
   model: string;
   input: number;

@@ -35,7 +35,7 @@ import {
 export { formatCompactTokens, formatExactTokens, niceCeiling, TOOL_LABELS };
 
 /** "10 Dec" for a day, "Week of 8 Dec" for a week, "Dec 2026" for a month (long = the form used in tooltips). */
-export function formatBucket(date: string, unit: Granularity, lang: Lang, long: boolean): string {
+function formatBucket(date: string, unit: Granularity, lang: Lang, long: boolean): string {
   if (unit === "month") return formatLongDate(date, lang).replace(/^\d+\.?\s*/, ""); // drop the day of month
   if (unit === "week") return long ? translations[lang].weekOf(formatShortDate(date, lang)) : formatShortDate(date, lang);
   return long ? formatLongDate(date, lang) : formatShortDate(date, lang);

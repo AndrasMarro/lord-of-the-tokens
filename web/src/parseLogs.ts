@@ -1,5 +1,4 @@
 import {
-  ANTIGRAVITY_RESEND_MIN,
   CLAUDE_FIELDS,
   USAGE_FIELDS,
   createCodexState,
@@ -25,7 +24,7 @@ import type { UsageTool } from "../../shared/tools.js";
 import { codexPlanType, codexWindows, sessionLimitDelta, type LimitReading, type LimitWindow } from "./limits";
 
 export type { UsageRow, UsageTool };
-export { ANTIGRAVITY_RESEND_MIN, isUsageLog, toZurichDate, toZurichHour, todayZurichDate };
+export { isUsageLog, toZurichDate, toZurichHour, todayZurichDate };
 
 type SeenItem = ParsedItem & { tool: UsageTool };
 

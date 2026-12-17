@@ -5,7 +5,6 @@ import {
   sessionLimitDelta,
   type LimitWindow,
   type SessionLimitDelta,
-  type SessionLimitWindow,
 } from "../../shared/limits.js";
 
 /**
@@ -13,7 +12,7 @@ import {
  * state: kept only in this browser (lott_limits), never uploaded. Claude Code's limits are not in its logs, only in its status
  * line, so the browser cannot read them (see `lott limits` in the CLI). Shares parsing/delta logic with cli/src/limits.js.
  */
-export type { LimitWindow, SessionLimitDelta, SessionLimitWindow };
+export type { LimitWindow };
 export { codexPlanType, codexWindows, formatSpan, sessionLimitDelta };
 
 export type LimitReading = {

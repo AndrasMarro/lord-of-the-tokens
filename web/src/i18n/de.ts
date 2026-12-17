@@ -473,7 +473,6 @@ export const de: Translations = {
     },
     toolsLead: "Eine allgemeine Auswahl, keine Rangliste. Mehr ist nicht besser: Jede aktive Erweiterung belegt Platz im Kontext. Bei Skills lädt beim Start nur die Beschreibung, der Rest erst bei Gebrauch. Bei MCP-Servern lädt nach der Claude-Code-Doku zunächst nur der Name der Werkzeuge. Was du nicht nutzt, schaltest du ab.",
     toolKind: { skill: "Skill / Plugin", mcp: "MCP-Server" },
-    toolInstall: "Installieren",
     toolCopy: "Kopieren",
     toolCopied: "Kopiert",
     toolSource: "Projektseite",

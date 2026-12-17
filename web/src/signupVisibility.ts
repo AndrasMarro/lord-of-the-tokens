@@ -7,7 +7,7 @@ import type { Visibility } from "./components/LeaderboardPage";
 const CHOICE_KEY = "lott_signup_visibility";
 const PENDING_KEY = "lott_pending_visibility";
 /** An account younger than this counts as new; for an older one the choice is dropped, an existing setting never changes. */
-export const NEW_ACCOUNT_MS = 15 * 60 * 1000;
+const NEW_ACCOUNT_MS = 15 * 60 * 1000;
 
 const valid = (v: unknown): v is Visibility => v === "public" || v === "connections" || v === "private";
 

@@ -473,7 +473,6 @@ export const en: Translations = {
     },
     toolsLead: "A general pick, not a ranking. More is not better: every active extension takes room in the context. For skills only the description loads at start, the rest when used. For MCP servers, per the Claude Code docs, only the tool names load first. Switch off what you do not use.",
     toolKind: { skill: "Skill / plugin", mcp: "MCP server" },
-    toolInstall: "Install",
     toolCopy: "Copy",
     toolCopied: "Copied",
     toolSource: "Project page",

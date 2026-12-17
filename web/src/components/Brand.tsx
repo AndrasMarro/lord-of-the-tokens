@@ -43,7 +43,7 @@ const GLYPHS: Record<Glyph, ReactNode> = {
 };
 
 /** A small rounded square with the maker's colour and shape. */
-export function BrandMark({ brand, size = 18 }: { brand: Brand; size?: number }) {
+function BrandMark({ brand, size = 18 }: { brand: Brand; size?: number }) {
   return (
     <span className="maker-mark" style={{ width: size, height: size, color: brand.color }} aria-hidden="true">
       <svg viewBox="0 0 16 16" width={size * 0.66} height={size * 0.66}>{GLYPHS[brand.glyph]}</svg>

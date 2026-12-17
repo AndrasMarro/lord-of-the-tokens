@@ -12,6 +12,6 @@ export {
   persistLang,
   type Lang,
 } from "./i18n/format";
-export type { LandingTexts, Translations, TutorialTexts } from "./i18n/types";
+export type { Translations } from "./i18n/types";
 
 export const translations: Record<Lang, Translations> = { de, en };

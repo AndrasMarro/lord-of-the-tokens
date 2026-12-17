@@ -39,7 +39,7 @@ export function LordBadge({ title, lang, worn = false, amount }: BadgeProps) {
 }
 
 /** The mark next to a name: the emblem of the highest title this person holds (crown, moon, star or sun). */
-export function LordMark({ title, label }: { title: LordTitle; label: string }) {
+function LordMark({ title, label }: { title: LordTitle; label: string }) {
   return (
     <svg className={`lord-mark lord-mark-${title}`} viewBox="0 0 16 16" role="img" aria-label={label}>
       <title>{label}</title>

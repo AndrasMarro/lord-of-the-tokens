@@ -11,11 +11,11 @@ import { canonModel, type DailyRow } from "./series";
  */
 
 /** A model counts as "top price" from this output price (USD per million tokens). Checked against cost.ts on 2026-12-13. */
-export const TOP_OUTPUT_USD = 20;
+const TOP_OUTPUT_USD = 20;
 /** The mid-price model the what-if moves usage to. Must have a price rule in cost.ts. */
 export const MID_MODEL = "claude-sonnet-5-5";
 /** Share of the top-price tokens the what-if moves. A round example, not a promise. */
-export const MOVED_SHARE = 1 / 3;
+const MOVED_SHARE = 1 / 3;
 /** Below this the data is too thin for a hint: days with usage and value at API prices (USD) in the window. */
 export const MIN_DAYS = 3;
 export const MIN_USD = 5;
@@ -96,10 +96,10 @@ export function coachOf(rows: DailyRow[]): Coach {
 }
 
 /** The biggest day counts as an outlier from this many times the median day, with at least this many tokens (so tiny numbers never do). */
-export const OUTLIER_FACTOR = 3;
-export const OUTLIER_MIN_TOKENS = 100_000;
+const OUTLIER_FACTOR = 3;
+const OUTLIER_MIN_TOKENS = 100_000;
 /** Days with usage needed before a "typical day" means anything. */
-export const OUTLIER_MIN_DAYS = 5;
+const OUTLIER_MIN_DAYS = 5;
 
 /**
  * The one day far above the rest, by the score (input + output). It says that the day stood out, not why: the counters
@@ -127,10 +127,10 @@ export function nextStepOf(rows: DailyRow[]): { tools: number; next: "skills" | 
 }
 
 /** Europe/Zurich hours counted as night shift: [22:00, 06:00) -> hours 22, 23, 0..5. */
-export const NIGHT_START_HOUR = 22;
-export const NIGHT_END_HOUR = 6;
+const NIGHT_START_HOUR = 22;
+const NIGHT_END_HOUR = 6;
 /** Call out night-shift usage from this share of hourly tokens, with at least NIGHT_MIN_TOKENS total. */
-export const NIGHT_SHARE_CALL = 0.2;
+const NIGHT_SHARE_CALL = 0.2;
 export const NIGHT_MIN_TOKENS = 100_000;
 
 export type NightHour = { hour: number; tokens: number };

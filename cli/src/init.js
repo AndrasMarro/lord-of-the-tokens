@@ -11,7 +11,7 @@ const LEGACY_HOOK_EVENTS = ["Stop"];
  * Quotes a path for sh (hooks and crontab) only when it needs it.
  * @param {string} value
  */
-export function shellQuote(value) {
+function shellQuote(value) {
   return /^[\w@%+=:,./-]+$/.test(value) ? value : `'${value.replace(/'/g, `'\\''`)}'`;
 }
 

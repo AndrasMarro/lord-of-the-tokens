@@ -1,6 +1,6 @@
 import type { SeriesPoint } from "./series";
 
-export type CalendarDay = { date: string; tokens: number; level: 0 | 1 | 2 | 3 | 4 };
+type CalendarDay = { date: string; tokens: number; level: 0 | 1 | 2 | 3 | 4 };
 /** One entry per week, Monday first; null for the days after today. */
 export type Calendar = { weeks: Array<Array<CalendarDay | null>>; active: number; best: number; bestDate: string | null };
 

@@ -23,11 +23,11 @@ export const CO2_G_PER_KWH = 400;
 export const WATER_ML_PER_WH = 1.1;
 
 // Everyday comparisons, rounded on purpose.
-export const PHONE_CHARGE_WH = 15;
-export const LED_LAMP_W = 10;
-export const CAR_G_CO2_PER_KM = 120;
-export const SHOWER_L = 60;
-export const GLASS_ML = 250;
+const PHONE_CHARGE_WH = 15;
+const LED_LAMP_W = 10;
+const CAR_G_CO2_PER_KM = 120;
+const SHOWER_L = 60;
+const GLASS_ML = 250;
 
 const RULES: Array<[RegExp, EcoTier]> = [
   [/haiku|(^|[-_/.])mini|nano|flash|lite|fast|(^|[-_/])sonar($|[^-a-z])/, "small"],
@@ -42,7 +42,7 @@ export function ecoTier(model: string): EcoTier {
   return "medium";
 }
 
-export type EcoLine = { tool: string; model: string; tier: EcoTier; wh: number };
+type EcoLine = { tool: string; model: string; tier: EcoTier; wh: number };
 export type Eco = { wh: number; waterMl: number; co2g: number; lines: EcoLine[] };
 
 export function ecoOf(rows: DailyRow[]): Eco {
