@@ -167,4 +167,54 @@ describe("browser and CLI parser parity", () => {
       await fs.rm(tmp, { recursive: true, force: true });
     }
   });
+
+  it("ignores Antigravity chunks/transcript.jsonl identically in both CLI and browser", async () => {
+    const fs = await dynImport<NodeFs>("node:fs/promises");
+    const os = await dynImport<NodeOs>("node:os");
+    const path = await dynImport<NodePath>("node:path");
+    const { execFileSync } = await dynImport<NodeChildProcess>("node:child_process");
+    const cliParseUrl = new URL("../../cli/src/parse.js", import.meta.url).href;
+
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "lott-parity-ag-"));
+    try {
+      const agContent = rec({
+        step_index: 1,
+        type: "PLANNER_RESPONSE",
+        status: "DONE",
+        created_at: "2026-12-15T12:00:00Z",
+        model: "gemini-3.5-pro",
+        input_tokens: 1000,
+        output_tokens: 500,
+        cache_read_tokens: 100,
+      });
+
+      const convLogs = path.join(tmp, "conv-1", ".system_generated", "logs");
+      await fs.mkdir(path.join(convLogs, "chunks", "nested"), { recursive: true });
+      await fs.writeFile(path.join(convLogs, "transcript.jsonl"), agContent);
+      await fs.writeFile(path.join(convLogs, "chunks", "transcript.jsonl"), agContent);
+      await fs.writeFile(path.join(convLogs, "chunks", "nested", "transcript.jsonl"), agContent);
+
+      const cliScript = `
+        import { parseAntigravityLogs } from ${JSON.stringify(cliParseUrl)};
+        const rows = await parseAntigravityLogs(${JSON.stringify(tmp)});
+        process.stdout.write(JSON.stringify(rows));
+      `;
+      const cliRows = JSON.parse(
+        execFileSync("node", ["--input-type=module", "-e", cliScript], { encoding: "utf8" }),
+      ) as UsageRow[];
+      const webRows = await parseFiles([
+        fakeFile("brain/conv-1/.system_generated/logs/transcript.jsonl", agContent),
+        fakeFile("brain/conv-1/.system_generated/logs/chunks/transcript.jsonl", agContent),
+        fakeFile("brain/conv-1/.system_generated/logs/chunks/nested/transcript.jsonl", agContent),
+      ]);
+
+      expect(cliRows).toHaveLength(1);
+      expect(cliRows[0].input_tokens).toBe(1000);
+      expect(cliRows[0].output_tokens).toBe(500);
+      expect(cliRows[0].cache_tokens).toBe(100);
+      expect(webRows).toEqual(cliRows);
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true });
+    }
+  });
 });

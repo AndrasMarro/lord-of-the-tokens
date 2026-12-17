@@ -7,6 +7,7 @@ import {
   aggregateByDayAndModel,
   createCodexState,
   dateFromPath,
+  isUsageLog,
   parseAntigravityEntry,
   parseClaudeEntry,
   parseCodexEntry,
@@ -50,7 +51,7 @@ export function defaultGrokRoot() {
   );
 }
 
-export async function collectFiles(dir, predicate) {
+export async function collectFiles(dir, predicate, skipDir = null) {
   let entries;
   try {
     entries = await fs.readdir(dir, { withFileTypes: true });
@@ -65,8 +66,10 @@ export async function collectFiles(dir, predicate) {
   for (const entry of entries) {
     const fullPath = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      files.push(...(await collectFiles(fullPath, predicate)));
-    } else if (entry.isFile() && predicate(entry.name)) {
+      if (!skipDir || !skipDir(entry.name, fullPath)) {
+        files.push(...(await collectFiles(fullPath, predicate, skipDir)));
+      }
+    } else if (entry.isFile() && predicate(entry.name, fullPath)) {
       files.push(fullPath);
     }
   }
@@ -168,7 +171,11 @@ async function parseClaudeFile(filePath) {
 
 /** Parses Antigravity transcript.jsonl logs under `root` into daily Europe/Zurich usage rows per model. */
 export async function parseAntigravityLogs(root = defaultAntigravityRoot(), cache) {
-  const files = await collectFiles(root, (name) => name === "transcript.jsonl");
+  const files = await collectFiles(
+    root,
+    (name, fullPath) => name === "transcript.jsonl" && isUsageLog(path.relative(root, fullPath)),
+    (dirName) => dirName === "chunks",
+  );
   if (files.length === 0) return [];
 
   // The dedupe key includes the file's own directory, so per-file sums stay exact.
