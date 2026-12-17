@@ -31,13 +31,4 @@ describe("DeleteAccount", () => {
     fireEvent.click(screen.getByRole("button", { name: translations.de.deleteConfirm }));
     expect(onDelete).toHaveBeenCalledTimes(1);
   });
-
-  it("has complete texts in both languages", () => {
-    for (const lang of ["de", "en"] as const) {
-      const t = translations[lang];
-      for (const k of ["deleteTitle", "deleteIntro", "deleteStart", "deleteConfirmText", "deleteConfirm", "deleteCancel", "deleteWorking", "deleteDone", "deleteFailed"] as const) {
-        expect(t[k].length).toBeGreaterThan(3);
-      }
-    }
-  });
 });

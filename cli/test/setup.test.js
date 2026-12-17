@@ -169,6 +169,16 @@ test("setup.js piped to node - installs lott.mjs (4 tools), 0600 config, and a S
     const hookRes = spawnSync(expectedCmd, { shell: true, env, encoding: "utf8" });
     assert.equal(hookRes.status, 0, hookRes.stderr);
     assert.match(await fs.readFile(errLog, "utf8"), /Z .+\n$/);
+
+    // setup.js also accepts LOTT_TOKEN from env without --token in argv.
+    const envRes = spawnSync(
+      process.execPath,
+      ["-", "--url", "http://127.0.0.1:1", "--key", "anon-test", "--skip-sync"],
+      { input: setupSource, env: { ...env, LOTT_TOKEN: "env-setup-tok", LOTT_SKIP_SCHEDULER: "1" }, encoding: "utf8" }
+    );
+    assert.equal(envRes.status, 0, envRes.stderr);
+    const envCfg = JSON.parse(await fs.readFile(cfgPath, "utf8"));
+    assert.equal(envCfg.token, "env-setup-tok");
   } finally {
     await fs.rm(tmpHome, { recursive: true, force: true });
   }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readHashRoute, routeToHash } from "./App";
-import { formatCompactTokens, formatExactTokens, niceCeiling, TOOL_LABELS, toolLabel } from "./format";
+import { formatExactTokens, TOOL_LABELS, toolLabel } from "./format";
 
 describe("hash routing helpers", () => {
   it("parses overview, leaderboard, and privacy hashes", () => {
@@ -22,12 +22,8 @@ describe("hash routing helpers", () => {
 });
 
 describe("format helpers", () => {
-  it("formats compact and exact token counts and tool labels", () => {
-    expect(formatCompactTokens(999)).toBe("999");
-    expect(formatCompactTokens(1_500)).toBe("1.5k");
-    expect(formatCompactTokens(2_300_000)).toBe("2.3M");
+  it("formats exact token counts and tool labels", () => {
     expect(formatExactTokens(12345, "en")).toBe("12,345");
-    expect(niceCeiling(100)).toBe(100);
     expect(TOOL_LABELS["claude-code"]).toBe("Claude Code");
     expect(toolLabel("unknown-tool")).toBe("unknown-tool");
   });

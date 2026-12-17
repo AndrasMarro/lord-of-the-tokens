@@ -50,11 +50,12 @@ test("lott daily --date validates dates and exits 1 on invalid input", async () 
   }
 });
 
-test("lott login writes config and clears existing cache.json; missing flags exit 1", async () => {
+test("lott login writes config (via --token or LOTT_TOKEN) and clears existing cache.json; missing flags exit 1", async () => {
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "lott-cmd-login-"));
   try {
     const env = isolatedEnv(tmp);
-    const bad = spawnSync(process.execPath, [cliEntry, "login", "--url", "https://x.test"], {
+    delete env.LOTT_TOKEN;
+    const bad = spawnSync(process.execPath, [cliEntry, "login", "--url", "https://x.test", "--key", "anon-1"], {
       env,
       encoding: "utf8",
     });
@@ -72,6 +73,15 @@ test("lott login writes config and clears existing cache.json; missing flags exi
     const saved = JSON.parse(await fs.readFile(path.join(tmp, "config.json"), "utf8"));
     assert.deepEqual(saved, { url: "https://x.test", anonKey: "anon-1", token: "tok-1" });
     await assert.rejects(() => fs.stat(cachePath), { code: "ENOENT" });
+
+    const fromEnv = spawnSync(
+      process.execPath,
+      [cliEntry, "login", "--url", "https://x.test", "--key", "anon-1"],
+      { env: { ...env, LOTT_TOKEN: "env-secret-token" }, encoding: "utf8" }
+    );
+    assert.equal(fromEnv.status, 0, fromEnv.stderr);
+    const savedEnv = JSON.parse(await fs.readFile(path.join(tmp, "config.json"), "utf8"));
+    assert.deepEqual(savedEnv, { url: "https://x.test", anonKey: "anon-1", token: "env-secret-token" });
   } finally {
     await fs.rm(tmp, { recursive: true, force: true });
   }

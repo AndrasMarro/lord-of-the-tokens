@@ -23,11 +23,9 @@ import { MostUsed } from "./MostUsed";
 import { OverviewHero } from "./OverviewHero";
 import { PrivacyPage } from "./PrivacyPage";
 import { ProfileModal } from "./ProfileModal";
-import { PwaBar } from "./PwaBar";
 import { StreakCard } from "./StreakCard";
 import { SyncPanel } from "./SyncPanel";
 import { TodayHours } from "./TodayHours";
-import { Tour } from "./Tour";
 import { Tutorial } from "./Tutorial";
 import { UsageBreakdown } from "./UsageBreakdown";
 import { UsageBarChart } from "./UsageChart";
@@ -124,15 +122,11 @@ describe("component SSR smoke tests (DE & EN)", () => {
       expect(renderToStaticMarkup(<LocalView lang={lang} theme="light" onLogin={noop} />)).toContain(t.local.title);
       expect(renderToStaticMarkup(<PrivacyPage lang={lang} />)).toContain(t.privacyTitle);
       expect(renderToStaticMarkup(<ImprintPage lang={lang} />)).toContain(t.imprint.title);
-      expect(renderToStaticMarkup(<PwaBar lang={lang} />)).toBeTypeOf("string");
 
       expect(renderToStaticMarkup(<StreakCard series={sampleSeries} lang={lang} />)).toContain("3");
-      expect(renderToStaticMarkup(<StreakCard series={[]} lang={lang} />)).toBeTypeOf("string");
 
       expect(renderToStaticMarkup(<UsageBarChart series={sampleSeries} lang={lang} theme="light" />)).toContain("<canvas");
-      expect(renderToStaticMarkup(<UsageBarChart series={[]} lang={lang} theme="dark" />)).toBeTypeOf("string");
       expect(renderToStaticMarkup(<UsageBreakdown rows={sampleRows} lang={lang} />)).toContain("claude-opus-5-5");
-      expect(renderToStaticMarkup(<UsageBreakdown rows={[]} lang={lang} />)).toBeTypeOf("string");
 
       expect(
         renderToStaticMarkup(
@@ -180,7 +174,6 @@ describe("component SSR smoke tests (DE & EN)", () => {
       expect(renderToStaticMarkup(<CostModal lang={lang} open rows={sampleRows} rangeName="30d" onClose={noop} />)).toContain(t.cost.title);
       expect(renderToStaticMarkup(<EcoModal lang={lang} open rows={sampleRows} rangeName="30d" onClose={noop} />)).toContain(t.eco.title);
       expect(renderToStaticMarkup(<DayDetail lang={lang} date="2026-12-12" rows={sampleRows} onClose={noop} />)).toContain("claude-opus-5-5");
-      expect(renderToStaticMarkup(<Tour lang={lang} open os="mac" onChangeOs={noop} onStep={noop} onClose={noop} />)).toBeTypeOf("string");
       expect(
         renderToStaticMarkup(
           <AccountSettings

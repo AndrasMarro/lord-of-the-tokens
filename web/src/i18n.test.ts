@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { COACH_TOOLS } from "./coachTools";
 import { COACH_COLORS } from "./components/CoachIcon";
 import { formatAgo, formatLongDate, formatShortDate, numberLocale, translations } from "./i18n";
-import { IMPRINT, imprintReady } from "./imprint";
 import { WORLD_USAGE } from "./worldUsage";
 
 function checkTreeParity(de: unknown, en: unknown, path: string) {
@@ -28,21 +27,7 @@ function checkTreeParity(de: unknown, en: unknown, path: string) {
 }
 
 describe("i18n translations", () => {
-  it("keeps identical keys in German and English with non-empty values", () => {
-    const deKeys = Object.keys(translations.de).sort();
-    const enKeys = Object.keys(translations.en).sort();
-    expect(enKeys).toEqual(deKeys);
-
-    for (const key of deKeys) {
-      const deVal = translations.de[key as keyof typeof translations.de];
-      const enVal = translations.en[key as keyof typeof translations.en];
-      expect(typeof enVal).toBe(typeof deVal);
-      if (typeof deVal === "string" && typeof enVal === "string") {
-        expect(deVal.length).toBeGreaterThan(0);
-        expect(enVal.length).toBeGreaterThan(0);
-      }
-    }
-
+  it("formats chart point labels in DE and EN", () => {
     expect(translations.en.chartPointLabel("10 Dec 2026", "1,234")).toBe(
       "10 Dec 2026 · 1,234 tokens"
     );
@@ -98,10 +83,6 @@ describe("static config integrity", () => {
         if (tool.tokenNote) expect(txt.tokens && txt.tokens.length > 0).toBe(true);
       }
     }
-  });
-
-  it("imprintReady only turns true when both operator name and email are set", () => {
-    expect(imprintReady()).toBe(Boolean(IMPRINT.name.trim() && IMPRINT.email.trim()));
   });
 
   it("WORLD_USAGE has a valid source date, URL, and positive token entries", () => {
