@@ -41,7 +41,9 @@ const PrivacyPage = lazy(() => import("./components/PrivacyPage").then((m) => ({
 const ImprintPage = lazy(() => import("./components/ImprintPage").then((m) => ({ default: m.ImprintPage })));
 const LeaderboardPage = lazy(() => import("./components/LeaderboardPage").then((m) => ({ default: m.LeaderboardPage })));
 
-import "./App.css";
+import "./chrome.css";
+import "./telemetry.css";
+import "./chart.css";
 import "./layout.css";
 import "./modal.css";
 

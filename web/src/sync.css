@@ -150,3 +150,30 @@
   color: var(--gold-pill-fg);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .sync-drawer,
+  .sync-chevron {
+    transition: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .sync-bar-trigger {
+    padding: 0.72rem 1.05rem;
+  }
+
+  .sync-drawer-inner {
+    padding: 0 1.05rem;
+  }
+
+  .sync-drawer-open .sync-drawer-inner {
+    padding: 0.95rem 1.05rem 1.05rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .sync-bar-tools {
+    display: none;
+  }
+}
+

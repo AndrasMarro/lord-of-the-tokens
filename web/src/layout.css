@@ -1,44 +1,3 @@
-/*
- * Page frame: wider on large screens, fluid padding on small ones.
- * Kept in its own file (loaded after App.css) so it overrides .shell without
- * touching App.css, which both developers edit.
- */
-.shell {
-  max-width: 1360px;
-  padding-inline: clamp(1rem, 3.5vw, 3rem);
-}
-
-/* The privacy text stays a readable column, centred in the wider frame. */
-.privacy-page {
-  max-width: 48rem;
-}
-
-/* Phones: slightly tighter header, and let it wrap instead of overlapping the brand name. */
-@media (max-width: 480px) {
-  .shell {
-    padding-inline: 0.9rem;
-  }
-  .topbar:has(.topnav) {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .topbar:has(.topnav) .topnav {
-    flex: 1 0 100%;
-  }
-  .brand {
-    gap: 0.35rem;
-  }
-  .brand-mark {
-    width: 26px;
-    height: 26px;
-  }
-  .brand-name {
-    font-size: 0.78rem;
-  }
-}
-
 /* CSV import for tools without local logs (Perplexity) */
 .csv-import { margin-top: 0.9rem; border-top: 1px solid var(--border-divider); padding-top: 0.8rem; }
 .csv-import summary { cursor: pointer; font-weight: 600; }
@@ -46,27 +5,9 @@
 
 .day-cost { margin: -0.3rem 0 0.8rem; font-size: 0.82rem; }
 
-/* Freshness note under the 30-day total */
-.telemetry-fresh { margin: 0.6rem 0 0; max-width: 60ch; font-size: 0.78rem; line-height: 1.5; }
-
-/* Chip groups wrap instead of running out of the card on narrow screens */
-.segmented { flex-wrap: wrap; max-width: 100%; }
-
 /* Remembered folders: refresh button, names, forget */
 .folder-saved { align-items: center; flex-wrap: wrap; gap: 0.6rem; }
 .folder-saved-names { font-size: 0.8rem; }
-
-/* Hero: the left side keeps the big number, value and footprint sit in the right-hand cells */
-.telemetry-side { grid-template-rows: none; grid-auto-rows: 1fr; }
-.telemetry-cell-btn { appearance: none; width: 100%; background: none; border: 0; border-top: 1px solid var(--border-divider); font: inherit; color: inherit; text-align: left; cursor: pointer; transition: background .15s ease; }
-.telemetry-cell-btn:hover, .telemetry-cell-btn:focus-visible { background: var(--gold-tint); }
-.telemetry-cell-btn:focus-visible { outline: 2px solid var(--gold-accent); outline-offset: -2px; }
-.telemetry-sub-gold { color: var(--gold-accent); }
-.telemetry-sub-small { font-size: 1rem; letter-spacing: -0.02em; }
-.telemetry-cell { padding-block: 0.8rem; }
-@media (max-width: 720px) {
-  .telemetry-cell-btn { grid-column: 1 / -1; border-left: 0 !important; }
-}
 
 /* First guide slide: a poster with a big play button instead of a small link */
 .tut-video-slide { text-align: center; }
@@ -94,7 +35,7 @@
 
 /* Leaderboard page: hero card like the overview, one toolbar, then one card per block */
 .lb-page { display: flex; flex-direction: column; gap: 1rem; }
-.lb-page > .lords, .lb-page > .most-used { margin: 0; }
+.lb-page > .most-used { margin: 0; }
 
 .lb-hero-main { min-height: 11rem; }
 .lb-hero-title { margin: 0; font-family: var(--font-display); font-size: clamp(2.2rem, 5.2vw, 3.8rem); font-weight: 700; letter-spacing: -0.035em; line-height: 0.95; }
@@ -107,16 +48,7 @@
 .lb-toolbar-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-width: 0; }
 
 /* Top Lords */
-.lb-page > .lords { padding: 0.8rem 1rem 0.9rem; }
-
-/* Both hero cards rise in, one part after the other (transform and opacity only) */
-@media (prefers-reduced-motion: no-preference) {
-  @keyframes hero-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-  .telemetry-primary > *, .telemetry-side > * { animation: hero-rise 620ms cubic-bezier(0.16, 1, 0.3, 1) both; }
-  .telemetry-primary > :nth-child(2), .telemetry-side > :nth-child(2) { animation-delay: 90ms; }
-  .telemetry-primary > :nth-child(3), .telemetry-side > :nth-child(3) { animation-delay: 180ms; }
-  .telemetry-side > :nth-child(4) { animation-delay: 270ms; }
-}
+.lb-page > .lords { margin: 0; padding: 0.8rem 1rem 0.9rem; }
 
 @media (max-width: 900px) {
   .lb-hero-side { grid-template-columns: repeat(3, 1fr); grid-template-rows: auto; }
@@ -130,7 +62,6 @@
 }
 
 /* The people are the point of the leaderboard: bigger avatar, name and score in the rows; the title tiles stay small */
-.lb-row { padding: 0.9rem 1.1rem; gap: 1rem; }
 .lb-row .avatar { width: 44px; height: 44px; border-radius: 8px; }
 .lb-row .avatar-fallback { font-size: 1rem; }
 .lb-row .lb-name { font-size: 1.1rem; }
@@ -213,6 +144,5 @@
 /* Visibility choice before the sign-in (start page) */
 .signup-vis { margin: 1rem 0 0.2rem; max-width: 34rem; }
 .signup-vis-title { margin: 0 0 0.4rem; font-family: var(--font-mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
-.signup-vis .segmented { flex-wrap: wrap; }
 .signup-vis-help { margin: 0.45rem 0 0; font-size: 0.82rem; line-height: 1.5; }
 .signup-vis-note { margin: 0.2rem 0 0; font-size: 0.78rem; }

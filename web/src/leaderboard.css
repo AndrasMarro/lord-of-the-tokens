@@ -147,3 +147,20 @@
   color: var(--text-secondary);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .lb-row-overtake {
+    animation: none;
+  }
+
+  .lb-bar-fill,
+  .lb-row {
+    transition: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .lb-score {
+    grid-column: 2;
+  }
+}
+
