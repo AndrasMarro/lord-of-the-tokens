@@ -18,33 +18,60 @@ const ZURICH_DATE_FMT = new Intl.DateTimeFormat("en-CA", {
   day: "2-digit",
 });
 
-/** Converts an ISO timestamp (or bare YYYY-MM-DD string) into a Swiss local date (Europe/Zurich). */
-export function toZurichDate(ts) {
-  if (typeof ts !== "string" || ts.length < 10) return null;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(ts)) return ts;
-  const parsed = new Date(ts);
-  if (Number.isNaN(parsed.getTime())) return null;
-  return ZURICH_DATE_FMT.format(parsed);
-}
-
 const ZURICH_HOUR_FMT = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Europe/Zurich",
   hour: "2-digit",
   hourCycle: "h23",
 });
 
+const ZURICH_HOUR_CACHE_MAX = 8760;
+const ZURICH_HOUR_CACHE = new Map();
+
+/**
+ * Resolves a UTC timestamp in ms to `{ date, hour }` in Europe/Zurich, memoized by UTC hour bucket.
+ * Europe/Zurich offsets since 1970 are whole hours (+01:00 CET / +02:00 CEST) with DST transitions on exact UTC hours.
+ */
+function zurichFromMs(ms) {
+  if (ms >= 0) {
+    const bucket = Math.floor(ms / 3_600_000);
+    let hit = ZURICH_HOUR_CACHE.get(bucket);
+    if (hit) return hit;
+    const d = new Date(bucket * 3_600_000);
+    const date = ZURICH_DATE_FMT.format(d);
+    const rawHour = Number(ZURICH_HOUR_FMT.format(d));
+    hit = { date, hour: Number.isInteger(rawHour) && rawHour >= 0 && rawHour <= 23 ? rawHour : null };
+    if (ZURICH_HOUR_CACHE.size >= ZURICH_HOUR_CACHE_MAX) ZURICH_HOUR_CACHE.clear();
+    ZURICH_HOUR_CACHE.set(bucket, hit);
+    return hit;
+  }
+  const d = new Date(ms);
+  const date = ZURICH_DATE_FMT.format(d);
+  const rawHour = Number(ZURICH_HOUR_FMT.format(d));
+  return { date, hour: Number.isInteger(rawHour) && rawHour >= 0 && rawHour <= 23 ? rawHour : null };
+}
+
+function zurichParts(ts) {
+  if (typeof ts !== "string" || ts.length < 10) return null;
+  if (ts.length === 10 && /^\d{4}-\d{2}-\d{2}$/.test(ts)) return { date: ts, hour: null };
+  const ms = Date.parse(ts);
+  if (Number.isNaN(ms)) return null;
+  return zurichFromMs(ms);
+}
+
+/** Converts an ISO timestamp (or bare YYYY-MM-DD string) into a Swiss local date (Europe/Zurich). */
+export function toZurichDate(ts) {
+  return zurichParts(ts)?.date ?? null;
+}
+
 /** Swiss local hour (0-23) of an ISO timestamp, or null for bare dates and unparsable input. */
 export function toZurichHour(ts) {
-  if (typeof ts !== "string" || ts.length < 10 || /^\d{4}-\d{2}-\d{2}$/.test(ts)) return null;
-  const parsed = new Date(ts);
-  if (Number.isNaN(parsed.getTime())) return null;
-  const hour = Number(ZURICH_HOUR_FMT.format(parsed));
-  return Number.isInteger(hour) && hour >= 0 && hour <= 23 ? hour : null;
+  return zurichParts(ts)?.hour ?? null;
 }
 
 /** Returns YYYY-MM-DD for `now` in Europe/Zurich time. */
 export function todayZurichDate(now = new Date()) {
-  return ZURICH_DATE_FMT.format(now);
+  const ms = now.getTime();
+  return Number.isNaN(ms) ? ZURICH_DATE_FMT.format(now) : zurichFromMs(ms).date;
 }
 
 export function dateFromPath(filePath) {
@@ -101,16 +128,16 @@ export function claudeDedupeKey(entry, fileKey, lineIndex) {
 
 export function parseClaudeEntry(entry, fileKey, lineIndex) {
   if (!entry || entry.type !== "assistant") return null;
-  const date = toZurichDate(entry.timestamp);
+  const z = zurichParts(entry.timestamp);
   const model = entry.message?.model;
   const usage = entry.message?.usage;
-  if (!date || typeof model !== "string" || !model || model === "<synthetic>") return null;
+  if (!z || typeof model !== "string" || !model || model === "<synthetic>") return null;
   if (!usage || typeof usage !== "object") return null;
 
   return {
     key: claudeDedupeKey(entry, fileKey, lineIndex),
-    date,
-    hour: toZurichHour(entry.timestamp),
+    date: z.date,
+    hour: z.hour,
     model,
     input: nonNegInt(usage.input_tokens),
     output: nonNegInt(usage.output_tokens),
@@ -121,9 +148,9 @@ export function parseClaudeEntry(entry, fileKey, lineIndex) {
 
 export function parseAntigravityEntry(entry, dirKey, fileKey, lineIndex) {
   if (!entry || entry.type !== "PLANNER_RESPONSE" || entry.status !== "DONE") return null;
-  const date = toZurichDate(entry.created_at);
+  const z = zurichParts(entry.created_at);
   const model = entry.model;
-  if (!date || typeof model !== "string" || !model || model === "<synthetic>") return null;
+  if (!z || typeof model !== "string" || !model || model === "<synthetic>") return null;
 
   const input = nonNegInt(entry.input_tokens);
   const output = nonNegInt(entry.output_tokens);
@@ -135,7 +162,7 @@ export function parseAntigravityEntry(entry, dirKey, fileKey, lineIndex) {
       ? `${dirKey}:${entry.step_index}`
       : `line:${fileKey}:${lineIndex}`;
 
-  return { key, date, hour: toZurichHour(entry.created_at), model, input, output, cache };
+  return { key, date: z.date, hour: z.hour, model, input, output, cache };
 }
 
 export function parseGrokEntries(entry, fileKey, lineIndex) {
@@ -143,19 +170,18 @@ export function parseGrokEntries(entry, fileKey, lineIndex) {
   if (update?.sessionUpdate !== "turn_completed" || !update.usage || typeof update.usage !== "object") {
     return [];
   }
-  const ts =
+  const ms =
     typeof entry.timestamp === "number" && Number.isFinite(entry.timestamp)
-      ? new Date(entry.timestamp * 1000).toISOString()
-      : null;
-  const date = toZurichDate(ts);
-  if (!date) return [];
+      ? entry.timestamp * 1000
+      : NaN;
+  if (!Number.isFinite(ms)) return [];
+  const { date, hour } = zurichFromMs(ms);
 
   const perModel = Object.entries(update.usage.modelUsage ?? {}).filter(
     ([m, u]) => m && u && typeof u === "object",
   );
   const entries = perModel.length > 0 ? perModel : [["grok-unknown", update.usage]];
   const eventId = entry.params?._meta?.eventId;
-  const hour = toZurichHour(ts);
   const out = [];
   for (const [model, u] of entries) {
     const cache = nonNegInt(u.cachedReadTokens) + nonNegInt(u.cacheCreationTokens);
@@ -193,7 +219,8 @@ export function parseCodexEntry(entry, state, fallbackDate) {
 
   if (entry.type !== "event_msg" || entry.payload?.type !== "token_count") return null;
 
-  const date = toZurichDate(entry.timestamp) || fallbackDate;
+  const z = zurichParts(entry.timestamp);
+  const date = z?.date || fallbackDate;
   const info = entry.payload?.info;
   if (!date || !info || typeof info !== "object") return null;
 
@@ -227,7 +254,7 @@ export function parseCodexEntry(entry, state, fallbackDate) {
 
   return {
     date,
-    hour: toZurichHour(entry.timestamp),
+    hour: z ? z.hour : null,
     model: state.model,
     input,
     output,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isUsageLog, parseFiles, toZurichHour, UsageAggregator } from "./parseLogs";
+import { isUsageLog, parseFiles, toZurichDate, toZurichHour, UsageAggregator } from "./parseLogs";
 
 const rec = (o: object) => JSON.stringify(o);
 const asst = (id: string, req: string, ts: string, usage: object, model = "claude-opus-5-5") =>
@@ -203,5 +203,51 @@ describe("parseFiles file selection", () => {
     expect(isUsageLog("brain/c/.system_generated/logs/chunks/transcript/00000000.jsonl")).toBe(false);
     expect(isUsageLog("brain\\c\\logs\\chunks\\transcript\\00000000.jsonl")).toBe(false);
     expect(isUsageLog("notes.txt")).toBe(false);
+  });
+});
+
+describe("Zurich hour-bucket cache across a full year including both DST transitions", () => {
+  const refDateFmt = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Zurich",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+  const refHourFmt = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Zurich",
+    hour: "2-digit",
+    hourCycle: "h23",
+  });
+
+  it("matches direct Intl.DateTimeFormat for every hour of 2026 and at both DST boundaries", () => {
+    const startMs = Date.UTC(2026, 0, 1, 0, 0, 0);
+    // Check all 8,760 hours of 2026 (including mid-hour offsets to exercise cache hits inside each hour)
+    for (let h = 0; h < 8760; h++) {
+      const ms0 = startMs + h * 3_600_000;
+      const msMid = ms0 + 1_845_123;
+      const iso0 = new Date(ms0).toISOString();
+      const isoMid = new Date(msMid).toISOString();
+      const expectedDate = refDateFmt.format(new Date(ms0));
+      const expectedHour = Number(refHourFmt.format(new Date(ms0)));
+
+      expect(toZurichDate(iso0)).toBe(expectedDate);
+      expect(toZurichHour(iso0)).toBe(expectedHour);
+      expect(toZurichDate(isoMid)).toBe(expectedDate);
+      expect(toZurichHour(isoMid)).toBe(expectedHour);
+    }
+
+    // Spring forward: 2026-03-29 01:00 UTC -> 01:59 CET jumps to 03:00 CEST
+    expect(toZurichDate("2026-03-29T00:59:59.999Z")).toBe("2026-03-29");
+    expect(toZurichHour("2026-03-29T00:59:59.999Z")).toBe(1);
+    expect(toZurichDate("2026-03-29T01:00:00.000Z")).toBe("2026-03-29");
+    expect(toZurichHour("2026-03-29T01:00:00.000Z")).toBe(3);
+
+    // Fall back: 2026-10-25 01:00 UTC -> 02:59 CEST repeats 02:00 CET
+    expect(toZurichDate("2026-10-25T00:59:59.999Z")).toBe("2026-10-25");
+    expect(toZurichHour("2026-10-25T00:59:59.999Z")).toBe(2);
+    expect(toZurichDate("2026-10-25T01:00:00.000Z")).toBe("2026-10-25");
+    expect(toZurichHour("2026-10-25T01:00:00.000Z")).toBe(2);
+    expect(toZurichDate("2026-10-25T02:00:00.000Z")).toBe("2026-10-25");
+    expect(toZurichHour("2026-10-25T02:00:00.000Z")).toBe(3);
   });
 });
