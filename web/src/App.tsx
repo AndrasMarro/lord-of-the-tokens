@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { AppFooter, AppHeader, type Route } from "./components/AppChrome";
+import { AppFooter, AppHeader, BgGrid, type Route } from "./components/AppChrome";
 import { Landing } from "./components/Landing";
 import type { LeaderboardEntry, TimeframeDays } from "./components/LeaderboardPage";
 import { LocalView } from "./components/LocalView";
@@ -7,12 +7,11 @@ import { OverviewPage } from "./components/OverviewPage";
 import { PwaBar } from "./components/PwaBar";
 import { SyncPanel } from "./components/SyncPanel";
 import { DEMO_LIMITS, isDevDemoMode } from "./demoData";
-import { canRememberFolders } from "./folderMemory";
 import { detectInitialLang, persistLang, translations, type Lang } from "./i18n";
 import { imprintReady } from "./imprint";
 import { readLimits, type LimitReading } from "./limits";
 import { titlesOf } from "./lords";
-import { prefersReducedMotion, startViewTransitionSafe } from "./motion";
+import { startViewTransitionSafe } from "./motion";
 import { detectOS, type OS } from "./os";
 import { RANGES, rowsInRange, type Range } from "./series";
 import { isSupabaseConfigured } from "./supabase";
@@ -91,38 +90,25 @@ export default function App() {
     const saved = localStorage.getItem("lott_range");
     return RANGES.includes(saved as Range) ? (saved as Range) : "30d";
   });
-  const leaderboardDays = RANGE_DAYS[range];
-  const loadAll = range === "all";
-
   const [modal, setModal] = useState<AppModal>(null);
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [selectedProfile, setSelectedProfile] = useState<LeaderboardEntry | null>(null);
   const [os, setOs] = useState<OS>(detectOS);
   const [limits, setLimits] = useState<LimitReading | null>(() => (demoMode ? DEMO_LIMITS : readLimits()));
 
-  const gridGlowRef = useRef<HTMLDivElement | null>(null);
   const todayZurich = useZurichToday();
   const t = translations[lang];
-
+  const loadAll = range === "all";
+  const leaderboardDays = RANGE_DAYS[range];
   const bumpReload = useCallback(() => setReloadKey((k) => k + 1), []);
   const bumpLeaderboard = () => setLeaderboardTick((n) => n + 1);
   const clearLimitsState = () => setLimits(null);
 
-  const {
-    syncToken,
-    setSyncToken,
-    creatingToken,
-    copied,
-    loginCommand,
-    handleCreateToken,
-    handleCopyCommand,
-  } = useSyncToken({ demoMode, os, onError: setError });
+  const { clearSyncToken, ...syncTokenProps } = useSyncToken({ demoMode, os, onError: setError });
 
   function navigate(next: Route) {
     const targetHash = routeToHash(next, demoMode);
-    if (window.location.hash !== targetHash) {
-      window.history.replaceState(null, "", targetHash);
-    }
+    if (window.location.hash !== targetHash) window.history.replaceState(null, "", targetHash);
     setRoute((prev) => {
       if (prev === next) return prev;
       startViewTransitionSafe(() => setRoute(next));
@@ -130,28 +116,19 @@ export default function App() {
     });
   }
 
-  const { session, authReady, handleGitHubLogin, handleLogout } = useAuthSession({
+  const auth = useAuthSession({
     demoMode,
     onError: setError,
     onClearLimits: clearLimitsState,
-    onSignedOut: () => setSyncToken(null),
+    onSignedOut: clearSyncToken,
   });
+  const userId = auth.session?.user.id;
+  const isAuthenticated = demoMode || Boolean(auth.session);
+  const effectiveUserId = demoMode ? "demo-me" : (userId ?? "");
 
-  const {
-    profile,
-    setProfile,
-    rows,
-    setRows,
-    rowsRef,
-    loadingData,
-    lastSynced,
-    realtimeLive,
-    staleAt,
-    loadHours,
-    loadCoachHours,
-  } = useOwnUsage({
+  const usage = useOwnUsage({
     demoMode,
-    session,
+    session: auth.session,
     loadAll,
     todayZurich,
     reloadKey,
@@ -159,130 +136,47 @@ export default function App() {
     onLeaderboardTick: bumpLeaderboard,
   });
 
-  const {
-    importStatus,
-    importing,
-    queued,
-    lastUpload,
-    savedFolders,
-    handleCsvPicked,
-    handleFolderPicked,
-    handlePickRemembered,
-    handleRefreshSaved,
-    handleForgetFolders,
-    resetLocalState,
-  } = useUsageImport({
+  const imp = useUsageImport({
     demoMode,
-    userId: session?.user.id,
+    userId,
     langRef,
     onError: setError,
     onUploaded: bumpReload,
     onLimits: setLimits,
   });
 
-  function handleAccountDeletedDone() {
-    resetLocalState();
-    setAccountDeleted(true);
-    setModal(null);
-    setSyncToken(null);
-    navigate("overview");
-  }
-
-  const {
-    deletingAccount,
-    savingVisibility,
-    savingSubscriptions,
-    connections,
-    busyTool,
-    toolResult,
-    exporting,
-    exportFailed,
-    handleDeleteAccount,
-    handleChangeVisibility,
-    handleDeleteTool,
-    handleAllowTool,
-    handleChangeSubscriptions,
-    handleExport,
-  } = useAccountActions({
+  const acct = useAccountActions({
     demoMode,
-    session,
-    profile,
-    setProfile,
-    rowsRef,
-    setRows,
+    session: auth.session,
+    profile: usage.profile,
+    setProfile: usage.setProfile,
+    rowsRef: usage.rowsRef,
+    setRows: usage.setRows,
     onError: setError,
     onLeaderboardTick: bumpLeaderboard,
     onClearLimits: clearLimitsState,
-    onAccountDeleted: handleAccountDeletedDone,
+    onAccountDeleted: () => {
+      imp.resetLocalState();
+      setAccountDeleted(true);
+      setModal(null);
+      clearSyncToken();
+      navigate("overview");
+    },
     deleteFailedText: t.deleteFailed,
   });
 
-  const isAuthenticated = demoMode || Boolean(session);
-  const effectiveUserId = demoMode ? "demo-me" : (session?.user.id ?? "");
-
-  const {
-    leaderboard,
-    leaderboardTool,
-    setLeaderboardTool,
-    lords,
-    savingTitle,
-    handleEquipTitle,
-    loadCommunity,
-    loadProfileUsage,
-  } = useLeaderboardData({
+  const lb = useLeaderboardData({
     demoMode,
-    userId: session?.user.id,
+    userId,
     effectiveUserId,
     route,
     leaderboardDays,
     leaderboardTick,
-    rowsRef,
+    rowsRef: usage.rowsRef,
     langRef,
     onError: setError,
     onTick: bumpLeaderboard,
   });
-
-  const myTitles = titlesOf(lords, effectiveUserId);
-
-  // Shortcut next to the visible button: typing "eco" anywhere outside a text field.
-  useEffect(() => {
-    let typed = "";
-    const onKey = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement | null;
-      if (e.ctrlKey || e.metaKey || e.altKey || el?.closest("input, textarea, select, [contenteditable]")) return;
-      typed = (typed + e.key.toLowerCase()).slice(-3);
-      if (typed === "eco") setModal("eco");
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
-  useEffect(() => {
-    if (prefersReducedMotion()) return;
-    let rafId = 0;
-    let targetX = window.innerWidth * 0.5;
-    let targetY = 180;
-
-    const applyPos = () => {
-      rafId = 0;
-      const el = gridGlowRef.current;
-      if (!el) return;
-      el.style.setProperty("--mx", `${targetX}px`);
-      el.style.setProperty("--my", `${targetY}px`);
-    };
-
-    const onPointerMove = (e: globalThis.PointerEvent) => {
-      targetX = e.clientX;
-      targetY = e.clientY;
-      if (!rafId) rafId = window.requestAnimationFrame(applyPos);
-    };
-
-    window.addEventListener("pointermove", onPointerMove, { passive: true });
-    return () => {
-      window.removeEventListener("pointermove", onPointerMove);
-      if (rafId) window.cancelAnimationFrame(rafId);
-    };
-  }, []);
 
   useEffect(() => {
     const onHash = () => startViewTransitionSafe(() => setRoute(readHashRoute()));
@@ -292,81 +186,53 @@ export default function App() {
 
   // First visit with an empty dashboard: open the guide once. Closing or skipping it remembers that.
   useEffect(() => {
-    if (!authReady || !isAuthenticated || loadingData || rows.length > 0) return;
+    if (!auth.authReady || !isAuthenticated || usage.loadingData || usage.rows.length > 0) return;
     try {
       if (!localStorage.getItem(TUTORIAL_KEY)) setModal("tutorial");
-    } catch {
-      /* storage blocked: the header button still opens the guide */
-    }
-  }, [authReady, isAuthenticated, loadingData, rows.length]);
+    } catch { /* storage blocked: the header button still opens the guide */ }
+  }, [auth.authReady, isAuthenticated, usage.loadingData, usage.rows.length]);
 
   function closeTutorial(next: AppModal = null) {
     setModal(next);
-    try {
-      localStorage.setItem(TUTORIAL_KEY, "1");
-    } catch {
-      /* ignore */
-    }
+    try { localStorage.setItem(TUTORIAL_KEY, "1"); } catch { /* ignore */ }
   }
 
-  async function onLogin() {
-    setAccountDeleted(false);
-    await handleGitHubLogin();
-  }
-
-  const displayName =
-    profile?.username ||
-    (session?.user.user_metadata?.user_name as string | undefined) ||
-    "GitHub";
-  const avatarUrl =
-    profile?.avatar_url ||
-    (session?.user.user_metadata?.avatar_url as string | undefined) ||
-    "";
-
-  const rangeNames: Record<Range, string> = {
-    today: t.timeframeToday,
-    "7d": t.timeframe7d,
-    "30d": t.timeframe30d,
-    all: t.timeframeAll,
-  };
   function changeRange(next: Range) {
     setRange(next);
     localStorage.setItem("lott_range", next);
   }
-  const modalRangeRows = modal === "eco" || modal === "cost" ? rowsInRange(rows, range, todayZurich) : [];
+
+  async function onLogin() {
+    setAccountDeleted(false);
+    await auth.handleGitHubLogin();
+  }
+
+  const myTitles = titlesOf(lb.lords, effectiveUserId);
+  const displayName = usage.profile?.username || (auth.session?.user.user_metadata?.user_name as string | undefined) || "GitHub";
+  const avatarUrl = usage.profile?.avatar_url || (auth.session?.user.user_metadata?.avatar_url as string | undefined) || "";
+  const rangeNames: Record<Range, string> = { today: t.timeframeToday, "7d": t.timeframe7d, "30d": t.timeframe30d, all: t.timeframeAll };
+  const modalRangeRows = modal === "eco" || modal === "cost" ? rowsInRange(usage.rows, range, todayZurich) : [];
   const modalCostRows =
-    modal === "cost" && dashTool && rows.some((r) => r.tool === dashTool)
+    modal === "cost" && dashTool && usage.rows.some((r) => r.tool === dashTool)
       ? modalRangeRows.filter((r) => r.tool === dashTool)
       : modalRangeRows;
+  const ready = (demoMode || isSupabaseConfigured) && auth.authReady;
+  const isLegalRoute = route === "privacy" || route === "imprint";
 
   return (
     <>
-      <div className="bg-grid" aria-hidden="true" />
-      <div className="bg-grid-glow" ref={gridGlowRef} aria-hidden="true" />
-
+      <BgGrid />
       <div className="shell">
         <AppHeader
-          lang={lang}
-          theme={theme}
-          route={route}
-          isAuthenticated={isAuthenticated}
-          displayName={displayName}
-          avatarUrl={avatarUrl}
-          myTitles={myTitles}
+          lang={lang} theme={theme} route={route} isAuthenticated={isAuthenticated}
+          displayName={displayName} avatarUrl={avatarUrl} myTitles={myTitles}
           onNavigate={navigate}
-          onToggleTheme={() => {
-            const next: Theme = theme === "light" ? "dark" : "light";
-            applyTheme(next);
-            setTheme(next);
-          }}
-          onChangeLang={(next) => {
-            persistLang(next);
-            setLang(next);
-          }}
+          onToggleTheme={() => { const next: Theme = theme === "light" ? "dark" : "light"; applyTheme(next); setTheme(next); }}
+          onChangeLang={(next) => { persistLang(next); setLang(next); }}
           onOpenTutorial={() => setModal("tutorial")}
           onOpenSettings={() => setModal("settings")}
           onOpenEco={() => setModal("eco")}
-          onLogout={handleLogout}
+          onLogout={auth.handleLogout}
         />
 
         <main className="main page-stage">
@@ -374,24 +240,14 @@ export default function App() {
             <section className="card">
               <h2>{t.missingConfigTitle}</h2>
               <p className="muted">
-                {t.missingConfigPrefix} <code>web/.env.local</code>{" "}
-                {t.missingConfigAnd} <code>VITE_SUPABASE_URL</code> &amp;{" "}
-                <code>VITE_SUPABASE_ANON_KEY</code>
-                {t.missingConfigSuffix}
+                {t.missingConfigPrefix} <code>web/.env.local</code> {t.missingConfigAnd}{" "}
+                <code>VITE_SUPABASE_URL</code> &amp; <code>VITE_SUPABASE_ANON_KEY</code>{t.missingConfigSuffix}
               </p>
             </section>
           )}
-
-          {error && (
-            <div className="alert alert-error" role="alert">
-              {error}
-            </div>
-          )}
-
-          {(demoMode || isSupabaseConfigured) && !authReady && (
-            <section className="card">
-              <p className="muted">{t.loadingSession}</p>
-            </section>
+          {error && <div className="alert alert-error" role="alert">{error}</div>}
+          {(demoMode || isSupabaseConfigured) && !auth.authReady && (
+            <section className="card"><p className="muted">{t.loadingSession}</p></section>
           )}
 
           <Suspense fallback={null}>
@@ -399,97 +255,47 @@ export default function App() {
             {route === "imprint" && <ImprintPage lang={lang} />}
           </Suspense>
 
-          {accountDeleted && !isAuthenticated && route !== "privacy" && route !== "imprint" && (
-            <section className="card" role="status">
-              <p>{t.deleteDone}</p>
-            </section>
+          {accountDeleted && !isAuthenticated && !isLegalRoute && (
+            <section className="card" role="status"><p>{t.deleteDone}</p></section>
           )}
 
-          {(demoMode || isSupabaseConfigured) &&
-            authReady &&
-            !isAuthenticated &&
-            route !== "privacy" &&
-            route !== "imprint" && (
-              <Landing
-                lang={lang}
-                onLogin={onLogin}
-                local={<LocalView lang={lang} theme={theme} onLogin={onLogin} />}
-              />
-            )}
+          {ready && !isAuthenticated && !isLegalRoute && (
+            <Landing lang={lang} onLogin={onLogin} local={<LocalView lang={lang} theme={theme} onLogin={onLogin} />} />
+          )}
 
-          {(demoMode || isSupabaseConfigured) && authReady && isAuthenticated && route === "overview" && (
+          {ready && isAuthenticated && route === "overview" && (
             <>
               <OverviewPage
-                lang={lang}
-                theme={theme}
-                demoMode={demoMode}
-                todayZurich={todayZurich}
-                reloadKey={reloadKey}
-                loadingData={loadingData}
-                rows={rows}
-                range={range}
-                onChangeRange={changeRange}
-                dashTool={dashTool}
-                onSelectTool={setDashTool}
-                limits={limits}
-                realtimeLive={realtimeLive}
-                staleAt={staleAt}
-                lastSynced={lastSynced}
-                lastUpload={lastUpload}
-                queued={queued}
-                loadHours={loadHours}
-                onOpenCoach={() => setModal("coach")}
-                onOpenCost={() => setModal("cost")}
-                onOpenEco={() => setModal("eco")}
-                onSelectDay={setSelectedDay}
+                lang={lang} theme={theme} demoMode={demoMode} todayZurich={todayZurich} reloadKey={reloadKey}
+                loadingData={usage.loadingData} rows={usage.rows} range={range} onChangeRange={changeRange}
+                dashTool={dashTool} onSelectTool={setDashTool} limits={limits}
+                realtimeLive={usage.realtimeLive} staleAt={usage.staleAt} lastSynced={usage.lastSynced}
+                lastUpload={imp.lastUpload} queued={imp.queued} loadHours={usage.loadHours}
+                onOpenCoach={() => setModal("coach")} onOpenCost={() => setModal("cost")}
+                onOpenEco={() => setModal("eco")} onSelectDay={setSelectedDay}
                 onOpenSync={() => setSyncExpanded(true)}
               />
               <SyncPanel
-                lang={lang}
-                expanded={syncExpanded}
-                onToggleExpanded={() => setSyncExpanded((prev) => !prev)}
-                tab={syncTab}
-                onTabChange={setSyncTab}
-                syncToken={syncToken}
-                creatingToken={creatingToken}
-                loginCommand={loginCommand}
-                os={os}
-                onChangeOs={setOs}
-                copied={copied}
-                importing={importing}
-                importStatus={importStatus}
-                onCreateToken={handleCreateToken}
-                onCopyCommand={handleCopyCommand}
-                onFolderPicked={handleFolderPicked}
-                onCsvPicked={handleCsvPicked}
-                canRemember={canRememberFolders}
-                savedFolders={savedFolders}
-                onPickRemembered={handlePickRemembered}
-                onRefreshSaved={handleRefreshSaved}
-                onForgetFolders={handleForgetFolders}
+                lang={lang} expanded={syncExpanded} onToggleExpanded={() => setSyncExpanded((p) => !p)}
+                tab={syncTab} onTabChange={setSyncTab} os={os} onChangeOs={setOs} {...syncTokenProps}
+                importing={imp.importing} importStatus={imp.importStatus}
+                onFolderPicked={imp.handleFolderPicked} onCsvPicked={imp.handleCsvPicked}
+                savedFolders={imp.savedFolders} onPickRemembered={imp.handlePickRemembered}
+                onRefreshSaved={imp.handleRefreshSaved} onForgetFolders={imp.handleForgetFolders}
               />
             </>
           )}
 
-          {(demoMode || isSupabaseConfigured) && authReady && isAuthenticated && route === "leaderboard" && (
+          {ready && isAuthenticated && route === "leaderboard" && (
             <Suspense fallback={<p className="muted" role="status">…</p>}>
               <LeaderboardPage
-                lang={lang}
-                entries={leaderboard}
-                lords={lords}
-                currentUserId={effectiveUserId}
-                days={leaderboardDays}
-                loadCommunity={loadCommunity}
+                lang={lang} entries={lb.leaderboard} lords={lb.lords} currentUserId={effectiveUserId}
+                days={leaderboardDays} loadCommunity={lb.loadCommunity}
                 onChangeDays={(days) => changeRange(RANGES.find((r) => RANGE_DAYS[r] === days) ?? "30d")}
-                tool={leaderboardTool}
-                onChangeTool={setLeaderboardTool}
-                visibility={profile?.visibility}
-                onOpenSettings={() => setModal("settings")}
-                onSelectProfile={setSelectedProfile}
-                savingTitle={savingTitle}
-                onEquip={handleEquipTitle}
-                realtimeLive={realtimeLive}
-                lastSynced={lastSynced}
+                tool={lb.leaderboardTool} onChangeTool={lb.setLeaderboardTool}
+                visibility={usage.profile?.visibility} onOpenSettings={() => setModal("settings")}
+                onSelectProfile={setSelectedProfile} savingTitle={lb.savingTitle} onEquip={lb.handleEquipTitle}
+                realtimeLive={usage.realtimeLive} lastSynced={usage.lastSynced}
               />
             </Suspense>
           )}
@@ -499,76 +305,40 @@ export default function App() {
           <Suspense fallback={null}>
             {modal === "tour" && (
               <Tour
-                lang={lang}
-                open
-                os={os}
-                onChangeOs={setOs}
+                lang={lang} open os={os} onChangeOs={setOs} onClose={() => setModal(null)}
                 onStep={(id: StepId) => {
                   const page = TOUR_STEPS.find((s) => s.id === id)?.route;
                   if (page && page !== route) navigate(page);
-                  if (id === "folder" || id === "dialog") {
-                    setSyncExpanded(true);
-                    setSyncTab("manual");
-                  }
+                  if (id === "folder" || id === "dialog") { setSyncExpanded(true); setSyncTab("manual"); }
                 }}
-                onClose={() => setModal(null)}
               />
             )}
             {modal === "eco" && <EcoModal lang={lang} open rows={modalRangeRows} rangeName={rangeNames[range]} onClose={() => setModal(null)} />}
             {modal === "cost" && <CostModal lang={lang} open rows={modalCostRows} rangeName={rangeNames[range]} onClose={() => setModal(null)} />}
-            {modal === "coach" && <CoachModal lang={lang} open rows={rowsInRange(rows, "30d", todayZurich)} today={todayZurich} onSelectDay={setSelectedDay} loadHours={loadCoachHours} onClose={() => setModal(null)} />}
-            {selectedDay !== null && <DayDetail lang={lang} date={selectedDay} rows={rows} loadHours={loadHours} onClose={() => setSelectedDay(null)} />}
-            {selectedProfile !== null && <ProfileModal lang={lang} theme={theme} entry={selectedProfile} titles={titlesOf(lords, selectedProfile.user_id).map((l) => l.title)} loadUsage={loadProfileUsage} onClose={() => setSelectedProfile(null)} />}
+            {modal === "coach" && <CoachModal lang={lang} open rows={rowsInRange(usage.rows, "30d", todayZurich)} today={todayZurich} onSelectDay={setSelectedDay} loadHours={usage.loadCoachHours} onClose={() => setModal(null)} />}
+            {selectedDay !== null && <DayDetail lang={lang} date={selectedDay} rows={usage.rows} loadHours={usage.loadHours} onClose={() => setSelectedDay(null)} />}
+            {selectedProfile !== null && <ProfileModal lang={lang} theme={theme} entry={selectedProfile} titles={titlesOf(lb.lords, selectedProfile.user_id).map((l) => l.title)} loadUsage={lb.loadProfileUsage} onClose={() => setSelectedProfile(null)} />}
             {modal === "tutorial" && (
               <Tutorial
-                lang={lang}
-                open
-                onClose={() => closeTutorial()}
-                os={os}
-                onChangeOs={setOs}
-                importing={importing}
-                importStatus={importStatus}
-                onFolderPicked={handleFolderPicked}
-                onStartTour={() => {
-                  navigate("overview");
-                  closeTutorial("tour");
-                }}
-                syncToken={syncToken}
-                creatingToken={creatingToken}
-                onCreateToken={handleCreateToken}
-                loginCommand={loginCommand}
-                copied={copied}
-                onCopyCommand={handleCopyCommand}
+                lang={lang} open onClose={() => closeTutorial()} os={os} onChangeOs={setOs}
+                importing={imp.importing} importStatus={imp.importStatus} onFolderPicked={imp.handleFolderPicked}
+                onStartTour={() => { navigate("overview"); closeTutorial("tour"); }}
+                {...syncTokenProps}
               />
             )}
             {modal === "settings" && (
               <AccountSettings
-                lang={lang}
-                open
-                onClose={() => setModal(null)}
-                displayName={displayName}
-                avatarUrl={avatarUrl}
-                visibility={profile?.visibility}
-                savingVisibility={savingVisibility}
-                onChangeVisibility={handleChangeVisibility}
-                subscriptions={profile?.subscriptions}
-                savingSubscriptions={savingSubscriptions}
-                onChangeSubscriptions={handleChangeSubscriptions}
-                planType={limits?.planType}
-                rows={rows}
-                blockedTools={profile?.blocked_tools}
-                toolsRange={rangeNames[loadAll ? "all" : "30d"]}
-                busyTool={busyTool}
-                toolResult={toolResult}
-                onDeleteTool={handleDeleteTool}
-                onAllowTool={handleAllowTool}
-                connections={connections}
-                titles={myTitles}
-                exporting={exporting}
-                exportFailed={exportFailed}
-                onExport={handleExport}
-                deleting={deletingAccount}
-                onDelete={handleDeleteAccount}
+                lang={lang} open onClose={() => setModal(null)} displayName={displayName} avatarUrl={avatarUrl}
+                visibility={usage.profile?.visibility} savingVisibility={acct.savingVisibility}
+                onChangeVisibility={acct.handleChangeVisibility}
+                subscriptions={usage.profile?.subscriptions} savingSubscriptions={acct.savingSubscriptions}
+                onChangeSubscriptions={acct.handleChangeSubscriptions}
+                planType={limits?.planType} rows={usage.rows} blockedTools={usage.profile?.blocked_tools}
+                toolsRange={rangeNames[loadAll ? "all" : "30d"]} busyTool={acct.busyTool} toolResult={acct.toolResult}
+                onDeleteTool={acct.handleDeleteTool} onAllowTool={acct.handleAllowTool}
+                connections={acct.connections} titles={myTitles}
+                exporting={acct.exporting} exportFailed={acct.exportFailed} onExport={acct.handleExport}
+                deleting={acct.deletingAccount} onDelete={acct.handleDeleteAccount}
               />
             )}
           </Suspense>

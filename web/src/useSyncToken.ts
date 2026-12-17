@@ -51,11 +51,11 @@ export function useSyncToken({ demoMode, os, onError }: Options) {
 
   return {
     syncToken,
-    setSyncToken,
+    clearSyncToken: () => setSyncToken(null),
     creatingToken,
     copied,
     loginCommand,
-    handleCreateToken,
-    handleCopyCommand,
+    onCreateToken: handleCreateToken,
+    onCopyCommand: handleCopyCommand,
   };
 }

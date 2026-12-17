@@ -1,12 +1,41 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { translations, type Lang } from "../i18n";
 import { imprintReady } from "../imprint";
 import type { Lord } from "../lords";
+import { prefersReducedMotion } from "../motion";
 import type { Theme } from "../theme";
 import { Avatar } from "./Avatar";
 import { LordMarks } from "./LordBadge";
 
 export type Route = "overview" | "leaderboard" | "privacy" | "imprint";
+
+export function BgGrid() {
+  const glowRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (prefersReducedMotion()) return;
+    let raf = 0;
+    let x = window.innerWidth * 0.5;
+    let y = 180;
+    const onMove = (e: globalThis.PointerEvent) => {
+      x = e.clientX;
+      y = e.clientY;
+      if (raf) return;
+      raf = window.requestAnimationFrame(() => {
+        raf = 0;
+        glowRef.current?.style.setProperty("--mx", `${x}px`);
+        glowRef.current?.style.setProperty("--my", `${y}px`);
+      });
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => { window.removeEventListener("pointermove", onMove); if (raf) window.cancelAnimationFrame(raf); };
+  }, []);
+  return (
+    <>
+      <div className="bg-grid" aria-hidden="true" />
+      <div className="bg-grid-glow" ref={glowRef} aria-hidden="true" />
+    </>
+  );
+}
 
 /** Custom minimalist concentric ring / forged token emblem */
 function RingEmblem() {
@@ -82,6 +111,21 @@ export function AppHeader({
 }: HeaderProps) {
   const t = translations[lang];
   const brandClicks = useRef<number[]>([]);
+  const openEcoRef = useRef(onOpenEco);
+  openEcoRef.current = onOpenEco;
+
+  // Shortcut next to the visible button and 5 logo clicks: typing "eco" anywhere outside a text field.
+  useEffect(() => {
+    let typed = "";
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (e.ctrlKey || e.metaKey || e.altKey || el?.closest("input, textarea, select, [contenteditable]")) return;
+      typed = (typed + e.key.toLowerCase()).slice(-3);
+      if (typed === "eco") openEcoRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   return (
     <header className="topbar">

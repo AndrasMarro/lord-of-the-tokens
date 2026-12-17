@@ -1,4 +1,5 @@
 import type { ChangeEvent, ReactNode } from "react";
+import { canRememberFolders } from "../folderMemory";
 import { translations, type Lang } from "../i18n";
 import type { OS } from "../os";
 import "../sync.css";
@@ -56,7 +57,7 @@ type SyncPanelProps = {
   onFolderPicked: (e: ChangeEvent<HTMLInputElement>) => void;
   onCsvPicked: (e: ChangeEvent<HTMLInputElement>) => void;
   /** Browser can remember folders (File System Access API). */
-  canRemember: boolean;
+  canRemember?: boolean;
   savedFolders: string[];
   onPickRemembered: () => void;
   onRefreshSaved: () => void;
@@ -81,7 +82,7 @@ export function SyncPanel({
   onCopyCommand,
   onFolderPicked,
   onCsvPicked,
-  canRemember,
+  canRemember = canRememberFolders,
   savedFolders,
   onPickRemembered,
   onRefreshSaved,
