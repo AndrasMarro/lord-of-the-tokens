@@ -300,7 +300,6 @@ export function useAuthAndUsage({
       return;
     }
     await clearLocalAppData();
-    clearLimits();
     onClearLimits();
     await clearOffline();
     await supabase.auth.signOut({ scope: "local" });

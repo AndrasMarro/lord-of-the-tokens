@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_SUBSCRIPTIONS, SUBSCRIPTIONS, normalizeSubscriptions, subscriptionLabel, subscriptionMeta, toggleSubscription } from "./subscriptions";
+import { MAX_SUBSCRIPTIONS, SUBSCRIPTIONS, normalizeSubscriptions, subscriptionLabel, toggleSubscription } from "./subscriptions";
 
 describe("subscriptions", () => {
   it("normalizes unknown, duplicate, and over-limit entries cleanly in canonical order", () => {
@@ -21,10 +21,8 @@ describe("subscriptions", () => {
     expect(toggleSubscription(full, "free")).toEqual(full);
   });
 
-  it("returns labels and brand metadata for known slugs", () => {
+  it("returns labels for known slugs and falls back to the raw id", () => {
     expect(subscriptionLabel("claude-max-20x")).toBe("Claude Max 20×");
-    expect(subscriptionMeta("chatgpt-plus")?.brand).toBe("openai");
-    expect(subscriptionMeta("unknown")).toBeNull();
     expect(subscriptionLabel("unknown")).toBe("unknown");
   });
 });

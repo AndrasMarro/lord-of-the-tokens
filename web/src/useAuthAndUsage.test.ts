@@ -201,7 +201,6 @@ describe("useAuthAndUsage", () => {
     });
     expect(mocks.supabase.rpc).toHaveBeenCalledWith("delete_my_account");
     expect(mocks.clearLocalAppData).toHaveBeenCalledTimes(1);
-    expect(mocks.clearLimits).toHaveBeenCalledTimes(1);
     expect(opts.onClearLimits).toHaveBeenCalledTimes(1);
     expect(mocks.clearOffline).toHaveBeenCalledTimes(1);
     expect(mocks.supabase.auth.signOut).toHaveBeenCalledWith({ scope: "local" });

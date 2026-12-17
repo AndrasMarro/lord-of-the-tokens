@@ -1,21 +1,19 @@
-import type { BrandId } from "./brands";
-
 /**
  * Voluntary, self-declared subscription plans shown on the leaderboard and profile view.
  * Must stay in lockstep with the CHECK constraint in supabase/migrations/0021_subscriptions.sql.
  */
 export const SUBSCRIPTIONS = [
-  { id: "claude-pro", label: "Claude Pro", brand: "anthropic" },
-  { id: "claude-max-5x", label: "Claude Max 5×", brand: "anthropic" },
-  { id: "claude-max-20x", label: "Claude Max 20×", brand: "anthropic" },
-  { id: "chatgpt-plus", label: "ChatGPT Plus", brand: "openai" },
-  { id: "chatgpt-pro", label: "ChatGPT Pro", brand: "openai" },
-  { id: "gemini-pro", label: "Gemini AI Pro", brand: "google" },
-  { id: "gemini-ultra", label: "Gemini AI Ultra", brand: "google" },
-  { id: "grok", label: "Grok", brand: "xai" },
-  { id: "api", label: "API", brand: null },
-  { id: "free", label: "Free", brand: null },
-] as const satisfies readonly { id: string; label: string; brand: BrandId | null }[];
+  { id: "claude-pro", label: "Claude Pro" },
+  { id: "claude-max-5x", label: "Claude Max 5×" },
+  { id: "claude-max-20x", label: "Claude Max 20×" },
+  { id: "chatgpt-plus", label: "ChatGPT Plus" },
+  { id: "chatgpt-pro", label: "ChatGPT Pro" },
+  { id: "gemini-pro", label: "Gemini AI Pro" },
+  { id: "gemini-ultra", label: "Gemini AI Ultra" },
+  { id: "grok", label: "Grok" },
+  { id: "api", label: "API" },
+  { id: "free", label: "Free" },
+] as const satisfies readonly { id: string; label: string }[];
 
 export type SubscriptionId = (typeof SUBSCRIPTIONS)[number]["id"];
 export const MAX_SUBSCRIPTIONS = 6;
@@ -38,10 +36,6 @@ export function toggleSubscription(current: readonly SubscriptionId[], id: Subsc
   if (current.includes(id)) return current.filter((x) => x !== id);
   if (current.length >= MAX_SUBSCRIPTIONS) return [...current];
   return normalizeSubscriptions([...current, id]);
-}
-
-export function subscriptionMeta(id: string): (typeof SUBSCRIPTIONS)[number] | null {
-  return BY_ID.get(id) ?? null;
 }
 
 export function subscriptionLabel(id: string): string {

@@ -20,7 +20,7 @@ const BRANDS = {
   amazon: { id: "amazon", name: "Amazon Nova", url: "https://aws.amazon.com/nova/", color: "#f59e0b", glyph: "smile" },
 } satisfies Record<string, Brand>;
 
-export type BrandId = keyof typeof BRANDS;
+type BrandId = keyof typeof BRANDS;
 
 /** The product page of each tool; the mark shows the maker's colour. */
 const TOOL_BRAND: Record<string, { brand: BrandId; url: string }> = {

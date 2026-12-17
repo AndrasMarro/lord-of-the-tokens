@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { equippedTitle, LORD_RANK, parseLords, titlesOf } from "./lords";
+import { LORD_RANK, parseLords, titlesOf } from "./lords";
 
 describe("lords", () => {
   const rows = [
@@ -14,12 +14,6 @@ describe("lords", () => {
     expect(lords.map((l) => l.title)).toEqual(["day", "week"]);
     expect(lords[0].total_tokens).toBe(120);
     expect(parseLords(null)).toEqual([]);
-  });
-
-  it("returns only the equipped title of that user", () => {
-    const lords = parseLords(rows);
-    expect(equippedTitle(lords, "a")).toBe("day");
-    expect(equippedTitle(lords, "b")).toBeNull();
   });
 
   it("lists all titles a user holds, highest first", () => {
