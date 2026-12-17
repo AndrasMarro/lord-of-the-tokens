@@ -37,20 +37,21 @@ export type Rect = { top: number; left: number; width: number; height: number };
  * Where the explanation card goes: below the highlighted element, else above it, else centred.
  * No element: centred. Narrow screens: pinned to the bottom edge like a sheet.
  */
+const CARD_GAP = 14;
+const CARD_MARGIN = 12;
+
 export function placeCard(
   rect: Rect | null,
   card: { w: number; h: number },
   vp: { w: number; h: number },
-  gap = 14,
-  margin = 12,
 ): { top: number; left: number } {
-  const clampX = (x: number) => Math.max(margin, Math.min(x, vp.w - card.w - margin));
-  const centred = { top: Math.max(margin, (vp.h - card.h) / 2), left: clampX((vp.w - card.w) / 2) };
-  if (vp.w < 720) return { top: Math.max(margin, vp.h - card.h - margin), left: clampX((vp.w - card.w) / 2) };
+  const clampX = (x: number) => Math.max(CARD_MARGIN, Math.min(x, vp.w - card.w - CARD_MARGIN));
+  const centred = { top: Math.max(CARD_MARGIN, (vp.h - card.h) / 2), left: clampX((vp.w - card.w) / 2) };
+  if (vp.w < 720) return { top: Math.max(CARD_MARGIN, vp.h - card.h - CARD_MARGIN), left: clampX((vp.w - card.w) / 2) };
   if (!rect) return centred;
-  const below = rect.top + rect.height + gap;
-  if (below + card.h <= vp.h - margin) return { top: below, left: clampX(rect.left + rect.width / 2 - card.w / 2) };
-  const above = rect.top - gap - card.h;
-  if (above >= margin) return { top: above, left: clampX(rect.left + rect.width / 2 - card.w / 2) };
+  const below = rect.top + rect.height + CARD_GAP;
+  if (below + card.h <= vp.h - CARD_MARGIN) return { top: below, left: clampX(rect.left + rect.width / 2 - card.w / 2) };
+  const above = rect.top - CARD_GAP - card.h;
+  if (above >= CARD_MARGIN) return { top: above, left: clampX(rect.left + rect.width / 2 - card.w / 2) };
   return centred;
 }

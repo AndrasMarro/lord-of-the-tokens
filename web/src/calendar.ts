@@ -6,17 +6,18 @@ type CalendarDay = { date: string; tokens: number; level: 0 | 1 | 2 | 3 | 4 };
 export type Calendar = { weeks: Array<Array<CalendarDay | null>>; active: number; best: number; bestDate: string | null };
 
 const DAY = 86_400_000;
+const WEEKS = 53;
 
 /**
- * The last `weeks` weeks as columns, ending with the week of `today`. `series` holds one point per day
+ * The last 53 weeks as columns, ending with the week of `today`. `series` holds one point per day
  * (as toSeries returns it); days it does not cover count as empty.
  * The level is the quartile of the days with usage, so one huge day does not wash out all the others.
  */
-export function buildCalendar(series: SeriesPoint[], today: string, weeks = 53): Calendar {
+export function buildCalendar(series: SeriesPoint[], today: string): Calendar {
   const tokensOf = new Map(series.map((p) => [p.date, p.tokens]));
   const end = utcDayMs(today);
   const mondayOfToday = end - ((new Date(end).getUTCDay() + 6) % 7) * DAY;
-  const start = mondayOfToday - (weeks - 1) * 7 * DAY;
+  const start = mondayOfToday - (WEEKS - 1) * 7 * DAY;
 
   const used = [...tokensOf.values()].filter((v) => v > 0).sort((a, b) => a - b);
   const q = (f: number) => used[Math.min(used.length - 1, Math.floor(used.length * f))] ?? 0;
@@ -27,7 +28,7 @@ export function buildCalendar(series: SeriesPoint[], today: string, weeks = 53):
   let best = 0;
   let bestDate: string | null = null;
   const grid: Calendar["weeks"] = [];
-  for (let w = 0; w < weeks; w++) {
+  for (let w = 0; w < WEEKS; w++) {
     const col: Array<CalendarDay | null> = [];
     for (let d = 0; d < 7; d++) {
       const t = start + (w * 7 + d) * DAY;

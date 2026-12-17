@@ -22,7 +22,7 @@ const count = (v: string | undefined) => {
  * Needs a header with date, model, input and output columns; tool and cache are optional.
  * Rows of the same day, tool and model are summed. Unusable rows are counted, not guessed.
  */
-export function parseUsageCsv(text: string, defaultTool: UsageTool = "perplexity"): { rows: UsageRow[]; skipped: number } {
+export function parseUsageCsv(text: string): { rows: UsageRow[]; skipped: number } {
   const lines = text.replace(/^﻿/, "").split(/\r?\n/).filter((l) => l.trim());
   if (lines.length < 2) return { rows: [], skipped: 0 };
   const sep = (lines[0].match(/;/g)?.length ?? 0) > (lines[0].match(/,/g)?.length ?? 0) ? ";" : ",";
@@ -40,7 +40,7 @@ export function parseUsageCsv(text: string, defaultTool: UsageTool = "perplexity
     const c = line.split(sep).map((x) => x.trim().replace(/^"|"$/g, ""));
     const date = toZurichDate(c[idx.date]);
     const model = c[idx.model];
-    const tool = (idx.tool >= 0 && c[idx.tool] ? c[idx.tool].toLowerCase() : defaultTool) as UsageTool;
+    const tool = (idx.tool >= 0 && c[idx.tool] ? c[idx.tool].toLowerCase() : "perplexity") as UsageTool;
     const input = count(c[idx.input]);
     const output = count(c[idx.output]);
     const cache = idx.cache >= 0 ? count(c[idx.cache]) : 0;
