@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import type { Visibility } from "./components/LeaderboardPage";
 import { clearLimits } from "./limits";
 import { clearOffline } from "./offlineCache";
-import { setPendingVisibility } from "./signupVisibility";
+import { readSignupChoice, setPendingVisibility } from "./signupVisibility";
 import { isSupabaseConfigured, supabase } from "./supabase";
 
 type Options = {
   demoMode: boolean;
-  signupVisibility: Visibility;
   onError: (msg: string | null) => void;
   onClearLimits: () => void;
   onSignedOut: () => void;
@@ -17,7 +15,6 @@ type Options = {
 /** Manages Supabase auth session lifecycle, GitHub OAuth sign-in, and sign-out cleanup. */
 export function useAuthSession({
   demoMode,
-  signupVisibility,
   onError,
   onClearLimits,
   onSignedOut,
@@ -57,7 +54,7 @@ export function useAuthSession({
   async function handleGitHubLogin() {
     if (!supabase) return;
     onError(null);
-    setPendingVisibility(signupVisibility);
+    setPendingVisibility(readSignupChoice());
     const { error: loginErr } = await supabase.auth.signInWithOAuth({
       provider: "github",
       options: { redirectTo: window.location.origin + import.meta.env.BASE_URL },

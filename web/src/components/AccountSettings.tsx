@@ -1,8 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { translations, type Lang } from "../i18n";
-import type { ToolSummary } from "../accountTools";
+import { detectedSubscription, toolSummaries } from "../accountTools";
 import { formatCompactTokens, formatExactTokens, TOOL_LABELS } from "../format";
 import type { Lord } from "../lords";
+import type { DailyRow } from "../series";
+import type { ToolResult } from "../useAccountActions";
 import { Avatar } from "./Avatar";
 import { ToolName } from "./Brand";
 import { CoachIcon, accentOf } from "./CoachIcon";
@@ -11,7 +13,7 @@ import { LordBadge, LordMarks } from "./LordBadge";
 import type { Visibility } from "./LeaderboardPage";
 import { Modal } from "./Modal";
 import "../coach.css";
-import { MAX_SUBSCRIPTIONS, SUBSCRIPTIONS, normalizeSubscriptions, toggleSubscription, type SubscriptionId } from "../subscriptions";
+import { MAX_SUBSCRIPTIONS, SUBSCRIPTIONS, normalizeSubscriptions, subscriptionLabel, toggleSubscription, type SubscriptionId } from "../subscriptions";
 
 export type ConnectionsStatus = { state: "idle" | "syncing" | "rate" | "error"; count: number | null };
 
@@ -27,14 +29,15 @@ type Props = {
   subscriptions?: string[];
   savingSubscriptions?: boolean;
   onChangeSubscriptions?: (next: SubscriptionId[]) => void;
-  /** A plan the logs point to (Codex plan_type); shown as a suggestion, never set without a click. */
-  detectedPlan?: { id: SubscriptionId; label: string; source: string } | null;
-  /** The AIs with usage in the loaded data (and stopped ones), and what the numbers cover ("30 days"). */
-  tools?: ToolSummary[];
+  /** Plan type read from logs (Codex plan_type); shown as a suggestion, never set without a click. */
+  planType?: string;
+  /** Loaded daily rows and stopped tools for the per-AI data card. */
+  rows?: DailyRow[];
+  blockedTools?: string[];
   toolsRange?: string;
-  /** Tool currently being deleted, and the last result line. */
+  /** Tool currently being deleted, and the last result. */
   busyTool?: string | null;
-  toolStatus?: string | null;
+  toolResult?: ToolResult | null;
   onDeleteTool?: (tool: string) => void;
   onAllowTool?: (tool: string) => void;
   connections: ConnectionsStatus;
@@ -66,6 +69,14 @@ export function AccountSettings(p: Props) {
   const t = translations[p.lang];
   const vis: Visibility = p.visibility === "private" || p.visibility === "connections" ? p.visibility : "public";
   const subs = normalizeSubscriptions(p.subscriptions);
+  const detected = detectedSubscription(p.planType);
+  const detectedPlan = detected ? { id: detected.id, label: subscriptionLabel(detected.id), source: detected.source } : null;
+  const tools = p.rows ? toolSummaries(p.rows, p.blockedTools) : undefined;
+  const toolStatus = !p.toolResult
+    ? null
+    : p.toolResult.kind === "deleted"
+      ? t.toolDeleted(TOOL_LABELS[p.toolResult.tool] ?? p.toolResult.tool, p.toolResult.rows)
+      : t.toolAllowed(TOOL_LABELS[p.toolResult.tool] ?? p.toolResult.tool);
   const label = { public: t.visibilityPublic, connections: t.visibilityConnections, private: t.visibilityPrivate };
   const help = { public: t.settingsPublicHelp, connections: t.settingsConnectionsHelp, private: t.settingsPrivateHelp };
   const status =
@@ -153,10 +164,10 @@ export function AccountSettings(p: Props) {
               })}
             </div>
             <p className="muted settings-help">{t.settingsSubscriptionsHelp}</p>
-            {p.detectedPlan && !subs.includes(p.detectedPlan.id) && subs.length < MAX_SUBSCRIPTIONS && (
+            {detectedPlan && !subs.includes(detectedPlan.id) && subs.length < MAX_SUBSCRIPTIONS && (
               <p className="settings-detected" role="status">
-                <span>{t.settingsDetectedPlan(p.detectedPlan.label, p.detectedPlan.source)}</span>
-                <button type="button" className="btn btn-secondary btn-xs" disabled={p.savingSubscriptions} onClick={() => p.onChangeSubscriptions?.(toggleSubscription(subs, p.detectedPlan!.id))}>
+                <span>{t.settingsDetectedPlan(detectedPlan.label, detectedPlan.source)}</span>
+                <button type="button" className="btn btn-secondary btn-xs" disabled={p.savingSubscriptions} onClick={() => p.onChangeSubscriptions?.(toggleSubscription(subs, detectedPlan.id))}>
                   {t.settingsDetectedAccept}
                 </button>
               </p>
@@ -164,15 +175,15 @@ export function AccountSettings(p: Props) {
           </Card>
         )}
 
-        {p.tools && (
-          <Card id="acctAis" title={t.settingsToolsTitle} wide count={p.tools.length}>
-            {p.tools.length === 0 ? (
+        {tools && (
+          <Card id="acctAis" title={t.settingsToolsTitle} wide count={tools.length}>
+            {tools.length === 0 ? (
               <p className="muted settings-help">{t.settingsToolsEmpty}</p>
             ) : (
               <>
                 <p className="muted settings-help">{t.settingsToolsHelp(p.toolsRange ?? "")}</p>
                 <ul className="settings-tools">
-                  {p.tools.map((x) => {
+                  {tools.map((x) => {
                     const name = TOOL_LABELS[x.tool] ?? x.tool;
                     const busy = p.busyTool === x.tool;
                     return (
@@ -205,7 +216,7 @@ export function AccountSettings(p: Props) {
                 </ul>
               </>
             )}
-            {p.toolStatus && <p className="muted settings-help" role="status">{p.toolStatus}</p>}
+            {toolStatus && <p className="muted settings-help" role="status">{toolStatus}</p>}
           </Card>
         )}
 

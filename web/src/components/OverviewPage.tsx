@@ -1,19 +1,16 @@
-import { useMemo, useState, type ChangeEvent } from "react";
+import { useMemo, useState } from "react";
 import { coachOf } from "../coach";
 import { costOf } from "../../../shared/cost.js";
 import { addUtcDays } from "../../../shared/parseCore.js";
 import { ecoOf } from "../eco";
-import { canRememberFolders } from "../folderMemory";
 import { translations, type Lang } from "../i18n";
 import type { LimitReading } from "../limits";
-import type { OS } from "../os";
-import { RANGES, bucketSeries, rangeDays, toBreakdown, toSeries, type DailyRow, type Granularity, type Range } from "../series";
+import { RANGES, bucketSeries, rangeDays, rowsInRange, toBreakdown, toSeries, type DailyRow, type Granularity, type Range } from "../series";
 import type { Theme } from "../theme";
 import type { HourRow } from "../dayDetail";
 import { LimitsCard } from "./LimitsCard";
 import { OverviewHero } from "./OverviewHero";
 import { StreakCard } from "./StreakCard";
-import { SyncPanel } from "./SyncPanel";
 import { TodayHours } from "./TodayHours";
 import { ToolFilter } from "./ToolFilter";
 import { UsageBreakdown } from "./UsageBreakdown";
@@ -29,13 +26,8 @@ type Props = {
   loadingData: boolean;
   rows: DailyRow[];
   range: Range;
-  rangeNames: Record<Range, string>;
   onChangeRange: (next: Range) => void;
-  rangeRows: DailyRow[];
-  shownRows: DailyRow[];
-  coachRows: DailyRow[];
-  toolsInRows: string[];
-  activeTool: string | null;
+  dashTool: string | null;
   onSelectTool: (tool: string | null) => void;
   limits: LimitReading | null;
   realtimeLive: boolean;
@@ -48,27 +40,7 @@ type Props = {
   onOpenCost: () => void;
   onOpenEco: () => void;
   onSelectDay: (date: string) => void;
-  syncExpanded: boolean;
-  onToggleSyncExpanded: () => void;
   onOpenSync: () => void;
-  syncTab: "auto" | "manual";
-  onSyncTabChange: (tab: "auto" | "manual") => void;
-  syncToken: string | null;
-  creatingToken: boolean;
-  loginCommand: string;
-  os: OS;
-  onChangeOs: (os: OS) => void;
-  copied: boolean;
-  importing: boolean;
-  importStatus: string | null;
-  onCreateToken: () => void;
-  onCopyCommand: () => void;
-  onFolderPicked: (e: ChangeEvent<HTMLInputElement>) => void;
-  onCsvPicked: (e: ChangeEvent<HTMLInputElement>) => void;
-  savedFolders: string[];
-  onPickRemembered: () => void;
-  onRefreshSaved: () => void;
-  onForgetFolders: () => void;
 };
 
 export function OverviewPage({
@@ -80,13 +52,8 @@ export function OverviewPage({
   loadingData,
   rows,
   range,
-  rangeNames,
   onChangeRange,
-  rangeRows,
-  shownRows,
-  coachRows,
-  toolsInRows,
-  activeTool,
+  dashTool,
   onSelectTool,
   limits,
   realtimeLive,
@@ -99,27 +66,7 @@ export function OverviewPage({
   onOpenCost,
   onOpenEco,
   onSelectDay,
-  syncExpanded,
-  onToggleSyncExpanded,
   onOpenSync,
-  syncTab,
-  onSyncTabChange,
-  syncToken,
-  creatingToken,
-  loginCommand,
-  os,
-  onChangeOs,
-  copied,
-  importing,
-  importStatus,
-  onCreateToken,
-  onCopyCommand,
-  onFolderPicked,
-  onCsvPicked,
-  savedFolders,
-  onPickRemembered,
-  onRefreshSaved,
-  onForgetFolders,
 }: Props) {
   const t = translations[lang];
   const [gran, setGran] = useState<Granularity>(() => {
@@ -127,6 +74,23 @@ export function OverviewPage({
     return saved === "week" || saved === "month" ? saved : "day";
   });
 
+  const rangeNames: Record<Range, string> = {
+    today: t.timeframeToday,
+    "7d": t.timeframe7d,
+    "30d": t.timeframe30d,
+    all: t.timeframeAll,
+  };
+  const toolsInRows = useMemo(
+    () => [...new Set(rows.map((r) => r.tool).filter((x): x is string => !!x))].sort(),
+    [rows],
+  );
+  const activeTool = dashTool && toolsInRows.includes(dashTool) ? dashTool : null;
+  const rangeRows = useMemo(() => rowsInRange(rows, range, todayZurich), [rows, range, todayZurich]);
+  const shownRows = useMemo(
+    () => (activeTool ? rangeRows.filter((r) => r.tool === activeTool) : rangeRows),
+    [rangeRows, activeTool],
+  );
+  const coachSummary = useMemo(() => coachOf(rowsInRange(rows, "30d", todayZurich)), [rows, todayZurich]);
   const streakSeries = useMemo(() => toSeries(rows, 30, todayZurich), [rows, todayZurich]);
   const series = useMemo(
     () => toSeries(shownRows, rangeDays(range, rows, todayZurich), todayZurich),
@@ -139,7 +103,6 @@ export function OverviewPage({
   const granNames: Record<Granularity, string> = { day: t.granDay, week: t.granWeek, month: t.granMonth };
 
   const totalTokens = useMemo(() => series.reduce((sum, p) => sum + p.tokens, 0), [series]);
-  const coachSummary = useMemo(() => coachOf(coachRows), [coachRows]);
   const cost = useMemo(() => costOf(shownRows), [shownRows]);
   const yearSeries = useMemo(
     () => (range === "all" ? toSeries(shownRows, 371, todayZurich) : []),
@@ -259,31 +222,6 @@ export function OverviewPage({
       )}
 
       {!loadingData && rows.length > 0 && <UsageBreakdown rows={rangeRows} lang={lang} />}
-
-      <SyncPanel
-        lang={lang}
-        expanded={syncExpanded}
-        onToggleExpanded={onToggleSyncExpanded}
-        tab={syncTab}
-        onTabChange={onSyncTabChange}
-        syncToken={syncToken}
-        creatingToken={creatingToken}
-        loginCommand={loginCommand}
-        os={os}
-        onChangeOs={onChangeOs}
-        copied={copied}
-        importing={importing}
-        importStatus={importStatus}
-        onCreateToken={onCreateToken}
-        onCopyCommand={onCopyCommand}
-        onFolderPicked={onFolderPicked}
-        onCsvPicked={onCsvPicked}
-        canRemember={canRememberFolders}
-        savedFolders={savedFolders}
-        onPickRemembered={onPickRemembered}
-        onRefreshSaved={onRefreshSaved}
-        onForgetFolders={onForgetFolders}
-      />
     </>
   );
 }

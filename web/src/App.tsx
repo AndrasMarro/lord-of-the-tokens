@@ -1,13 +1,13 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { AppFooter, AppHeader, type Route } from "./components/AppChrome";
 import { Landing } from "./components/Landing";
-import type { LeaderboardEntry, TimeframeDays, Visibility } from "./components/LeaderboardPage";
+import type { LeaderboardEntry, TimeframeDays } from "./components/LeaderboardPage";
 import { LocalView } from "./components/LocalView";
 import { OverviewPage } from "./components/OverviewPage";
 import { PwaBar } from "./components/PwaBar";
-import { detectedSubscription, toolSummaries } from "./accountTools";
+import { SyncPanel } from "./components/SyncPanel";
 import { DEMO_LIMITS, isDevDemoMode } from "./demoData";
-import { TOOL_LABELS } from "./format";
+import { canRememberFolders } from "./folderMemory";
 import { detectInitialLang, persistLang, translations, type Lang } from "./i18n";
 import { imprintReady } from "./imprint";
 import { readLimits, type LimitReading } from "./limits";
@@ -15,8 +15,6 @@ import { titlesOf } from "./lords";
 import { prefersReducedMotion, startViewTransitionSafe } from "./motion";
 import { detectOS, type OS } from "./os";
 import { RANGES, rowsInRange, type Range } from "./series";
-import { readSignupChoice, saveSignupChoice } from "./signupVisibility";
-import { subscriptionLabel } from "./subscriptions";
 import { isSupabaseConfigured } from "./supabase";
 import { applyTheme, detectInitialTheme, type Theme } from "./theme";
 import { TOUR_STEPS, type StepId } from "./tour";
@@ -100,7 +98,6 @@ export default function App() {
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [selectedProfile, setSelectedProfile] = useState<LeaderboardEntry | null>(null);
   const [os, setOs] = useState<OS>(detectOS);
-  const [signupVis, setSignupVis] = useState<Visibility>(readSignupChoice);
   const [limits, setLimits] = useState<LimitReading | null>(() => (demoMode ? DEMO_LIMITS : readLimits()));
 
   const gridGlowRef = useRef<HTMLDivElement | null>(null);
@@ -135,7 +132,6 @@ export default function App() {
 
   const { session, authReady, handleGitHubLogin, handleLogout } = useAuthSession({
     demoMode,
-    signupVisibility: signupVis,
     onError: setError,
     onClearLimits: clearLimitsState,
     onSignedOut: () => setSyncToken(null),
@@ -318,18 +314,6 @@ export default function App() {
     await handleGitHubLogin();
   }
 
-  const toolsInRows = useMemo(
-    () => [...new Set(rows.map((r) => r.tool).filter((x): x is string => !!x))].sort(),
-    [rows],
-  );
-  const activeTool = dashTool && toolsInRows.includes(dashTool) ? dashTool : null;
-  const rangeRows = useMemo(() => rowsInRange(rows, range, todayZurich), [rows, range, todayZurich]);
-  const shownRows = useMemo(
-    () => (activeTool ? rangeRows.filter((r) => r.tool === activeTool) : rangeRows),
-    [rangeRows, activeTool],
-  );
-  const coachRows = useMemo(() => rowsInRange(rows, "30d", todayZurich), [rows, todayZurich]);
-
   const displayName =
     profile?.username ||
     (session?.user.user_metadata?.user_name as string | undefined) ||
@@ -339,13 +323,6 @@ export default function App() {
     (session?.user.user_metadata?.avatar_url as string | undefined) ||
     "";
 
-  const detected = detectedSubscription(limits?.planType);
-  const detectedPlan = detected ? { id: detected.id, label: subscriptionLabel(detected.id), source: detected.source } : null;
-  const toolStatus = !toolResult
-    ? null
-    : toolResult.kind === "deleted"
-      ? t.toolDeleted(TOOL_LABELS[toolResult.tool] ?? toolResult.tool, toolResult.rows)
-      : t.toolAllowed(TOOL_LABELS[toolResult.tool] ?? toolResult.tool);
   const rangeNames: Record<Range, string> = {
     today: t.timeframeToday,
     "7d": t.timeframe7d,
@@ -356,6 +333,11 @@ export default function App() {
     setRange(next);
     localStorage.setItem("lott_range", next);
   }
+  const modalRangeRows = modal === "eco" || modal === "cost" ? rowsInRange(rows, range, todayZurich) : [];
+  const modalCostRows =
+    modal === "cost" && dashTool && rows.some((r) => r.tool === dashTool)
+      ? modalRangeRows.filter((r) => r.tool === dashTool)
+      : modalRangeRows;
 
   return (
     <>
@@ -431,63 +413,62 @@ export default function App() {
               <Landing
                 lang={lang}
                 onLogin={onLogin}
-                visibility={signupVis}
-                onChangeVisibility={(v) => { setSignupVis(v); saveSignupChoice(v); }}
                 local={<LocalView lang={lang} theme={theme} onLogin={onLogin} />}
               />
             )}
 
           {(demoMode || isSupabaseConfigured) && authReady && isAuthenticated && route === "overview" && (
-            <OverviewPage
-              lang={lang}
-              theme={theme}
-              demoMode={demoMode}
-              todayZurich={todayZurich}
-              reloadKey={reloadKey}
-              loadingData={loadingData}
-              rows={rows}
-              range={range}
-              rangeNames={rangeNames}
-              onChangeRange={changeRange}
-              rangeRows={rangeRows}
-              shownRows={shownRows}
-              coachRows={coachRows}
-              toolsInRows={toolsInRows}
-              activeTool={activeTool}
-              onSelectTool={setDashTool}
-              limits={limits}
-              realtimeLive={realtimeLive}
-              staleAt={staleAt}
-              lastSynced={lastSynced}
-              lastUpload={lastUpload}
-              queued={queued}
-              loadHours={loadHours}
-              onOpenCoach={() => setModal("coach")}
-              onOpenCost={() => setModal("cost")}
-              onOpenEco={() => setModal("eco")}
-              onSelectDay={setSelectedDay}
-              syncExpanded={syncExpanded}
-              onToggleSyncExpanded={() => setSyncExpanded((prev) => !prev)}
-              onOpenSync={() => setSyncExpanded(true)}
-              syncTab={syncTab}
-              onSyncTabChange={setSyncTab}
-              syncToken={syncToken}
-              creatingToken={creatingToken}
-              loginCommand={loginCommand}
-              os={os}
-              onChangeOs={setOs}
-              copied={copied}
-              importing={importing}
-              importStatus={importStatus}
-              onCreateToken={handleCreateToken}
-              onCopyCommand={handleCopyCommand}
-              onFolderPicked={handleFolderPicked}
-              onCsvPicked={handleCsvPicked}
-              savedFolders={savedFolders}
-              onPickRemembered={handlePickRemembered}
-              onRefreshSaved={handleRefreshSaved}
-              onForgetFolders={handleForgetFolders}
-            />
+            <>
+              <OverviewPage
+                lang={lang}
+                theme={theme}
+                demoMode={demoMode}
+                todayZurich={todayZurich}
+                reloadKey={reloadKey}
+                loadingData={loadingData}
+                rows={rows}
+                range={range}
+                onChangeRange={changeRange}
+                dashTool={dashTool}
+                onSelectTool={setDashTool}
+                limits={limits}
+                realtimeLive={realtimeLive}
+                staleAt={staleAt}
+                lastSynced={lastSynced}
+                lastUpload={lastUpload}
+                queued={queued}
+                loadHours={loadHours}
+                onOpenCoach={() => setModal("coach")}
+                onOpenCost={() => setModal("cost")}
+                onOpenEco={() => setModal("eco")}
+                onSelectDay={setSelectedDay}
+                onOpenSync={() => setSyncExpanded(true)}
+              />
+              <SyncPanel
+                lang={lang}
+                expanded={syncExpanded}
+                onToggleExpanded={() => setSyncExpanded((prev) => !prev)}
+                tab={syncTab}
+                onTabChange={setSyncTab}
+                syncToken={syncToken}
+                creatingToken={creatingToken}
+                loginCommand={loginCommand}
+                os={os}
+                onChangeOs={setOs}
+                copied={copied}
+                importing={importing}
+                importStatus={importStatus}
+                onCreateToken={handleCreateToken}
+                onCopyCommand={handleCopyCommand}
+                onFolderPicked={handleFolderPicked}
+                onCsvPicked={handleCsvPicked}
+                canRemember={canRememberFolders}
+                savedFolders={savedFolders}
+                onPickRemembered={handlePickRemembered}
+                onRefreshSaved={handleRefreshSaved}
+                onForgetFolders={handleForgetFolders}
+              />
+            </>
           )}
 
           {(demoMode || isSupabaseConfigured) && authReady && isAuthenticated && route === "leaderboard" && (
@@ -533,9 +514,9 @@ export default function App() {
                 onClose={() => setModal(null)}
               />
             )}
-            {modal === "eco" && <EcoModal lang={lang} open rows={rangeRows} rangeName={rangeNames[range]} onClose={() => setModal(null)} />}
-            {modal === "cost" && <CostModal lang={lang} open rows={shownRows} rangeName={rangeNames[range]} onClose={() => setModal(null)} />}
-            {modal === "coach" && <CoachModal lang={lang} open rows={coachRows} today={todayZurich} onSelectDay={setSelectedDay} loadHours={loadCoachHours} onClose={() => setModal(null)} />}
+            {modal === "eco" && <EcoModal lang={lang} open rows={modalRangeRows} rangeName={rangeNames[range]} onClose={() => setModal(null)} />}
+            {modal === "cost" && <CostModal lang={lang} open rows={modalCostRows} rangeName={rangeNames[range]} onClose={() => setModal(null)} />}
+            {modal === "coach" && <CoachModal lang={lang} open rows={rowsInRange(rows, "30d", todayZurich)} today={todayZurich} onSelectDay={setSelectedDay} loadHours={loadCoachHours} onClose={() => setModal(null)} />}
             {selectedDay !== null && <DayDetail lang={lang} date={selectedDay} rows={rows} loadHours={loadHours} onClose={() => setSelectedDay(null)} />}
             {selectedProfile !== null && <ProfileModal lang={lang} theme={theme} entry={selectedProfile} titles={titlesOf(lords, selectedProfile.user_id).map((l) => l.title)} loadUsage={loadProfileUsage} onClose={() => setSelectedProfile(null)} />}
             {modal === "tutorial" && (
@@ -573,11 +554,12 @@ export default function App() {
                 subscriptions={profile?.subscriptions}
                 savingSubscriptions={savingSubscriptions}
                 onChangeSubscriptions={handleChangeSubscriptions}
-                detectedPlan={detectedPlan}
-                tools={toolSummaries(rows, profile?.blocked_tools)}
+                planType={limits?.planType}
+                rows={rows}
+                blockedTools={profile?.blocked_tools}
                 toolsRange={rangeNames[loadAll ? "all" : "30d"]}
                 busyTool={busyTool}
-                toolStatus={toolStatus}
+                toolResult={toolResult}
                 onDeleteTool={handleDeleteTool}
                 onAllowTool={handleAllowTool}
                 connections={connections}

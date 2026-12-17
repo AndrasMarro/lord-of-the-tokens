@@ -72,7 +72,7 @@ describe("component SSR smoke tests (DE & EN)", () => {
     it(`renders core pages and widgets without crashing in ${lang}`, () => {
       const t = translations[lang];
 
-      const landing = renderToStaticMarkup(<Landing lang={lang} onLogin={noop} visibility="connections" onChangeVisibility={noop} />);
+      const landing = renderToStaticMarkup(<Landing lang={lang} onLogin={noop} />);
       expect(landing).toContain(t.signInWithGitHub);
       expect(landing).toContain(t.signupVisibilityTitle);
       expect(

@@ -44,7 +44,6 @@ describe("useAuthSession", () => {
   it("clears local limits and offline cache on logout", async () => {
     const opts = {
       demoMode: false,
-      signupVisibility: "public" as const,
       onError: vi.fn(),
       onClearLimits: vi.fn(),
       onSignedOut: vi.fn(),
@@ -65,7 +64,6 @@ describe("useAuthSession", () => {
   it("notifies onSignedOut when auth state transitions to null", async () => {
     const opts = {
       demoMode: false,
-      signupVisibility: "public" as const,
       onError: vi.fn(),
       onClearLimits: vi.fn(),
       onSignedOut: vi.fn(),
