@@ -3,57 +3,57 @@
 export const WORLD_USAGE = {
   "source": "OpenRouter",
   "url": "https://openrouter.ai/rankings",
-  "date": "2026-12-09",
+  "date": "2026-12-20",
   "models": [
     {
       "author": "deepseek",
       "model": "deepseek-v4.1-flash",
-      "tokens": 84325265089980
+      "tokens": 172399258213322
     },
     {
       "author": "z-ai",
       "model": "glm-5.3-flash",
-      "tokens": 14364332039579
+      "tokens": 9172379576559
     },
     {
       "author": "anthropic",
       "model": "claude-opus-5.5",
-      "tokens": 10813605181949
+      "tokens": 8905872273515
     },
     {
       "author": "openai",
       "model": "gpt-6-luna",
-      "tokens": 7868597400091
+      "tokens": 8418045643378
     },
     {
       "author": "tencent",
       "model": "hy4-flash",
-      "tokens": 7660177528899
+      "tokens": 6344803134725
     },
     {
       "author": "moonshotai",
       "model": "kimi-k3.1-pro",
-      "tokens": 6720259193722
+      "tokens": 4820277972883
+    },
+    {
+      "author": "typesafe",
+      "model": "jev-1.13",
+      "tokens": 4247423007314
+    },
+    {
+      "author": "z-ai",
+      "model": "glm-5.4",
+      "tokens": 3697964355265
+    },
+    {
+      "author": "meta",
+      "model": "muse-ember-1.1",
+      "tokens": 3689433687891
     },
     {
       "author": "nvidia",
-      "model": "nemotron-3-ultra-550b-a55b",
-      "tokens": 4472582117442
-    },
-    {
-      "author": "minimax",
-      "model": "minimax-m3.1-flash",
-      "tokens": 4353610515937
-    },
-    {
-      "author": "anthropic",
-      "model": "claude-haiku-5.5",
-      "tokens": 3515124668118
-    },
-    {
-      "author": "amazon",
-      "model": "ergo-1.0",
-      "tokens": 3472717214784
+      "model": "nemotron-3.5-super-vl",
+      "tokens": 3668698912277
     }
   ]
 } as const;
