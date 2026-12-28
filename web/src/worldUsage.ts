@@ -3,57 +3,57 @@
 export const WORLD_USAGE = {
   "source": "OpenRouter",
   "url": "https://openrouter.ai/rankings",
-  "date": "2026-12-20",
+  "date": "2026-12-27",
   "models": [
     {
       "author": "deepseek",
       "model": "deepseek-v4.1-flash",
-      "tokens": 172399258213322
+      "tokens": 157222179960025
     },
     {
-      "author": "z-ai",
-      "model": "glm-5.3-flash",
-      "tokens": 9172379576559
-    },
-    {
-      "author": "anthropic",
-      "model": "claude-opus-5.5",
-      "tokens": 8905872273515
+      "author": "tencent",
+      "model": "hy4.1-flash",
+      "tokens": 13892253605303
     },
     {
       "author": "openai",
       "model": "gpt-6-luna",
-      "tokens": 8418045643378
-    },
-    {
-      "author": "tencent",
-      "model": "hy4-flash",
-      "tokens": 6344803134725
-    },
-    {
-      "author": "moonshotai",
-      "model": "kimi-k3.1-pro",
-      "tokens": 4820277972883
-    },
-    {
-      "author": "typesafe",
-      "model": "jev-1.13",
-      "tokens": 4247423007314
+      "tokens": 7688855613461
     },
     {
       "author": "z-ai",
-      "model": "glm-5.4",
-      "tokens": 3697964355265
+      "model": "glm-5.3-flash",
+      "tokens": 6519329518955
     },
     {
       "author": "meta",
       "model": "muse-ember-1.1",
-      "tokens": 3689433687891
+      "tokens": 6506001847929
+    },
+    {
+      "author": "moonshotai",
+      "model": "kimi-k3.1-pro",
+      "tokens": 5195881970081
+    },
+    {
+      "author": "anthropic",
+      "model": "claude-opus-5.5",
+      "tokens": 4977604922353
     },
     {
       "author": "nvidia",
       "model": "nemotron-3.5-super-vl",
-      "tokens": 3668698912277
+      "tokens": 3561377213855
+    },
+    {
+      "author": "tencent",
+      "model": "hy4-flash",
+      "tokens": 3484085877064
+    },
+    {
+      "author": "mistralai",
+      "model": "mistral-5-flash",
+      "tokens": 3119000719131
     }
   ]
 } as const;
